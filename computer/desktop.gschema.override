@@ -1,9 +1,23 @@
-[org.gnome.shell:ubuntu]
+[org.gnome.shell]
 enabled-extensions=['computer@inference-gateway.com']
-favorite-apps=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Terminal.desktop']
+favorite-apps=['chromium.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Ptyxis.desktop']
 
 [org.gnome.desktop.session]
 idle-delay=uint32 0
 
 [org.gnome.desktop.screensaver]
 lock-enabled=false
+
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+
+[org.gnome.Ptyxis]
+default-profile-uuid='computer'
+profile-uuids=['computer']
+interface-style='system'
+restore-session=false
+
+[org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/computer/]
+label='Computer'
+palette='gnome'
+opacity=0.88

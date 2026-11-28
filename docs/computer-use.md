@@ -34,23 +34,38 @@ pod, see the [desktop workspace](../examples/session-teleport/README.md#a-comput
 
 ## The computer image
 
-`ghcr.io/inference-gateway/computer`, released with the CLI under the same version tags, is an Ubuntu 26.04
-desktop for an agent of its own: `infer daemon` on a headless GNOME Shell session (Wayland, 1280x800) in Ubuntu
-mode, with the dock, the Yaru theme, Files, Terminal and Text Editor, plus `tmux` so an agent can run
-interactive programs such as `infer chat` from its Bash tool. `ffmpeg` and `ffprobe` are on the image too, so an
-agent can inspect, cut and encode audio and video without installing anything. Vulkan is there as well, with
-`vulkaninfo` to check it: an app finds the host's GPU when the pod is given one, through Mesa's Venus driver, and
-renders on the CPU when it is not. On arm64 that driver is built with a change for the 16 KiB memory pages of an
-Apple silicon host, where the driver Ubuntu ships fails. GTK apps expose their accessibility tree
-there, so the agent reads and presses controls by label before it falls back to screenshots. A small shell
-extension puts the shell in unsafe mode, which is what lets the daemon take screenshots and place windows, and a
-stand-in `org.freedesktop.login1` answers the shell, as a pod runs no systemd. The container starts as root for
-that and drops to the `infer` user before the desktop starts.
+`ghcr.io/inference-gateway/computer`, released with the CLI under the same version tags, is a Debian 13 desktop
+for an agent of its own: `infer daemon` on a headless GNOME Shell session (Wayland, 1280x800) with the stock
+GNOME look in its dark scheme, Files, Text Editor and Ptyxis, a terminal with a little transparency that follows the
+colour scheme, plus `tmux` so an agent can run interactive programs such as
+`infer chat` from its Bash tool. `ffmpeg` and `ffprobe` are on the image too, so an agent can inspect, cut and
+encode audio and video without installing anything. Vulkan is there as well, with `vulkaninfo` to check it: an
+app finds the host's GPU when the pod is given one, through Mesa's Venus driver, and renders on the CPU when it
+is not. On arm64 that driver is built with a change for the 16 KiB memory pages of an Apple silicon host, where
+the driver Debian ships fails. GTK apps expose their accessibility tree there, so the agent reads and presses
+controls by label before it falls back to screenshots. A small shell extension puts the shell in unsafe mode,
+which is what lets the daemon take screenshots and place windows, and shows the computer's resources in the top
+bar, as unkernel.dev's page does: CPU, memory, disk and network meters, amber from 85% and red from 95%, and the
+Vulkan device in use, with each resource's facts in the popover behind them. A stand-in `org.freedesktop.login1`
+answers the shell, as a pod runs no systemd. Every boot fetches a random photo from Lorem Picsum (Unsplash photos,
+under the Unsplash License) as the wallpaper, its author's credit in the resources popover, and keeps Debian's
+default when the computer is offline. The container starts as root for that and drops to the `infer`
+user before the desktop starts.
 
-It ships no browser. A workspace installs what its agents need with
-[`user_data`](daemon.md#workspaces-and-teleports), a cloud-init user-data script the pod runs as root when it
-boots. Its output lands in `/var/log/cloud-init-output.log`. Nothing opens at boot - an app with a desktop entry
-shows in the app grid, and `firefox-esr` is pinned to the dock once it is installed:
+The browser is Chromium, first in the overview dash, with the [opentask](https://github.com/inference-gateway/opentask)
+extension preloaded. At every boot the entrypoint mints a bridge token, writes it into Chromium's managed
+policy for the extension and hands it to the daemon as `INFER_BROWSER_USE_EXTENSION_TOKEN`, with the browser
+tools on and their backend set to `extension`. The pairing listens on port 52790, since a pod's daemon has its own
+binding on 52789. So the browser tools work out of the box through the same
+Chromium the agent sees on its screen, and an extension that opens connects without a click. A workspace that
+wants its own pairing sets `INFER_BROWSER_USE_EXTENSION_TOKEN` or `INFER_BROWSER_USE_EXTENSION_PORT` in its
+`env`, and the policy follows.
+Chromium keeps its sandbox where the pod allows unprivileged namespaces, as a pod in a user namespace does. Where
+they are denied, as under a plain `docker run`, the entrypoint says so on the console and starts Chromium without it.
+
+A workspace installs what else its agents need with [`user_data`](daemon.md#workspaces-and-teleports), a
+cloud-init user-data script the pod runs as root when it boots. Its output lands in
+`/var/log/cloud-init-output.log`. Nothing opens at boot - an app with a desktop entry shows in the app grid:
 
 ```yaml
 # ~/.infer/daemon.yaml

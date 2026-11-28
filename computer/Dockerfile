@@ -1,4 +1,4 @@
-FROM ubuntu:26.04 AS venus
+FROM debian:trixie-slim AS venus
 
 ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive
@@ -8,7 +8,7 @@ COPY computer/venus-16k.patch /src/venus-16k.patch
 # Mesa's Venus driver fails on the 16 KiB memory pages of an Apple silicon host, the one place arm64 computers get a GPU
 RUN mkdir /out && \
     if [ "$TARGETARCH" = "arm64" ]; then \
-      sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources && \
+      sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources && \
       apt-get update && \
       apt-get install -y --no-install-recommends \
         ca-certificates dpkg-dev build-essential meson ninja-build pkg-config \
@@ -22,10 +22,23 @@ RUN mkdir /out && \
       cp build/src/virtio/vulkan/libvulkan_virtio.so /out/; \
     fi
 
-FROM ubuntu:26.04
+FROM debian:trixie-slim AS opentask
+
+ARG OPENTASK_VERSION=v1.19.0
+ENV DEBIAN_FRONTEND=noninteractive
+
+# The opentask browser extension, the Chrome build of its release, verified against the release's checksum
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl unzip && \
+    cd /tmp && \
+    curl -fsSLO "https://github.com/inference-gateway/opentask/releases/download/${OPENTASK_VERSION}/browser-extension.zip" && \
+    curl -fsSL "https://github.com/inference-gateway/opentask/releases/download/${OPENTASK_VERSION}/browser-extension.zip.sha256" | sha256sum -c - && \
+    unzip -q browser-extension.zip -d /opt/opentask
+
+FROM debian:trixie-slim
 
 LABEL org.opencontainers.image.title="Inference Gateway Computer"
-LABEL org.opencontainers.image.description="The Ubuntu desktop for computer-use agents: infer daemon on a headless GNOME Shell session with the Ubuntu dock and theme. Install what an agent needs with cloud-init user-data."
+LABEL org.opencontainers.image.description="The Debian GNOME desktop for computer-use agents: infer daemon on a headless GNOME Shell session, with Chromium and the opentask extension paired to it. Install what an agent needs with cloud-init user-data."
 LABEL org.opencontainers.image.vendor="Inference Gateway"
 LABEL org.opencontainers.image.authors="Inference Gateway Team"
 LABEL org.opencontainers.image.url="https://github.com/inference-gateway/cli"
@@ -47,9 +60,9 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       ca-certificates curl git tmux ffmpeg \
       dbus dbus-user-session libglib2.0-bin python3-dbusmock \
-      gnome-shell ubuntu-session ubuntu-settings gnome-shell-extension-ubuntu-dock \
-      yaru-theme-gnome-shell yaru-theme-gtk yaru-theme-icon ubuntu-wallpapers fonts-ubuntu \
-      nautilus gnome-terminal gnome-text-editor \
+      gnome-shell fonts-cantarell \
+      nautilus ptyxis gnome-text-editor chromium chromium-sandbox \
+      xdg-desktop-portal xdg-desktop-portal-gtk \
       pipewire wireplumber at-spi2-core libgl1-mesa-dri libegl1 libgles2 \
       libvulkan1 mesa-vulkan-drivers vulkan-tools && \
     rm -rf /var/lib/apt/lists/*
@@ -57,12 +70,18 @@ RUN apt-get update && \
 RUN --mount=type=bind,from=venus,source=/out,target=/venus \
     cp -a /venus/. "/usr/lib/$(uname -m)-linux-gnu/"
 
+# Ptyxis wraps its shell in systemd-run when the binary exists, and a pod runs no systemd
+RUN dpkg-divert --quiet --local --rename --add /usr/bin/systemd-run
+
+COPY --from=opentask /opt/opentask /opt/opentask
+COPY computer/chromium-flags /etc/chromium.d/opentask
+RUN install -d /etc/chromium/policies/managed
+
 COPY computer/shell-extension /usr/share/gnome-shell/extensions/computer@inference-gateway.com
 COPY computer/desktop.gschema.override /usr/share/glib-2.0/schemas/90_computer.gschema.override
 RUN glib-compile-schemas /usr/share/glib-2.0/schemas
 
-RUN userdel -r ubuntu && \
-    useradd -m -u 1000 -s /bin/bash infer
+RUN useradd -m -u 1000 -s /bin/bash infer
 
 ARG TARGETARCH
 COPY --from=binaries infer-linux-${TARGETARCH} /usr/local/bin/infer
@@ -75,14 +94,17 @@ WORKDIR /home/infer
 ENV XDG_RUNTIME_DIR=/run/user/1000
 ENV LANG=C.UTF-8
 ENV XDG_SESSION_TYPE=wayland
-ENV XDG_CURRENT_DESKTOP=ubuntu:GNOME
-ENV GNOME_SHELL_SESSION_MODE=ubuntu
+ENV XDG_CURRENT_DESKTOP=GNOME
 ENV WAYLAND_DISPLAY=wayland-0
 ENV INFER_IN_CONTAINER=true
 ENV INFER_GATEWAY_RUN=false
 ENV INFER_GATEWAY_URL=http://inference-gateway:8080
 
-RUN infer init
+# The token infer init generates must not ship in a public image: the entrypoint mints one per boot.
+# The computer is the agent's own, so the apps its Bash tool opens may write its home, as Chromium's profile needs
+RUN infer init && \
+    sed -i 's/^\(\s*token:\s*\).*/\1""/' /home/infer/.infer/browser_use.yaml && \
+    sed -i 's|^    - /tmp$|    - /tmp\n    - /home/infer|' /home/infer/.infer/sandbox.yaml
 
 USER root
 

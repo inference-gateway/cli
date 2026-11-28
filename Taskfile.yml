@@ -263,7 +263,7 @@ tasks:
           .
 
   container:build:computer:
-    desc: Build the computer image (an Ubuntu desktop for computer-use agents) locally for testing
+    desc: Build the computer image (a Debian GNOME desktop with Chromium for computer-use agents) locally for testing
     cmds:
       - task: release:build:linux
       - |
@@ -300,7 +300,7 @@ tasks:
           --build-arg REVISION={{.COMMIT}} \
           --build-arg BUILD_DATE={{.DATE}} \
           --annotation "index:org.opencontainers.image.title=Inference Gateway Computer" \
-          --annotation "index:org.opencontainers.image.description=The Ubuntu desktop for computer-use agents: infer daemon on a headless GNOME Shell session with the Ubuntu dock and theme. Install what an agent needs with cloud-init user-data." \
+          --annotation "index:org.opencontainers.image.description=The Debian GNOME desktop for computer-use agents: infer daemon on a headless GNOME Shell session, with Chromium and the opentask extension paired to it. Install what an agent needs with cloud-init user-data." \
           --annotation "index:org.opencontainers.image.vendor=Inference Gateway" \
           --annotation "index:org.opencontainers.image.source=https://github.com/inference-gateway/cli" \
           --annotation "index:org.opencontainers.image.licenses=Apache-2.0" \

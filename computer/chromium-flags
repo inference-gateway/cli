@@ -1,0 +1,2 @@
+# The opentask extension, unpacked, on the headless GNOME Wayland session
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --load-extension=/opt/opentask --ozone-platform=wayland --no-first-run --password-store=basic"
