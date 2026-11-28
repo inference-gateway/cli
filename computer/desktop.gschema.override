@@ -10,6 +10,9 @@ lock-enabled=false
 
 [org.gnome.desktop.interface]
 color-scheme='prefer-dark'
+font-name='Geist 11'
+document-font-name='Geist 11'
+monospace-font-name='Geist Mono 11'
 
 [org.gnome.Ptyxis]
 default-profile-uuid='computer'

@@ -13,9 +13,6 @@ readonly PROJECT_DIR=/workspace
 readonly DEFAULT_BRIDGE_PORT=52790
 readonly X11_SOCKET_DIR=/tmp/.X11-unix
 readonly BROWSER_SANDBOX_FLAGS=/etc/chromium.d/sandbox
-readonly PHOTOS=https://picsum.photos
-readonly WALLPAPER_DIR=/home/infer/.local/share/backgrounds
-readonly WALLPAPER_FETCH_SECONDS=15
 readonly SHELL_LOG=/tmp/gnome-shell.log
 
 run_user_data() {
@@ -87,6 +84,7 @@ answers_on_bus() {
 
 start_login_manager() {
   install -d /run/dbus
+  rm -f /run/dbus/pid
   dbus-daemon --system --fork
   python3 -m dbusmock --system --template logind >/dev/null 2>&1 &
   until answers_on_bus system "$LOGIN_MANAGER"; do sleep 0.1; done
@@ -100,36 +98,16 @@ boot_as_root() {
   relax_browser_sandbox
   start_login_manager
   install -d -m 1777 "$X11_SOCKET_DIR"
+  rm -rf "$XDG_RUNTIME_DIR"
   install -d -m 0700 -o "$DAEMON_USER" -g "$DAEMON_USER" "$XDG_RUNTIME_DIR"
   HOME=$DAEMON_HOME exec setpriv --reuid="$DAEMON_USER" --regid="$DAEMON_USER" --init-groups "$0" "$@"
-}
-
-photo_credit() {
-  curl -fsS --max-time "$WALLPAPER_FETCH_SECONDS" "$PHOTOS/id/$1/info" |
-    python3 -c 'import json, sys; print(json.load(sys.stdin)["author"], "(Unsplash)")'
-}
-
-set_wallpaper() {
-  local headers photo_id
-  install -d "$WALLPAPER_DIR"
-  headers=$(mktemp)
-  if ! curl -fsSL --max-time "$WALLPAPER_FETCH_SECONDS" -D "$headers" -o "$WALLPAPER_DIR/photo.jpg" "$PHOTOS/${SCREEN/x//}"; then
-    rm -f "$headers"
-    return
-  fi
-  photo_id=$(tr -d '\r' <"$headers" | awk 'tolower($1) == "picsum-id:" {print $2}' | tail -1)
-  rm -f "$headers"
-  photo_credit "$photo_id" >"$WALLPAPER_DIR/credit" 2>/dev/null || true
-  gsettings set org.gnome.desktop.background picture-uri "file://$WALLPAPER_DIR/photo.jpg"
-  gsettings set org.gnome.desktop.background picture-uri-dark "file://$WALLPAPER_DIR/photo.jpg"
-  gsettings set org.gnome.desktop.background picture-options zoom
 }
 
 start_desktop() {
   install -d "$HOME/Desktop"
   export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
   dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --fork
-  set_wallpaper
+  computer-wallpaper "$SCREEN"
   pipewire >/dev/null 2>&1 &
   wireplumber >/dev/null 2>&1 &
   gnome-shell --headless --wayland --virtual-monitor "$SCREEN" >"$SHELL_LOG" 2>&1 &

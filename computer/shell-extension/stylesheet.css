@@ -1,74 +1,231 @@
 #panel {
     background-color: transparent;
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(0, 0, 0, 0.32);
+    background-gradient-end: rgba(0, 0, 0, 0);
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
+#panel .panel-button.computer-resources,
+#panel .panel-button.computer-resources:hover,
+#panel .panel-button.computer-resources:active,
+#panel .panel-button.computer-resources:checked,
+#panel .panel-button.computer-resources:focus {
+    background-color: transparent;
+    box-shadow: none;
+    -natural-hpadding: 4px;
+    -minimum-hpadding: 2px;
+}
+
 .computer-meters {
-    spacing: 12px;
+    spacing: 2px;
 }
 
 .computer-meter {
-    spacing: 4px;
+    spacing: 3px;
+    padding: 5px 6px;
+    border-radius: 6px;
+}
+
+.computer-meter:hover,
+.computer-meter-current {
+    background-color: rgba(255, 255, 255, 0.13);
 }
 
 .computer-meter-icon {
-    icon-size: 14px;
-    color: rgba(255, 255, 255, 0.92);
-    icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
-.computer-meter-well {
-    width: 4px;
-    background-color: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 3px;
+.computer-glance-menu .popup-menu-content {
+    background-color: #000;
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 4px 0;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
-.computer-meter-bar {
-    width: 4px;
-    background-color: rgba(255, 255, 255, 0.95);
-    border-radius: 3px;
+.quick-settings {
+    background-color: #000;
+    border: 1px solid #333;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
-.computer-meter-amber .computer-meter-bar,
-.computer-meter-amber .computer-meter-icon {
-    background-color: #f5c542;
-    color: #f5c542;
+.quick-settings .icon-button,
+.quick-settings .quick-toggle {
+    background-color: rgba(255, 255, 255, 0.09);
 }
 
-.computer-meter-red .computer-meter-bar,
-.computer-meter-red .computer-meter-icon {
-    background-color: #ff5f56;
-    color: #ff5f56;
+.quick-settings .quick-toggle:checked {
+    background-color: #52a8ff;
+    color: #000;
+}
+
+.computer-glance {
+    width: 380px;
 }
 
 .computer-row {
-    padding: 6px 12px;
+    padding: 8px 12px;
+    spacing: 4px;
 }
 
-.computer-row-title {
+.computer-row-current {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.computer-row-line {
     spacing: 8px;
 }
 
-.computer-row-icon {
-    icon-size: 14px;
-    color: #7aa2f7;
+.computer-row-name {
+    width: 58px;
+    font-size: 12px;
+    color: #a1a1a1;
 }
 
-.computer-row-name {
-    font-size: 12px;
+.computer-spark {
+    min-width: 40px;
+    height: 18px;
 }
 
 .computer-row-value {
-    font-size: 12px;
-    font-family: monospace;
+    font-family: "Geist Mono", monospace;
+    font-size: 12.5px;
+    color: #ededed;
 }
 
 .computer-row-facts {
+    font-family: "Geist Mono", monospace;
     font-size: 11px;
-    font-family: monospace;
-    color: rgba(255, 255, 255, 0.55);
+    color: #7d7d7d;
     padding-left: 22px;
+}
+
+.computer-glance-rule {
+    height: 1px;
+    margin: 4px 0;
+    background-color: #242424;
+}
+
+#panel .panel-button.computer-cc-button {
+    background-color: transparent;
+    box-shadow: none;
+    border-radius: 6px;
+    -natural-hpadding: 6px;
+    -minimum-hpadding: 4px;
+}
+
+#panel .panel-button.computer-cc-button:hover,
+#panel .panel-button.computer-cc-button:active,
+#panel .panel-button.computer-cc-button:checked,
+#panel .panel-button.computer-cc-button:focus {
+    background-color: rgba(255, 255, 255, 0.13);
+    box-shadow: none;
+}
+
+.computer-cc {
+    width: 300px;
+}
+
+.computer-cc-header {
+    padding: 8px 12px;
+    spacing: 8px;
+}
+
+.computer-cc-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background-color: #45d483;
+}
+
+.computer-cc-state {
+    font-size: 13px;
+    color: #ededed;
+}
+
+.computer-cc-uptime {
+    font-size: 12.5px;
+    color: #a1a1a1;
+}
+
+.computer-cc-round {
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.computer-cc-round:hover,
+.computer-cc-round:focus {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.computer-cc-item {
+    margin: 0 4px;
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+.computer-cc-item:hover,
+.computer-cc-item:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.computer-cc-line {
+    spacing: 12px;
+}
+
+.computer-cc-label {
+    font-family: "Geist Mono", monospace;
+    font-size: 13px;
+    color: #d6d6d6;
+}
+
+.modal-dialog.computer-about {
+    background-color: #000;
+    border: 1px solid #333;
+    border-radius: 12px;
+}
+
+.computer-about .modal-dialog-content-box {
+    padding: 20px 24px;
+    spacing: 14px;
+}
+
+.computer-about-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #ededed;
+}
+
+.computer-about-facts {
+    spacing: 24px;
+}
+
+.computer-about-names,
+.computer-about-values {
+    spacing: 6px;
+    font-size: 12.5px;
+}
+
+.computer-about-names {
+    color: #7d7d7d;
+}
+
+.computer-about-values {
+    color: #a1a1a1;
+}
+
+.computer-about .modal-dialog-button-box {
+    background-color: #000;
+    border-top: 1px solid #242424;
+}
+
+.computer-about .modal-dialog-button {
+    background-color: rgba(255, 255, 255, 0.09);
+    color: #ededed;
 }
 
 .computer-dock {

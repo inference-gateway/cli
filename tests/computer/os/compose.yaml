@@ -1,0 +1,18 @@
+name: computer-os
+
+services:
+  computer:
+    build:
+      context: ../../..
+      dockerfile: tests/computer/os/Dockerfile
+    image: ghcr.io/inference-gateway/computer:os
+    restart: unless-stopped
+    environment:
+      INFER_GATEWAY_MOCK: "true"
+      VNC_PASSWORD: computer
+    ports:
+      - 127.0.0.1:5900:5900
+      - 127.0.0.1:6080:6080
+    shm_size: 1gb
+    volumes:
+      - ../../../computer/shell-extension:/usr/share/gnome-shell/extensions/computer@inference-gateway.com:ro

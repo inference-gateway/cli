@@ -35,6 +35,21 @@ RUN apt-get update && \
     curl -fsSL "https://github.com/inference-gateway/opentask/releases/download/${OPENTASK_VERSION}/browser-extension.zip.sha256" | sha256sum -c - && \
     unzip -q browser-extension.zip -d /opt/opentask
 
+FROM debian:trixie-slim AS fonts
+
+ARG GEIST_VERSION=v1.9.2
+ARG GEIST_SHA256=15f066d58dcb99fb10014a49913009fdaf41e464cfb8851a44b44e593c95d3d8
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Geist Sans and Geist Mono, the desktop's interface and terminal fonts, verified against a pinned checksum
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl unzip && \
+    curl -fsSL -o /tmp/geist.zip "https://github.com/vercel/geist-font/releases/download/${GEIST_VERSION}/geist-font-${GEIST_VERSION}.zip" && \
+    echo "${GEIST_SHA256}  /tmp/geist.zip" | sha256sum -c - && \
+    install -d /usr/share/fonts/truetype/geist && \
+    unzip -q -j /tmp/geist.zip 'geist-font/Geist/variable/*' 'geist-font/GeistMono/variable/*' 'geist-font/OFL.txt' \
+      -d /usr/share/fonts/truetype/geist
+
 FROM debian:trixie-slim
 
 LABEL org.opencontainers.image.title="Inference Gateway Computer"
@@ -60,7 +75,7 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       ca-certificates curl git tmux ffmpeg \
       dbus dbus-user-session libglib2.0-bin python3-dbusmock \
-      gnome-shell fonts-cantarell \
+      gnome-shell \
       nautilus ptyxis gnome-text-editor chromium chromium-sandbox \
       xdg-desktop-portal xdg-desktop-portal-gtk \
       pipewire wireplumber at-spi2-core libgl1-mesa-dri libegl1 libgles2 \
@@ -72,6 +87,9 @@ RUN --mount=type=bind,from=venus,source=/out,target=/venus \
 
 # Ptyxis wraps its shell in systemd-run when the binary exists, and a pod runs no systemd
 RUN dpkg-divert --quiet --local --rename --add /usr/bin/systemd-run
+
+COPY --from=fonts /usr/share/fonts/truetype/geist /usr/share/fonts/truetype/geist
+RUN fc-cache -f /usr/share/fonts/truetype/geist
 
 COPY --from=opentask /opt/opentask /opt/opentask
 COPY computer/chromium-flags /etc/chromium.d/opentask
@@ -86,7 +104,8 @@ RUN useradd -m -u 1000 -s /bin/bash infer
 ARG TARGETARCH
 COPY --from=binaries infer-linux-${TARGETARCH} /usr/local/bin/infer
 COPY computer/entrypoint.sh /usr/local/bin/computer-entrypoint
-RUN chmod 0755 /usr/local/bin/infer /usr/local/bin/computer-entrypoint
+COPY computer/wallpaper.sh /usr/local/bin/computer-wallpaper
+RUN chmod 0755 /usr/local/bin/infer /usr/local/bin/computer-entrypoint /usr/local/bin/computer-wallpaper
 
 USER infer
 WORKDIR /home/infer
@@ -105,6 +124,10 @@ ENV INFER_GATEWAY_URL=http://inference-gateway:8080
 RUN infer init && \
     sed -i 's/^\(\s*token:\s*\).*/\1""/' /home/infer/.infer/browser_use.yaml && \
     sed -i 's|^    - /tmp$|    - /tmp\n    - /home/infer|' /home/infer/.infer/sandbox.yaml
+
+# GNOME tells a session without GDM once per home that it cannot lock its screen, and a pod's home is new every boot
+RUN install -d /home/infer/.local/share/gnome-shell && \
+    touch /home/infer/.local/share/gnome-shell/lock-warning-shown
 
 USER root
 

@@ -74,6 +74,11 @@ tasks:
       - CGO_ENABLED=0 go build -tags "{{.GOTAGS}}" -o .infer/bin/infer-e2e {{.MAIN_PACKAGE}}
       - INFER_E2E_BINARY=$PWD/.infer/bin/infer-e2e go test -race -tags "e2e {{.GOTAGS}}" -timeout 8m ./tests/e2e/...
 
+  test:computer:os:
+    desc: Boot the local computer image with VNC on localhost:5900 and noVNC on http://localhost:6080/vnc.html (rerun to reload the shell extension)
+    cmds:
+      - docker compose -f tests/computer/os/compose.yaml up -d --build --force-recreate
+
   lint:
     desc: Run linter (requires golangci-lint)
     cmds:

@@ -36,8 +36,8 @@ pod, see the [desktop workspace](../examples/session-teleport/README.md#a-comput
 
 `ghcr.io/inference-gateway/computer`, released with the CLI under the same version tags, is a Debian 13 desktop
 for an agent of its own: `infer daemon` on a headless GNOME Shell session (Wayland, 1280x800) with the stock
-GNOME look in its dark scheme, Files, Text Editor and Ptyxis, a terminal with a little transparency that follows the
-colour scheme, plus `tmux` so an agent can run interactive programs such as
+GNOME look in its dark scheme, set in Geist Sans and Geist Mono, Files, Text Editor and Ptyxis, a terminal with a
+little transparency that follows the colour scheme, plus `tmux` so an agent can run interactive programs such as
 `infer chat` from its Bash tool. `ffmpeg` and `ffprobe` are on the image too, so an agent can inspect, cut and
 encode audio and video without installing anything. Vulkan is there as well, with `vulkaninfo` to check it: an
 app finds the host's GPU when the pod is given one, through Mesa's Venus driver, and renders on the CPU when it
@@ -45,12 +45,17 @@ is not. On arm64 that driver is built with a change for the 16 KiB memory pages 
 the driver Debian ships fails. GTK apps expose their accessibility tree there, so the agent reads and presses
 controls by label before it falls back to screenshots. A small shell extension puts the shell in unsafe mode,
 which is what lets the daemon take screenshots and place windows, and shows the computer's resources in the top
-bar, as unkernel.dev's page does: CPU, memory, disk and network meters, amber from 85% and red from 95%, and the
-Vulkan device in use, with each resource's facts in the popover behind them. A stand-in `org.freedesktop.login1`
-answers the shell, as a pod runs no systemd. Every boot fetches a random photo from Lorem Picsum (Unsplash photos,
-under the Unsplash License) as the wallpaper, its author's credit in the resources popover, and keeps Debian's
-default when the computer is offline. The container starts as root for that and drops to the `infer`
-user before the desktop starts.
+bar, as unkernel.dev's page does: CPU, memory, disk, network and GPU meters, amber from 85% and red from 95%.
+Behind them each resource has its facts and a sparkline of the last three minutes, sampled every 5 seconds, so a
+spike shows where it happened. CPU, memory and disk I/O are the container's own, read from its cgroup, not the
+node's. The GPU line counts the frames the desktop draws and the Vulkan line names the device in use. At the far
+right a Control Center takes the place of GNOME's quick settings: the computer's uptime, a screenshot, a new
+wallpaper, the resources, the desktop's log, About this computer, and Restart, which stops the daemon so the
+container restarts. A stand-in `org.freedesktop.login1` answers the shell, as a pod runs no
+systemd. Every boot fetches a random photo from Lorem Picsum (Unsplash photos, under the Unsplash License) as the
+wallpaper, credits its author in the bottom corner, and keeps Debian's default when the computer is offline. The
+container starts as root for that and drops to the `infer` user before the desktop starts. To look at the image
+without the desktop app, `task test:computer:os` boots it with VNC (see `tests/computer/os`).
 
 The browser is Chromium, first in the overview dash, with the [opentask](https://github.com/inference-gateway/opentask)
 extension preloaded. At every boot the entrypoint mints a bridge token, writes it into Chromium's managed
