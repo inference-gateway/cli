@@ -35,19 +35,24 @@ type Executor struct {
 	accessibility accessibility.Provider
 	notifier      agentdomain.UINotifier
 	screen        computerdomain.ScreenControl
+	cues          computerdomain.ScreenCues
 }
 
 // NewExecutor creates an Executor. The screen control, when wired, parks input
-// actions while a person holds the screen.
-func NewExecutor(cfg *config.Config, notifier agentdomain.UINotifier, screen computerdomain.ScreenControl) *Executor {
-	return newExecutor(cfg, accessibility.NewProvider(), notifier, screen)
+// actions while a person holds the screen, and the cues, when wired, draw the
+// agent's actions on the screen.
+func NewExecutor(cfg *config.Config, notifier agentdomain.UINotifier, screen computerdomain.ScreenControl, cues computerdomain.ScreenCues) *Executor {
+	return newExecutor(cfg, accessibility.NewProvider(), notifier, screen, cues)
 }
 
-func newExecutor(cfg *config.Config, provider accessibility.Provider, notifier agentdomain.UINotifier, screen computerdomain.ScreenControl) *Executor {
+func newExecutor(cfg *config.Config, provider accessibility.Provider, notifier agentdomain.UINotifier, screen computerdomain.ScreenControl, cues computerdomain.ScreenCues) *Executor {
 	if notifier == nil {
 		notifier = agentdomain.NoopUINotifier{}
 	}
-	return &Executor{cfg: cfg, accessibility: provider, notifier: notifier, screen: screen}
+	if cues == nil {
+		cues = computerdomain.NoScreenCues{}
+	}
+	return &Executor{cfg: cfg, accessibility: provider, notifier: notifier, screen: screen, cues: cues}
 }
 
 // Do executes one action and returns the resulting observation.
@@ -77,6 +82,7 @@ func (e *Executor) Do(ctx context.Context, a computerdomain.Action) (*computerdo
 	}
 	frameW, frameH := e.cfg.ComputerUse.Screenshot.FitDims(screenW, screenH)
 	obs := &computerdomain.Observation{Width: frameW, Height: frameH}
+	e.cueDriving()
 
 	switch a.Kind {
 	case computerdomain.ActionScreenshot:
@@ -92,7 +98,7 @@ func (e *Executor) Do(ctx context.Context, a computerdomain.Action) (*computerdo
 	case computerdomain.ActionPress:
 		e.pressAccessibility(ctx, a.Scope, a.Label, obs)
 	case computerdomain.ActionMove, computerdomain.ActionClick, computerdomain.ActionDoubleClick, computerdomain.ActionTripleClick, computerdomain.ActionScroll, computerdomain.ActionType, computerdomain.ActionKey:
-		err = inputDispatch(ctx, controller, a, obs, screenW, screenH, e.publishInput(ctx, screenW, screenH))
+		err = inputDispatch(ctx, controller, a, obs, screenW, screenH, e.publishInput(ctx, a, screenW, screenH))
 	default:
 		return nil, fmt.Errorf("unknown action %q", a.Kind)
 	}
@@ -213,10 +219,32 @@ func (e *Executor) publishActivity(ctx context.Context, action computerdomain.Ac
 }
 
 // publishInput is the computer-use activity hook of one input action, with
-// the screen size the activity carries.
-func (e *Executor) publishInput(ctx context.Context, screenW, screenH int) func(computerdomain.ActionKind, int, int) {
+// the screen size the activity carries, and its cue on the screen.
+func (e *Executor) publishInput(ctx context.Context, a computerdomain.Action, screenW, screenH int) func(computerdomain.ActionKind, int, int) {
 	return func(kind computerdomain.ActionKind, x, y int) {
 		e.publishActivity(ctx, kind, x, y, screenW, screenH)
+		e.cueInput(a, x, y)
+	}
+}
+
+// cueDriving shows that the agent drives the screen, unless the person holds
+// it while the agent only looks.
+func (e *Executor) cueDriving() {
+	if e.screen == nil || !e.screen.Held() {
+		e.cues.Driving()
+	}
+}
+
+// cueInput draws one input action on the screen: the keys it types, or the
+// pointer's way to its target in screen coordinates.
+func (e *Executor) cueInput(a computerdomain.Action, x, y int) {
+	switch a.Kind {
+	case computerdomain.ActionType:
+		e.cues.Keys(a.Text)
+	case computerdomain.ActionKey:
+		e.cues.Keys(a.Combo)
+	default:
+		e.cues.Pointer(a.Kind, x, y)
 	}
 }
 

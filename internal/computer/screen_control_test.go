@@ -17,7 +17,7 @@ import (
 
 func TestScreenControlTakeOverClaimsAndRefusesASecondClaim(t *testing.T) {
 	notifier := &agentdomainmocks.FakeUINotifier{}
-	control := NewScreenControl(config.DefaultConfig(), notifier)
+	control := NewScreenControl(config.DefaultConfig(), notifier, nil)
 
 	if err := control.TakeOver(); err != nil {
 		t.Fatalf("TakeOver: %v", err)
@@ -40,7 +40,7 @@ func TestScreenControlTakeOverClaimsAndRefusesASecondClaim(t *testing.T) {
 
 func TestScreenControlHandBackReleasesOnce(t *testing.T) {
 	notifier := &agentdomainmocks.FakeUINotifier{}
-	control := NewScreenControl(config.DefaultConfig(), notifier)
+	control := NewScreenControl(config.DefaultConfig(), notifier, nil)
 	if err := control.TakeOver(); err != nil {
 		t.Fatalf("TakeOver: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestScreenControlHandBackReleasesOnce(t *testing.T) {
 
 func TestScreenControlWaitReleaseParksUntilHandBack(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{})
+		control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{}, nil)
 		if err := control.TakeOver(); err != nil {
 			t.Fatalf("TakeOver: %v", err)
 		}
@@ -89,7 +89,7 @@ func TestScreenControlWaitReleaseParksUntilHandBack(t *testing.T) {
 
 func TestScreenControlWaitReleaseReparksAfterANewClaim(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{})
+		control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{}, nil)
 		if err := control.TakeOver(); err != nil {
 			t.Fatalf("TakeOver: %v", err)
 		}
@@ -120,7 +120,7 @@ func TestScreenControlWaitReleaseReparksAfterANewClaim(t *testing.T) {
 }
 
 func TestScreenControlWaitReleaseHonoursTheContext(t *testing.T) {
-	control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{})
+	control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{}, nil)
 	if err := control.TakeOver(); err != nil {
 		t.Fatalf("TakeOver: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestScreenControlWaitReleaseHonoursTheContext(t *testing.T) {
 }
 
 func TestScreenControlDriveRefusesAnUnheldScreen(t *testing.T) {
-	control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{})
+	control := NewScreenControl(config.DefaultConfig(), &agentdomainmocks.FakeUINotifier{}, nil)
 	err := control.Drive(t.Context(), computerdomain.ScreenInput{Kind: computerdomain.ActionClick})
 	if !errors.Is(err, computerdomain.ErrScreenNotHeld) {
 		t.Fatalf("Drive on an unheld screen = %v, want ErrScreenNotHeld", err)
@@ -140,7 +140,7 @@ func TestScreenControlDriveRefusesAnUnheldScreen(t *testing.T) {
 }
 
 func TestScreenControlTellsItsFollowerAboutTheHold(t *testing.T) {
-	control := NewScreenControl(&config.Config{}, nil)
+	control := NewScreenControl(&config.Config{}, nil, nil)
 	if err := control.TakeOver(); err != nil {
 		t.Fatal(err)
 	}

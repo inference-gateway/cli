@@ -21,13 +21,14 @@ type rateLimiter interface {
 // NewTools builds the computer-use tool set. GetLatestFrame is always included
 // because cameras use it too. Computer is gated on computer_use.enabled and the
 // Record tools on computer_use.recording.enabled. A nil notifier publishes
-// nothing, and screen parks Computer's input while a person holds the screen.
-func NewTools(cfg *config.Config, frames FrameSourceLookup, annotator agentdomain.ImageAnnotator, recorder *ScreenRecorder, notifier agentdomain.UINotifier, screen computerdomain.ScreenControl) map[string]agentdomain.Tool {
+// nothing, screen parks Computer's input while a person holds the screen and
+// cues draw Computer's actions on the screen.
+func NewTools(cfg *config.Config, frames FrameSourceLookup, annotator agentdomain.ImageAnnotator, recorder *ScreenRecorder, notifier agentdomain.UINotifier, screen computerdomain.ScreenControl, cues computerdomain.ScreenCues) map[string]agentdomain.Tool {
 	tools := map[string]agentdomain.Tool{
 		ToolGetLatestFrame: NewGetLatestFrameTool(cfg, frames, annotator),
 	}
 	if cfg.ComputerUse.Enabled {
-		tools[ToolComputer] = NewComputerTool(cfg, utils.NewRateLimiter(cfg.ComputerUse.RateLimit), notifier, screen)
+		tools[ToolComputer] = NewComputerTool(cfg, utils.NewRateLimiter(cfg.ComputerUse.RateLimit), notifier, screen, cues)
 	}
 	if cfg.ComputerUse.Recording.Enabled {
 		tools[ToolRecordStart] = &recordTool{config: cfg, recorder: recorder}

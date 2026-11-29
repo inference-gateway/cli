@@ -20,7 +20,7 @@ type openedDisplays struct {
 // drivenControl is a screen control whose holds open fake displays of 1000x500.
 func drivenControl() (*ScreenControl, *openedDisplays) {
 	opened := &openedDisplays{}
-	control := NewScreenControl(config.DefaultConfig(), nil)
+	control := NewScreenControl(config.DefaultConfig(), nil, nil)
 	control.display.open = func() (display.DisplayController, error) {
 		controller := &computermocks.FakeDisplayController{}
 		controller.GetScreenDimensionsReturns(1000, 500, nil)
@@ -134,7 +134,7 @@ func TestAnInputAfterTheHandBackOpensNoDisplay(t *testing.T) {
 }
 
 func TestADisplayThatReportsNoSizeIsClosedAndRefused(t *testing.T) {
-	control := NewScreenControl(config.DefaultConfig(), nil)
+	control := NewScreenControl(config.DefaultConfig(), nil, nil)
 	sizeless := &computermocks.FakeDisplayController{}
 	control.display.open = func() (display.DisplayController, error) { return sizeless, nil }
 	if err := control.TakeOver(); err != nil {

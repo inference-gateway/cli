@@ -1,9 +1,27 @@
-[org.gnome.shell:ubuntu]
+[org.gnome.shell]
 enabled-extensions=['computer@inference-gateway.com']
-favorite-apps=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Terminal.desktop']
+favorite-apps=['chromium.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Ptyxis.desktop']
 
 [org.gnome.desktop.session]
 idle-delay=uint32 0
 
+[org.gnome.mutter:GNOME]
+dynamic-workspaces=false
+
+[org.gnome.desktop.wm.preferences]
+num-workspaces=1
+
 [org.gnome.desktop.screensaver]
 lock-enabled=false
+
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+font-name='Geist 11'
+document-font-name='Geist 11'
+monospace-font-name='GeistMono Nerd Font Mono 11'
+
+[org.gnome.Ptyxis]
+default-profile-uuid='computer'
+profile-uuids=['computer']
+interface-style='system'
+restore-session=false

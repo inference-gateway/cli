@@ -1,6 +1,8 @@
 {
   "uuid": "computer@inference-gateway.com",
   "name": "Computer",
-  "description": "Puts the shell in unsafe mode, so the infer daemon of this machine can take screenshots and place windows on the screen.",
-  "shell-version": ["50"]
+  "description": "Puts the shell in unsafe mode, so the infer daemon of this machine can take screenshots and place windows on the screen, and shows the computer's resources in the top bar.",
+  "shell-version": [
+    "48"
+  ]
 }

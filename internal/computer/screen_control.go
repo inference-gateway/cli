@@ -26,6 +26,7 @@ type ScreenControl struct {
 	follower computerdomain.ScreenFollower
 	pressed  computerdomain.HeldButtons
 	display  *heldDisplay
+	cues     computerdomain.ScreenCues
 }
 
 // unfollowed is the follower of a screen nobody streams.
@@ -36,12 +37,16 @@ func (unfollowed) HoldChanged(bool) {}
 func (unfollowed) InputLanded() {}
 
 // NewScreenControl creates the screen control. The notifier may be nil, in
-// which case take-overs publish nothing.
-func NewScreenControl(cfg *config.Config, notifier agentdomain.UINotifier) *ScreenControl {
+// which case take-overs publish nothing, and the cues too, in which case a
+// take-over has none to clear.
+func NewScreenControl(cfg *config.Config, notifier agentdomain.UINotifier, cues computerdomain.ScreenCues) *ScreenControl {
 	if notifier == nil {
 		notifier = agentdomain.NoopUINotifier{}
 	}
-	return &ScreenControl{cfg: cfg, notifier: notifier, follower: unfollowed{}, display: &heldDisplay{open: openDisplay}}
+	if cues == nil {
+		cues = computerdomain.NoScreenCues{}
+	}
+	return &ScreenControl{cfg: cfg, notifier: notifier, follower: unfollowed{}, display: &heldDisplay{open: openDisplay}, cues: cues}
 }
 
 // Follow names who keeps the streamed screen current during a hold. A hold
@@ -74,6 +79,7 @@ func (s *ScreenControl) TakeOver() error {
 	follower := s.follower
 	s.mu.Unlock()
 	s.display.begin()
+	s.cues.Clear()
 	follower.HoldChanged(true)
 	s.notifier.Notify(agentdomain.ScreenTakenOverEvent{Timestamp: time.Now()})
 	return nil
