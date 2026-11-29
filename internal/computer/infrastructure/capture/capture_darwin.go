@@ -24,6 +24,13 @@ func PrimaryScreen(ctx context.Context) (Screen, error) {
 // Preflight fails when the terminal lacks the Screen Recording permission;
 // without it avfoundation silently records only the wallpaper.
 func Preflight() error {
+	return ScreenAccess()
+}
+
+// ScreenAccess fails when the process lacks the Screen Recording permission.
+// It only asks macOS whether the grant exists, which never prompts, where a
+// capture without it makes macOS ask for the screen every time.
+func ScreenAccess() error {
 	cg, err := purego.Dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", purego.RTLD_NOW|purego.RTLD_LOCAL)
 	if err != nil {
 		return nil

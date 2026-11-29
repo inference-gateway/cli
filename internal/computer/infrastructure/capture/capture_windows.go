@@ -19,6 +19,9 @@ import (
 // Preflight has nothing to check: gdigrab needs no permission.
 func Preflight() error { return nil }
 
+// ScreenAccess is open on Windows: a capture needs no permission.
+func ScreenAccess() error { return nil }
+
 // PrimaryScreen returns the primary display. The CLI is not DPI aware, so
 // the logical size is DPI-virtualized, while gdigrab captures physical
 // pixels (DESKTOPHORZRES/DESKTOPVERTRES).

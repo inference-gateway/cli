@@ -16,6 +16,10 @@ import (
 	display "github.com/inference-gateway/cli/internal/computer/infrastructure/display"
 )
 
+// ScreenAccess is open on Linux: the shell answers screenshots on GNOME and
+// X11 asks for no grant, so there is nothing to check before a capture.
+func ScreenAccess() error { return nil }
+
 // Preflight fails outside an X11 session: x11grab cannot capture Wayland.
 func Preflight() error {
 	return checkX11(os.Getenv("XDG_SESSION_TYPE"), os.Getenv("DISPLAY"))

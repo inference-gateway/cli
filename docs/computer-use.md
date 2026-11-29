@@ -22,7 +22,9 @@ screenshot:
 
 The display backend is detected automatically on macOS, Linux and Windows. The accessibility tree is
 read on macOS and on Linux under X11 or GNOME Wayland (AT-SPI2, which needs `at-spi2-core` and a session
-D-Bus). Other Wayland compositors and Windows fall back to screenshots. On GNOME Wayland
+D-Bus). Other Wayland compositors and Windows fall back to screenshots. On macOS the screen is streamed only
+when the process holds the Screen Recording permission. Without it the frame source stays off and the log says
+so once, instead of asking macOS for the screen every few seconds. On GNOME Wayland
 (`XDG_CURRENT_DESKTOP` names GNOME) the pointer and keyboard go through mutter's remote desktop session, and
 screenshots and window positions come from the shell, which answers only in unsafe mode - the
 [computer image](#the-computer-image) is the place for that, not your own desktop. Actions are governed by
