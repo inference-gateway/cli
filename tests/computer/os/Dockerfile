@@ -1,7 +1,5 @@
 ARG COMPUTER_IMAGE=ghcr.io/inference-gateway/computer:local
 
-# Debian builds gnome-remote-desktop with RDP only, so this stage rebuilds the same source with VNC on.
-# Headless mode would hand each VNC client a new empty monitor, so it mirrors the desktop's monitor instead.
 FROM debian:trixie-slim AS vnc
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources && \
     apt-get update && \
