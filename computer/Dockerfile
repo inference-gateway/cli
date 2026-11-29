@@ -110,10 +110,8 @@ RUN apt-get update && \
 RUN --mount=type=bind,from=venus,source=/out,target=/venus \
     cp -a /venus/. "/usr/lib/$(uname -m)-linux-gnu/"
 
-# Ptyxis wraps its shell in systemd-run when the binary exists, and a pod runs no systemd
 RUN dpkg-divert --quiet --local --rename --add /usr/bin/systemd-run
 
-# Ptyxis's green icon gives way to a prompt on a black tile, as unkernel.dev draws its terminal
 COPY computer/terminal.svg /usr/share/computer/terminal.svg
 RUN install -d /usr/local/share/applications && \
     sed 's|^Icon=.*|Icon=/usr/share/computer/terminal.svg|' /usr/share/applications/org.gnome.Ptyxis.desktop \
