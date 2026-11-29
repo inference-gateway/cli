@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.269.0](https://github.com/inference-gateway/cli/compare/v0.268.0...v0.269.0) (2026-11-29)
+
+### 🚀 Features
+
+* **rooms:** a member whose agent pins a workspace runs on that computer ([#1977](https://github.com/inference-gateway/cli/issues/1977)) ([ff29b9a](https://github.com/inference-gateway/cli/commit/ff29b9a2b9892e26c3060f8f30fe2e5af18812f8)), references [inference-gateway/docs#1317](https://github.com/inference-gateway/docs/issues/1317)
+* **computer:** move the image to Debian 13 with Chromium paired to the daemon ([#1978](https://github.com/inference-gateway/cli/issues/1978)) ([a84eae3](https://github.com/inference-gateway/cli/commit/a84eae352d0033458f70664e0827437b6229f5a0)), references [inference-gateway/docs#1318](https://github.com/inference-gateway/docs/issues/1318)
+
+### 📚 Documentation
+
+* **rooms:** open the guide with an agent the public room seats ([#1976](https://github.com/inference-gateway/cli/issues/1976)) ([0575ca8](https://github.com/inference-gateway/cli/commit/0575ca80dfe085713423124c15ce2b5bc7343ba0)), references [inference-gateway/docs#1317](https://github.com/inference-gateway/docs/issues/1317)
+
 ## [0.268.0](https://github.com/inference-gateway/cli/compare/v0.267.0...v0.268.0) (2026-11-27)
 
 ### 🚀 Features
