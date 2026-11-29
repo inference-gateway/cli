@@ -39,16 +39,41 @@ FROM debian:trixie-slim AS fonts
 
 ARG GEIST_VERSION=v1.9.2
 ARG GEIST_SHA256=15f066d58dcb99fb10014a49913009fdaf41e464cfb8851a44b44e593c95d3d8
+ARG NERD_FONTS_VERSION=v3.5.1
+ARG GEIST_MONO_NERD_SHA256=d3ba4a7418cde16963fda0caa4f7ae866c509e0a864ec21e393455e1906e070c
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Geist Sans and Geist Mono, the desktop's interface and terminal fonts, verified against a pinned checksum
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates curl unzip && \
+    apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils && \
     curl -fsSL -o /tmp/geist.zip "https://github.com/vercel/geist-font/releases/download/${GEIST_VERSION}/geist-font-${GEIST_VERSION}.zip" && \
     echo "${GEIST_SHA256}  /tmp/geist.zip" | sha256sum -c - && \
     install -d /usr/share/fonts/truetype/geist && \
     unzip -q -j /tmp/geist.zip 'geist-font/Geist/variable/*' 'geist-font/GeistMono/variable/*' 'geist-font/OFL.txt' \
       -d /usr/share/fonts/truetype/geist
+
+# The terminal's Geist Mono patched by Nerd Fonts, so prompts and tools that draw icons find them in one cell each
+RUN curl -fsSL -o /tmp/geist-mono-nerd.tar.xz "https://github.com/ryanoasis/nerd-fonts/releases/download/${NERD_FONTS_VERSION}/GeistMono.tar.xz" && \
+    echo "${GEIST_MONO_NERD_SHA256}  /tmp/geist-mono-nerd.tar.xz" | sha256sum -c - && \
+    install -d /usr/share/fonts/opentype/geist-mono-nerd && \
+    tar -xJf /tmp/geist-mono-nerd.tar.xz -C /usr/share/fonts/opentype/geist-mono-nerd LICENSE \
+      GeistMonoNerdFontMono-Regular.otf GeistMonoNerdFontMono-Bold.otf \
+      GeistMonoNerdFontMono-Italic.otf GeistMonoNerdFontMono-BoldItalic.otf
+
+FROM debian:trixie-slim AS prompt
+
+ARG POWERLEVEL10K_VERSION=v1.21.0
+ARG POWERLEVEL10K_SHA256=352e277a60dbdda0a2005758b0c20b35e04a315b98f06bb8a75ef649e9b8c881
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Powerlevel10k for zsh, with the gitstatus daemon it would otherwise download at the first prompt in a repository
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl && \
+    curl -fsSL -o /tmp/powerlevel10k.tar.gz "https://github.com/romkatv/powerlevel10k/archive/refs/tags/${POWERLEVEL10K_VERSION}.tar.gz" && \
+    echo "${POWERLEVEL10K_SHA256}  /tmp/powerlevel10k.tar.gz" | sha256sum -c - && \
+    install -d /opt/powerlevel10k && \
+    tar -xzf /tmp/powerlevel10k.tar.gz -C /opt/powerlevel10k --strip-components=1 && \
+    GITSTATUS_CACHE_DIR=/opt/powerlevel10k/gitstatus/usrbin /opt/powerlevel10k/gitstatus/install
 
 FROM debian:trixie-slim
 
@@ -73,7 +98,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-      ca-certificates curl git tmux ffmpeg \
+      ca-certificates curl git tmux zsh ffmpeg \
       dbus dbus-user-session libglib2.0-bin python3-dbusmock \
       gnome-shell \
       nautilus ptyxis gnome-text-editor chromium chromium-sandbox \
@@ -95,8 +120,10 @@ RUN install -d /usr/local/share/applications && \
       > /usr/local/share/applications/org.gnome.Ptyxis.desktop
 
 COPY --from=fonts /usr/share/fonts/truetype/geist /usr/share/fonts/truetype/geist
-RUN fc-cache -f /usr/share/fonts/truetype/geist
+COPY --from=fonts /usr/share/fonts/opentype/geist-mono-nerd /usr/share/fonts/opentype/geist-mono-nerd
+RUN fc-cache -f /usr/share/fonts/truetype/geist /usr/share/fonts/opentype/geist-mono-nerd
 
+COPY --from=prompt /opt/powerlevel10k /opt/powerlevel10k
 COPY --from=opentask /opt/opentask /opt/opentask
 COPY computer/chromium-flags /etc/chromium.d/opentask
 RUN install -d /etc/chromium/policies/managed
@@ -105,7 +132,7 @@ COPY computer/shell-extension /usr/share/gnome-shell/extensions/computer@inferen
 COPY computer/desktop.gschema.override /usr/share/glib-2.0/schemas/90_computer.gschema.override
 RUN glib-compile-schemas /usr/share/glib-2.0/schemas
 
-RUN useradd -m -u 1000 -s /bin/bash infer
+RUN useradd -m -u 1000 -s /bin/zsh infer
 
 ARG TARGETARCH
 COPY --from=binaries infer-linux-${TARGETARCH} /usr/local/bin/infer
@@ -131,6 +158,10 @@ RUN infer init && \
     sed -i 's/^\(\s*token:\s*\).*/\1""/' /home/infer/.infer/browser_use.yaml && \
     sed -i 's|^    - /tmp$|    - /tmp\n    - /home/infer|' /home/infer/.infer/sandbox.yaml
 
+# zsh with Powerlevel10k's rainbow style, as computer/zshrc adjusts it
+COPY --chown=infer:infer computer/zshrc /home/infer/.zshrc
+RUN cp /opt/powerlevel10k/config/p10k-rainbow.zsh /home/infer/.p10k.zsh
+
 # GNOME tells a session without GDM once per home that it cannot lock its screen, and a pod's home is new every boot
 RUN install -d /home/infer/.local/share/gnome-shell && \
     touch /home/infer/.local/share/gnome-shell/lock-warning-shown
@@ -139,7 +170,7 @@ RUN install -d /home/infer/.local/share/gnome-shell && \
 ARG TERMINAL_PROFILE=org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/computer/
 RUN XDG_RUNTIME_DIR=/tmp dbus-run-session -- sh -c "\
       gsettings set ${TERMINAL_PROFILE} label Computer && \
-      gsettings set ${TERMINAL_PROFILE} opacity 0.4"
+      gsettings set ${TERMINAL_PROFILE} opacity 0.8"
 
 USER root
 

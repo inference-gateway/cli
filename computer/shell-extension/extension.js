@@ -1,6 +1,7 @@
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
+import Graphene from 'gi://Graphene';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -38,6 +39,36 @@ const CREDIT_FILE = '/home/infer/.local/share/backgrounds/credit';
 const SHELL_LOG = '/tmp/gnome-shell.log';
 const SHELL_LOG_LINES = 200;
 const ROUND_ICON_SIZE = 16;
+const CUES_PATH = '/com/inference_gateway/Computer';
+const CUES_INTERFACE = `<node>
+  <interface name="com.inference_gateway.Computer.Cues">
+    <method name="Driving"/>
+    <method name="Pointer">
+      <arg type="s" direction="in" name="action"/>
+      <arg type="i" direction="in" name="x"/>
+      <arg type="i" direction="in" name="y"/>
+    </method>
+    <method name="Keys">
+      <arg type="s" direction="in" name="text"/>
+    </method>
+    <method name="Clear"/>
+  </interface>
+</node>`;
+const CLICKS = new Set(['click', 'double_click', 'triple_click']);
+const FRAME_BREATH_OPACITY = 115;
+const FRAME_BREATH_MS = 1500;
+const CURSOR_SIZE = 18;
+const CURSOR_GLIDE_MS = 350;
+const RIPPLE_SIZE = 64;
+const RIPPLE_FROM_SCALE = 0.2;
+const RIPPLE_TO_SCALE = 1.8;
+const RIPPLE_MS = 550;
+const KEYCAST_GAP = 10;
+const KEYCAST_RISE = 8;
+const KEYCAST_SHOW_MS = 150;
+const KEYCAST_IDLE_MS = 1600;
+const KEYCAST_MAX_CHARS = 60;
+const DRIVE_IDLE_SECONDS = 30;
 const DOCK_MARGIN = 12;
 const DOCK_APPS = ['chromium.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Ptyxis.desktop'];
 
@@ -766,6 +797,164 @@ class ControlCenter extends PanelMenu.Button {
     }
 }
 
+/** Animates on the frame clock, as GNOME turns its own easing off when it renders in software. */
+function animate(actor, {duration, mode, repeat = false, onFrame, onDone}) {
+    const timeline = new Clutter.Timeline({actor, duration, progress_mode: mode, repeat_count: repeat ? -1 : 0, auto_reverse: repeat});
+    timeline.connect('new-frame', () => onFrame(timeline.get_progress()));
+    if (onDone)
+        timeline.connect('completed', onDone);
+    timeline.start();
+    return timeline;
+}
+
+function lerp(from, to, progress) {
+    return from + (to - from) * progress;
+}
+
+function shortKeys(text) {
+    const line = text.replaceAll('\n', '⏎');
+    return line.length > KEYCAST_MAX_CHARS ? `…${line.slice(-KEYCAST_MAX_CHARS)}` : line;
+}
+
+/**
+ * What the agent does with the computer, drawn on it for a person watching, as the desktop app's
+ * overlay draws it: a breathing border while the agent drives, a cursor gliding from the pointer to
+ * each target, a ripple on a click, the keys it types above the dock. The daemon sends the cues over
+ * D-Bus, Clear when a person takes the screen over, and the border fades once the agent rests.
+ */
+class Cues {
+    constructor(dock) {
+        this.dock = dock;
+        this.frame = new St.Widget({style_class: 'computer-cue-frame', visible: false});
+        this.cursor = new St.Widget({style_class: 'computer-cue-cursor', width: CURSOR_SIZE, height: CURSOR_SIZE, visible: false});
+        this.keycast = new St.Label({style_class: 'computer-cue-keycast', visible: false});
+        for (const actor of [this.frame, this.cursor, this.keycast])
+            Main.layoutManager.addTopChrome(actor, {affectsInputRegion: false});
+        this.service = Gio.DBusExportedObject.wrapJSObject(CUES_INTERFACE, this);
+        this.service.export(Gio.DBus.session, CUES_PATH);
+    }
+
+    Driving() {
+        this.drive();
+    }
+
+    Pointer(action, x, y) {
+        this.drive();
+        this.glide(x, y);
+        if (CLICKS.has(action))
+            this.ripple(x, y);
+    }
+
+    Keys(text) {
+        this.drive();
+        this.cast(shortKeys(text));
+    }
+
+    Clear() {
+        this.rest();
+        this.hideKeycast();
+    }
+
+    drive() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!this.frame.visible && monitor) {
+            this.frame.set_position(monitor.x, monitor.y);
+            this.frame.set_size(monitor.width, monitor.height);
+            this.frame.opacity = 255;
+            this.frame.show();
+            this.breath = animate(this.frame, {duration: FRAME_BREATH_MS, mode: Clutter.AnimationMode.EASE_IN_OUT_SINE, repeat: true,
+                onFrame: p => (this.frame.opacity = lerp(255, FRAME_BREATH_OPACITY, p))});
+        }
+        this.restAfter(DRIVE_IDLE_SECONDS);
+    }
+
+    glide(x, y) {
+        const half = CURSOR_SIZE / 2;
+        if (!this.cursor.visible) {
+            const [px, py] = global.get_pointer();
+            this.cursor.set_position(px - half, py - half);
+            this.cursor.show();
+        }
+        this.glideLine?.stop();
+        const [fromX, fromY] = this.cursor.get_position();
+        this.glideLine = animate(this.cursor, {duration: CURSOR_GLIDE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUART,
+            onFrame: p => this.cursor.set_position(lerp(fromX, x - half, p), lerp(fromY, y - half, p))});
+    }
+
+    ripple(x, y) {
+        const ring = new St.Widget({style_class: 'computer-cue-ripple', width: RIPPLE_SIZE, height: RIPPLE_SIZE,
+            x: x - RIPPLE_SIZE / 2, y: y - RIPPLE_SIZE / 2, pivot_point: new Graphene.Point({x: 0.5, y: 0.5}),
+            scale_x: RIPPLE_FROM_SCALE, scale_y: RIPPLE_FROM_SCALE});
+        Main.layoutManager.addTopChrome(ring, {affectsInputRegion: false});
+        animate(ring, {duration: RIPPLE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onFrame: p => {
+                ring.set_scale(lerp(RIPPLE_FROM_SCALE, RIPPLE_TO_SCALE, p), lerp(RIPPLE_FROM_SCALE, RIPPLE_TO_SCALE, p));
+                ring.opacity = lerp(255, 0, p);
+            },
+            onDone: () => ring.destroy()});
+    }
+
+    cast(text) {
+        this.keycast.text = text;
+        const monitor = Main.layoutManager.primaryMonitor;
+        const [, width] = this.keycast.get_preferred_width(-1);
+        const [, height] = this.keycast.get_preferred_height(width);
+        this.keycast.set_position(monitor.x + Math.round((monitor.width - width) / 2), this.dock.box.y - height - KEYCAST_GAP);
+        this.castLine?.stop();
+        this.keycast.opacity = 0;
+        this.keycast.translation_y = KEYCAST_RISE;
+        this.keycast.show();
+        this.castLine = animate(this.keycast, {duration: KEYCAST_SHOW_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onFrame: p => {
+                this.keycast.opacity = lerp(0, 255, p);
+                this.keycast.translation_y = lerp(KEYCAST_RISE, 0, p);
+            }});
+        this.clearTimer('keycastTimer');
+        this.keycastTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, KEYCAST_IDLE_MS, () => {
+            this.keycastTimer = null;
+            this.hideKeycast();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    hideKeycast() {
+        this.clearTimer('keycastTimer');
+        this.castLine?.stop();
+        this.keycast.hide();
+    }
+
+    restAfter(seconds) {
+        this.clearTimer('restTimer');
+        this.restTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
+            this.restTimer = null;
+            this.rest();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    rest() {
+        this.clearTimer('restTimer');
+        this.breath?.stop();
+        this.glideLine?.stop();
+        this.frame.hide();
+        this.cursor.hide();
+    }
+
+    clearTimer(name) {
+        if (this[name])
+            GLib.source_remove(this[name]);
+        this[name] = null;
+    }
+
+    destroy() {
+        this.service.unexport();
+        this.rest();
+        this.hideKeycast();
+        for (const actor of [this.frame, this.cursor, this.keycast])
+            actor.destroy();
+    }
+}
+
 export default class Computer extends Extension {
     enable() {
         enterUnsafeMode();
@@ -776,6 +965,7 @@ export default class Computer extends Extension {
         this.resources = new Resources();
         Main.panel.addToStatusArea(this.uuid, this.resources, 0, 'right');
         this.dock = new Dock();
+        this.cues = new Cues(this.dock);
         this.credit = new Credit();
         this.controlCenter = new ControlCenter({
             openResources: () => this.resources.menu.open(),
@@ -799,10 +989,11 @@ export default class Computer extends Extension {
         this.timer = null;
         Main.layoutManager.disconnect(this.started);
         this.credit?.destroy();
+        this.cues?.destroy();
         this.dock?.destroy();
         this.resources?.destroy();
         this.sampler?.destroy();
-        this.credit = this.dock = this.resources = this.sampler = null;
+        this.credit = this.cues = this.dock = this.resources = this.sampler = null;
         this.controlCenter?.destroy();
         this.showDash?.();
         this.showQuickSettings?.();

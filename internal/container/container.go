@@ -31,6 +31,7 @@ import (
 	computerinfra "github.com/inference-gateway/cli/internal/computer/infrastructure"
 	accessibility "github.com/inference-gateway/cli/internal/computer/infrastructure/accessibility"
 	clipboardtext "github.com/inference-gateway/cli/internal/computer/infrastructure/clipboard/text"
+	cues "github.com/inference-gateway/cli/internal/computer/infrastructure/cues"
 	vlm "github.com/inference-gateway/cli/internal/computer/infrastructure/vlm"
 	conversation "github.com/inference-gateway/cli/internal/conversation"
 	convdomain "github.com/inference-gateway/cli/internal/conversation/domain"
@@ -160,6 +161,7 @@ type ServiceContainer struct {
 	browserDriver            browserdomain.BrowserDriver
 	screenRecorder           *computer.ScreenRecorder
 	screenControl            computerdomain.ScreenControl
+	screenCues               computerdomain.ScreenCues
 }
 
 // uiNotifierHolder is a swap-once, read-many agentdomain.UINotifier. Producers
@@ -530,9 +532,10 @@ func (c *ServiceContainer) initializeDomainServices() { // nolint:funlen
 	c.toolRegistry.LoadMarkdownAgents()
 	c.screenRecorder = computer.NewScreenRecorder(c.config, c.uiNotifier, c.backgroundTaskRegistry)
 	if c.config.ComputerUse.Enabled {
-		c.screenControl = computer.NewScreenControl(c.config, c.uiNotifier)
+		c.screenCues = cues.NewShell()
+		c.screenControl = computer.NewScreenControl(c.config, c.uiNotifier, c.screenCues)
 	}
-	c.toolRegistry.RegisterTools(computer.NewTools(c.config, c.toolRegistry, c.imageAnnotator, c.screenRecorder, c.uiNotifier, c.screenControl))
+	c.toolRegistry.RegisterTools(computer.NewTools(c.config, c.toolRegistry, c.imageAnnotator, c.screenRecorder, c.uiNotifier, c.screenControl, c.screenCues))
 	c.toolRegistry.SetMemoryBackend(c.memoryBackend)
 
 	for name, srcCfg := range c.config.Vision.Sources {

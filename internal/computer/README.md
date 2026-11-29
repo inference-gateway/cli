@@ -22,6 +22,10 @@ bridges and the screenshot stream.
   passes it to its run encoder. A pause or resume publishes nothing: pausing stops the run and resuming
   starts a new one, which clients see through the run frames.
 - A file lock keeps two computer-use sessions from driving the same desktop at once. It is a no-op on Windows.
+- `ScreenCues` draw the agent's actions on the screen itself for a person watching: that the agent drives,
+  where its pointer goes and what it clicks, the keys it types. The executor sends them for the agent's input
+  only, a take-over clears them, and on the computer image the shell extension draws them, reached through
+  `infrastructure/cues` over GNOME Shell's bus. Anywhere else they draw nothing.
 
 ## Related
 

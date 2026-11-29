@@ -142,3 +142,25 @@ type ScreenControl interface {
 	// replacing the follower before it.
 	Follow(follower ScreenFollower)
 }
+
+// ScreenCues draw on the screen itself what the agent does with it, for a
+// person watching the computer: that the agent drives it, where its pointer
+// goes and what it clicks, and the keys it types. A take-over clears them, as
+// the person drives from then on. Coordinates are in screen space.
+type ScreenCues interface {
+	Driving()
+	Pointer(kind ActionKind, x, y int)
+	Keys(text string)
+	Clear()
+}
+
+// NoScreenCues are the cues of a screen nobody watches: they draw nothing.
+type NoScreenCues struct{}
+
+func (NoScreenCues) Driving() {}
+
+func (NoScreenCues) Pointer(ActionKind, int, int) {}
+
+func (NoScreenCues) Keys(string) {}
+
+func (NoScreenCues) Clear() {}
