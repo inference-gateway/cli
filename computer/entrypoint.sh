@@ -28,6 +28,20 @@ run_user_data() {
   rm -f "$script"
 }
 
+boot_as_root() {
+  if [ -r "$USER_DATA" ]; then
+    run_user_data
+  fi
+  exec setpriv --reuid="$DAEMON_USER" --regid="$DAEMON_USER" --init-groups "$0" "$@"
+}
+
+ensure_runtime_dir() {
+  if ! install -d -m 0700 "$XDG_RUNTIME_DIR" 2>/dev/null; then
+    export XDG_RUNTIME_DIR="/tmp/run-user-$(id -u)"
+    install -d -m 0700 "$XDG_RUNTIME_DIR"
+  fi
+}
+
 extension_id() {
   printf %s "$EXTENSION_DIR" | sha256sum | cut -c1-32 | tr 0-9a-f a-p
 }
@@ -42,7 +56,6 @@ pair_browser() {
   export INFER_BROWSER_USE_ENABLED=true
   export INFER_BROWSER_USE_BACKEND=extension
   export INFER_BROWSER_USE_EXTENSION_PORT INFER_BROWSER_USE_EXTENSION_TOKEN
-  install -m 0644 /dev/null "$BROWSER_POLICY"
   cat >"$BROWSER_POLICY" <<EOF
 {
   "3rdparty": {
@@ -65,12 +78,12 @@ EOF
 }
 
 namespaces_allowed() {
-  setpriv --reuid="$DAEMON_USER" --regid="$DAEMON_USER" --init-groups unshare --user --pid --net true 2>/dev/null
+  unshare --user --pid --net true 2>/dev/null
 }
 
 relax_browser_sandbox() {
   if namespaces_allowed; then
-    rm -f "$BROWSER_SANDBOX_FLAGS"
+    : >"$BROWSER_SANDBOX_FLAGS"
     return
   fi
   echo "unprivileged namespaces are denied here, so Chromium runs without its sandbox" >&2
@@ -83,24 +96,10 @@ answers_on_bus() {
 }
 
 start_login_manager() {
-  install -d /run/dbus
-  rm -f /run/dbus/pid
-  dbus-daemon --system --fork
+  export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/system_bus"
+  dbus-daemon --session --address="$DBUS_SYSTEM_BUS_ADDRESS" --fork
   python3 -m dbusmock --system --template logind >/dev/null 2>&1 &
   until answers_on_bus system "$LOGIN_MANAGER"; do sleep 0.1; done
-}
-
-boot_as_root() {
-  if [ -r "$USER_DATA" ]; then
-    run_user_data
-  fi
-  pair_browser
-  relax_browser_sandbox
-  start_login_manager
-  install -d -m 1777 "$X11_SOCKET_DIR"
-  rm -rf "$XDG_RUNTIME_DIR"
-  install -d -m 0700 -o "$DAEMON_USER" -g "$DAEMON_USER" "$XDG_RUNTIME_DIR"
-  HOME=$DAEMON_HOME exec setpriv --reuid="$DAEMON_USER" --regid="$DAEMON_USER" --init-groups "$0" "$@"
 }
 
 start_desktop() {
@@ -117,5 +116,11 @@ start_desktop() {
 if [ "$(id -u)" = 0 ]; then
   boot_as_root "$@"
 fi
+export HOME=$DAEMON_HOME
+ensure_runtime_dir
+install -d -m 1777 "$X11_SOCKET_DIR"
+pair_browser
+relax_browser_sandbox
+start_login_manager
 start_desktop
 exec infer "$@"

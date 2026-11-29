@@ -5,7 +5,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 COPY computer/venus-16k.patch /src/venus-16k.patch
 
-# Mesa's Venus driver fails on the 16 KiB memory pages of an Apple silicon host, the one place arm64 computers get a GPU
 RUN mkdir /out && \
     if [ "$TARGETARCH" = "arm64" ]; then \
       sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources && \
@@ -27,7 +26,6 @@ FROM debian:trixie-slim AS opentask
 ARG OPENTASK_VERSION=v1.19.0
 ENV DEBIAN_FRONTEND=noninteractive
 
-# The opentask browser extension, the Chrome build of its release, verified against the release's checksum
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl unzip && \
     cd /tmp && \
@@ -43,7 +41,6 @@ ARG NERD_FONTS_VERSION=v3.5.1
 ARG GEIST_MONO_NERD_SHA256=d3ba4a7418cde16963fda0caa4f7ae866c509e0a864ec21e393455e1906e070c
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Geist Sans and Geist Mono, the desktop's interface and terminal fonts, verified against a pinned checksum
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl unzip xz-utils && \
     curl -fsSL -o /tmp/geist.zip "https://github.com/vercel/geist-font/releases/download/${GEIST_VERSION}/geist-font-${GEIST_VERSION}.zip" && \
@@ -52,7 +49,6 @@ RUN apt-get update && \
     unzip -q -j /tmp/geist.zip 'geist-font/Geist/variable/*' 'geist-font/GeistMono/variable/*' 'geist-font/OFL.txt' \
       -d /usr/share/fonts/truetype/geist
 
-# The terminal's Geist Mono patched by Nerd Fonts, so prompts and tools that draw icons find them in one cell each
 RUN curl -fsSL -o /tmp/geist-mono-nerd.tar.xz "https://github.com/ryanoasis/nerd-fonts/releases/download/${NERD_FONTS_VERSION}/GeistMono.tar.xz" && \
     echo "${GEIST_MONO_NERD_SHA256}  /tmp/geist-mono-nerd.tar.xz" | sha256sum -c - && \
     install -d /usr/share/fonts/opentype/geist-mono-nerd && \
@@ -66,7 +62,6 @@ ARG POWERLEVEL10K_VERSION=v1.21.0
 ARG POWERLEVEL10K_SHA256=352e277a60dbdda0a2005758b0c20b35e04a315b98f06bb8a75ef649e9b8c881
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Powerlevel10k for zsh, with the gitstatus daemon it would otherwise download at the first prompt in a repository
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl && \
     curl -fsSL -o /tmp/powerlevel10k.tar.gz "https://github.com/romkatv/powerlevel10k/archive/refs/tags/${POWERLEVEL10K_VERSION}.tar.gz" && \
@@ -110,10 +105,8 @@ RUN apt-get update && \
 RUN --mount=type=bind,from=venus,source=/out,target=/venus \
     cp -a /venus/. "/usr/lib/$(uname -m)-linux-gnu/"
 
-# Ptyxis wraps its shell in systemd-run when the binary exists, and a pod runs no systemd
 RUN dpkg-divert --quiet --local --rename --add /usr/bin/systemd-run
 
-# Ptyxis's green icon gives way to a prompt on a black tile, as unkernel.dev draws its terminal
 COPY computer/terminal.svg /usr/share/computer/terminal.svg
 RUN install -d /usr/local/share/applications && \
     sed 's|^Icon=.*|Icon=/usr/share/computer/terminal.svg|' /usr/share/applications/org.gnome.Ptyxis.desktop \
@@ -134,6 +127,10 @@ RUN glib-compile-schemas /usr/share/glib-2.0/schemas
 
 RUN useradd -m -u 1000 -s /bin/zsh infer
 
+RUN install -d -m 0700 -o infer -g infer /run/user/1000 && \
+    install -m 0644 -o infer -g infer /dev/null /etc/chromium/policies/managed/opentask.json && \
+    install -m 0644 -o infer -g infer /dev/null /etc/chromium.d/sandbox
+
 ARG TARGETARCH
 COPY --from=binaries infer-linux-${TARGETARCH} /usr/local/bin/infer
 COPY computer/entrypoint.sh /usr/local/bin/computer-entrypoint
@@ -152,21 +149,16 @@ ENV INFER_IN_CONTAINER=true
 ENV INFER_GATEWAY_RUN=false
 ENV INFER_GATEWAY_URL=http://inference-gateway:8080
 
-# The token infer init generates must not ship in a public image: the entrypoint mints one per boot.
-# The computer is the agent's own, so the apps its Bash tool opens may write its home, as Chromium's profile needs
 RUN infer init && \
     sed -i 's/^\(\s*token:\s*\).*/\1""/' /home/infer/.infer/browser_use.yaml && \
     sed -i 's|^    - /tmp$|    - /tmp\n    - /home/infer|' /home/infer/.infer/sandbox.yaml
 
-# zsh with Powerlevel10k's rainbow style, as computer/zshrc adjusts it
 COPY --chown=infer:infer computer/zshrc /home/infer/.zshrc
 RUN cp /opt/powerlevel10k/config/p10k-rainbow.zsh /home/infer/.p10k.zsh
 
-# GNOME tells a session without GDM once per home that it cannot lock its screen, and a pod's home is new every boot
 RUN install -d /home/infer/.local/share/gnome-shell && \
     touch /home/infer/.local/share/gnome-shell/lock-warning-shown
 
-# Ptyxis keeps its profiles at a relocatable path that a schema override cannot reach, so they go to the user's dconf
 ARG TERMINAL_PROFILE=org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/computer/
 RUN XDG_RUNTIME_DIR=/tmp dbus-run-session -- sh -c "\
       gsettings set ${TERMINAL_PROFILE} label Computer && \
