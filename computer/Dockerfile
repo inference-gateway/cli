@@ -129,6 +129,12 @@ RUN infer init && \
 RUN install -d /home/infer/.local/share/gnome-shell && \
     touch /home/infer/.local/share/gnome-shell/lock-warning-shown
 
+# Ptyxis keeps its profiles at a relocatable path that a schema override cannot reach, so they go to the user's dconf
+ARG TERMINAL_PROFILE=org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/computer/
+RUN XDG_RUNTIME_DIR=/tmp dbus-run-session -- sh -c "\
+      gsettings set ${TERMINAL_PROFILE} label Computer && \
+      gsettings set ${TERMINAL_PROFILE} opacity 0.4"
+
 USER root
 
 ENTRYPOINT ["computer-entrypoint"]

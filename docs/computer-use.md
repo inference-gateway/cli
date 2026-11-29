@@ -36,8 +36,8 @@ pod, see the [desktop workspace](../examples/session-teleport/README.md#a-comput
 
 `ghcr.io/inference-gateway/computer`, released with the CLI under the same version tags, is a Debian 13 desktop
 for an agent of its own: `infer daemon` on a headless GNOME Shell session (Wayland, 1280x800) with the stock
-GNOME look in its dark scheme, set in Geist Sans and Geist Mono, Files, Text Editor and Ptyxis, a terminal with a
-little transparency that follows the colour scheme, plus `tmux` so an agent can run interactive programs such as
+GNOME look in its dark scheme, set in Geist Sans and Geist Mono, Files, Text Editor and Ptyxis, a terminal at 40%
+opacity that follows the colour scheme, plus `tmux` so an agent can run interactive programs such as
 `infer chat` from its Bash tool. `ffmpeg` and `ffprobe` are on the image too, so an agent can inspect, cut and
 encode audio and video without installing anything. Vulkan is there as well, with `vulkaninfo` to check it: an
 app finds the host's GPU when the pod is given one, through Mesa's Venus driver, and renders on the CPU when it

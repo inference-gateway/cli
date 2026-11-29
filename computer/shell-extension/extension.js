@@ -10,6 +10,7 @@ import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
@@ -630,6 +631,17 @@ class Credit {
     }
 }
 
+/**
+ * Turns on unsafe mode, which lets the daemon take screenshots and place windows, and withdraws the banner
+ * GNOME posts for it, whose Undo would take that away from the daemon.
+ */
+function enterUnsafeMode() {
+    const source = MessageTray.getSystemSource();
+    const before = new Set(source.notifications);
+    global.context.unsafe_mode = true;
+    source.notifications.filter(n => !before.has(n)).forEach(n => n.destroy());
+}
+
 /** Keeps an actor hidden although GNOME shows it again on its own; returns what reveals it again. */
 function keepHidden(actor, reveal = () => actor.show()) {
     actor.hide();
@@ -756,9 +768,10 @@ class ControlCenter extends PanelMenu.Button {
 
 export default class Computer extends Extension {
     enable() {
-        global.context.unsafe_mode = true;
+        enterUnsafeMode();
         this.showSharing = keepHidden(Main.panel.statusArea.screenSharing, () => {});
         this.showQuickSettings = keepHidden(Main.panel.statusArea.quickSettings.container);
+        this.showDash = keepHidden(Main.overview.dash);
         this.sampler = new Sampler();
         this.resources = new Resources();
         Main.panel.addToStatusArea(this.uuid, this.resources, 0, 'right');
@@ -791,9 +804,10 @@ export default class Computer extends Extension {
         this.sampler?.destroy();
         this.credit = this.dock = this.resources = this.sampler = null;
         this.controlCenter?.destroy();
+        this.showDash?.();
         this.showQuickSettings?.();
         this.showSharing?.();
-        this.controlCenter = this.showQuickSettings = this.showSharing = null;
+        this.controlCenter = this.showDash = this.showQuickSettings = this.showSharing = null;
         global.context.unsafe_mode = false;
     }
 }
