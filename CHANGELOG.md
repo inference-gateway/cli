@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.269.1](https://github.com/inference-gateway/cli/compare/v0.269.0...v0.269.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **sessions:** apply a select_agent a peer daemon resolved on a teleported thread ([#1984](https://github.com/inference-gateway/cli/issues/1984)) ([0f77c2c](https://github.com/inference-gateway/cli/commit/0f77c2c2ca06ad893eab9e8c866c305c42c16a4e)), closes [#1982](https://github.com/inference-gateway/cli/issues/1982), references [#1982](https://github.com/inference-gateway/cli/issues/1982)
+* **computer:** boot the desktop image as the daemon user, root only for user-data ([#1983](https://github.com/inference-gateway/cli/issues/1983)) ([9c3c8c0](https://github.com/inference-gateway/cli/commit/9c3c8c0f556ead51421022b4c9688e708b061879)), closes [#1981](https://github.com/inference-gateway/cli/issues/1981), references [#1981](https://github.com/inference-gateway/cli/issues/1981)
+* **agui:** let a connection's outbound queue hold the burst of one streamed turn ([#1979](https://github.com/inference-gateway/cli/issues/1979)) ([0cccece](https://github.com/inference-gateway/cli/commit/0cccecebca2a7924a60c044cf3ef3479366d8790)), references [inference-gateway/desktop#757](https://github.com/inference-gateway/desktop/issues/757)
+* **computer:** stream the screen only when the process may read it ([#1980](https://github.com/inference-gateway/cli/issues/1980)) ([a2a1058](https://github.com/inference-gateway/cli/commit/a2a1058155a39b8b0f9782e545eb764ac5f79123))
+
 ## [0.269.0](https://github.com/inference-gateway/cli/compare/v0.268.0...v0.269.0) (2026-11-29)
 
 ### 🚀 Features
