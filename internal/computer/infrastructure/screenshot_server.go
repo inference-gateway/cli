@@ -18,6 +18,7 @@ import (
 
 	config "github.com/inference-gateway/cli/config"
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	capture "github.com/inference-gateway/cli/internal/computer/infrastructure/capture"
 	display "github.com/inference-gateway/cli/internal/computer/infrastructure/display"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
 )
@@ -45,6 +46,7 @@ type ScreenshotServer struct {
 	imageSvc    agentdomain.ImageService
 	running     bool
 	capture     func() error
+	access      func() error
 	held        atomic.Bool
 	wake        chan struct{}
 	owedMu      sync.Mutex
@@ -61,6 +63,7 @@ func NewScreenshotServer(cfg *config.Config, imageService agentdomain.ImageServi
 		wake:      make(chan struct{}, 1),
 	}
 	s.capture = s.captureScreenshot
+	s.access = capture.ScreenAccess
 	return s
 }
 
@@ -133,12 +136,18 @@ func (s *ScreenshotServer) awaitOwedFrame() {
 }
 
 // Start starts the HTTP server and background capture loop
+// Start serves the frames and starts capturing them. Without the screen
+// permission it starts nothing: a capture would make macOS ask for the screen,
+// once per process and again every interval.
 func (s *ScreenshotServer) Start() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if s.running {
 		return fmt.Errorf("screenshot server already running")
+	}
+	if err := s.access(); err != nil {
+		return err
 	}
 
 	bufferSize := s.cfg.ComputerUse.Screenshot.BufferSize
