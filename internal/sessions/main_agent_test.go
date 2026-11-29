@@ -28,7 +28,7 @@ func TestRegistrySelectAgentForwardsTheResolvedAgentAndKeepsTheLaunchOptions(t *
 
 	handle(r, c, `{"type":"select_agent","agent":"explore","project_dir":"/proj"}`)
 
-	want := `{"type":"select_agent","project_dir":"/proj","system_prompt":"explore body from /proj","agent":"explore","tools":["Read","Grep"]}`
+	want := `{"type":"select_agent","project_dir":"/proj","resolved":true,"system_prompt":"explore body from /proj","agent":"explore","tools":["Read","Grep"]}`
 	if worker.SendCallCount() != 2 || string(worker.SendArgsForCall(1)) != want {
 		t.Fatalf("worker got %d frames, want the resolved select_agent %s", worker.SendCallCount(), want)
 	}
@@ -89,5 +89,24 @@ func TestRegistrySelectAgentRefusals(t *testing.T) {
 				t.Fatalf("a refused switch reached the worker: %d frames", worker.SendCallCount())
 			}
 		})
+	}
+}
+
+func TestRegistrySelectAgentForwardsAFrameAPeerDaemonResolvedWithoutResolvingItAgain(t *testing.T) {
+	l := &launcher{}
+	r := NewRegistry(l.launch, time.Hour)
+	r.ResolveAgents(resolveExplore)
+	c := &sessionsmocks.FakeClient{}
+	handle(r, c, `{"type":"resume_conversation","project_dir":"/proj","id":"conv-1"}`)
+	worker, _ := l.worker(0)
+
+	resolved := `{"type":"select_agent","project_dir":"/proj","resolved":true,"system_prompt":"mia body from the peer","agent":"mia","tools":["Bash"]}`
+	handle(r, c, resolved)
+
+	if worker.SendCallCount() != 2 || string(worker.SendArgsForCall(1)) != resolved {
+		t.Fatalf("worker got %d frames, want the peer's resolved select_agent %s", worker.SendCallCount(), resolved)
+	}
+	if c.DeliverCallCount() != 0 {
+		t.Fatalf("the peer's resolved select_agent was refused: %s", c.DeliverArgsForCall(0))
 	}
 }

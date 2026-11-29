@@ -99,6 +99,7 @@ type clientFrame struct {
 	ID         string `json:"id"`
 	ProjectDir string `json:"project_dir"`
 	ToolCallID string `json:"tool_call_id"`
+	Resolved   bool   `json:"resolved"`
 	Input      struct {
 		RunID string `json:"runId"`
 	} `json:"input"`
