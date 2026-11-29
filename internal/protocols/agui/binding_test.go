@@ -2,8 +2,10 @@ package agui_test
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -249,6 +251,36 @@ func TestBindingClosesAStalledClientOnOverflow(t *testing.T) {
 	}
 
 	eventually(t, "the stalled client to be detached", func() bool { return handler.DetachCallCount() == 1 })
+}
+
+// TestBindingKeepsAReadingClientThroughABurst delivers a streamed turn's frames
+// faster than one write each can go out, as a fast model does. A client that
+// reads its socket gets every frame in order and stays attached.
+func TestBindingKeepsAReadingClientThroughABurst(t *testing.T) {
+	binding, handler := testBinding(t)
+	conn := dial(t, binding)
+	helloAs(t, conn, "test-token", "panel")
+	eventually(t, "Attach", func() bool { return handler.AttachCallCount() == 1 })
+	client := handler.AttachArgsForCall(0)
+
+	const burst = 512
+	for i := range burst {
+		client.Deliver([]byte(fmt.Sprintf(`{"type":"TEXT_MESSAGE_CONTENT","delta":"%d"}`, i)))
+	}
+
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	for i := range burst {
+		var frame map[string]any
+		if err := conn.ReadJSON(&frame); err != nil {
+			t.Fatalf("frame %d of %d: %v", i, burst, err)
+		}
+		if frame["delta"] != strconv.Itoa(i) {
+			t.Fatalf("frame %d carried %v", i, frame["delta"])
+		}
+	}
+	if handler.DetachCallCount() != 0 {
+		t.Fatal("the binding detached a client that kept reading")
+	}
 }
 
 func TestDialSpeaksToABinding(t *testing.T) {

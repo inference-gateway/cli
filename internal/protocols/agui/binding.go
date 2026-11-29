@@ -41,9 +41,10 @@ const missedPings = 3
 // included, so a peer cannot pin the listener's memory with a single message.
 const MaxInboundFrameBytes = 64 << 20
 
-// outboundQueue caps the frames a connection owes its peer. A peer must read
-// its socket at least that fast, or it is closed for a reconnect.
-const outboundQueue = 64
+// outboundQueue caps the frames a connection owes its peer. It holds the burst
+// a fast model streams in one turn, and a peer that stops reading still fills
+// it and is closed for a reconnect.
+const outboundQueue = 1024
 
 // Handshake names the first frame a client sends and the frame that acks it.
 type Handshake struct {
