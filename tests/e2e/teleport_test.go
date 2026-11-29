@@ -291,3 +291,28 @@ workspaces:
 	require.Equal(t, false, ghost["reachable"])
 	require.NotEmpty(t, ghost["error"], "an unreachable workspace is reported, not hidden")
 }
+
+// TestTeleportKeepsTheAgentsOfTheHomeASessionLeft switches a teleported
+// session to an agent only its home knows: the daemon that holds the agent's
+// file resolves the switch, and the workspace's daemon applies it as resolved.
+func TestTeleportKeepsTheAgentsOfTheHomeASessionLeft(t *testing.T) {
+	homeA, homeB := t.TempDir(), t.TempDir()
+	agents := filepath.Join(homeA, ".infer", "agents")
+	require.NoError(t, os.MkdirAll(agents, 0755))
+	require.NoError(t, os.WriteFile(filepath.Join(agents, "mia.md"), []byte("---\nname: mia\ndescription: Edits footage on its own computer\n---\n\nYou are mia.\n"), 0644))
+	a, b, _ := peersIn(t, homeA, homeB, "")
+	project := gitProject(t)
+	desktop := dialDaemon(t, a, "desktop")
+	threadID := openThread(desktop, project, "auto")
+	stages := teleport(desktop, project, threadID, "b", uuid.NewString())
+	require.Equal(t, []string{"provisioning", "checkpointing", "restoring", "ready"}, stages, "daemon A output:\n%s\ndaemon B output:\n%s", a.output, b.output)
+
+	relay := dialDaemon(t, a, "desktop")
+	relay.send(map[string]any{"type": "resume_conversation", "project_dir": project, "id": threadID})
+	relay.next("MESSAGES_SNAPSHOT")
+	relay.send(map[string]any{"type": "select_agent", "agent": "mia", "project_dir": project})
+
+	reply := relay.next("agent")
+	require.Empty(t, reply["error"], "the switch must not be resolved again on daemon B, which has no agent files\ndaemon A output:\n%s\ndaemon B output:\n%s", a.output, b.output)
+	require.Equal(t, "mia", reply["agent"])
+}

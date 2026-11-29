@@ -22,22 +22,26 @@ var (
 )
 
 // selectAgentFrame is a select_agent frame with the options its agent
-// resolved to, as the thread's worker applies them.
+// resolved to, as the thread's worker applies them. Resolved marks it as the
+// daemon holding the agent's files filled it in, so the daemon a teleported
+// thread runs on forwards it as it is instead of resolving the name again.
 type selectAgentFrame struct {
 	Type       string `json:"type"`
 	ID         string `json:"id,omitempty"`
 	ProjectDir string `json:"project_dir,omitempty"`
+	Resolved   bool   `json:"resolved,omitempty"`
 	sessionsdomain.ThreadOptions
 }
 
 // resolveSelectAgent rewrites a select_agent frame with the options of the
 // agent it names, refusing while the thread runs a turn. The agent's files are
-// read outside the lock.
+// read outside the lock, and a frame a peer daemon already resolved keeps its
+// options.
 func (r *Registry) resolveSelectAgent(c sessionsdomain.Client, f clientFrame) ([]byte, error) {
 	if f.Agent == "" {
 		return nil, errNoAgentNamed
 	}
-	if r.agents == nil {
+	if r.agents == nil && !f.Resolved {
 		return nil, errNoAgentResolver
 	}
 	r.mu.Lock()
@@ -54,11 +58,14 @@ func (r *Registry) resolveSelectAgent(c sessionsdomain.Client, f clientFrame) ([
 	if busy {
 		return nil, errSwitchDuringRun
 	}
-	opts, err := r.agents(dir, sessionsdomain.ThreadOptions{Agent: f.Agent})
-	if err != nil {
-		return nil, err
+	opts := f.ThreadOptions
+	if !f.Resolved {
+		opts, err = r.agents(dir, sessionsdomain.ThreadOptions{Agent: f.Agent})
+		if err != nil {
+			return nil, err
+		}
 	}
-	return json.Marshal(selectAgentFrame{Type: frameSelectAgent, ID: f.ID, ProjectDir: f.ProjectDir, ThreadOptions: opts})
+	return json.Marshal(selectAgentFrame{Type: frameSelectAgent, ID: f.ID, ProjectDir: f.ProjectDir, Resolved: true, ThreadOptions: opts})
 }
 
 // agentRefusal answers a select_agent the registry refused, in the worker's

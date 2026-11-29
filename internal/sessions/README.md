@@ -21,7 +21,9 @@ go to the worker's stdin, and worker stdout lines go to the thread's clients, on
   `ResolveAgent` port the daemon wires (`tools.ResolveThreadAgent`) overlays when the thread is created, from
   the frame's `project_dir` and the home dir (`.infer/agents`, then `.agents/agents`). The thread keeps what it resolved to (`model`, `system_prompt`,
   `tools`, `disallowed_tools`), so relaunches, relays and teleports carry those and never the name, which only `origin.agent` records,
-  and an unknown agent fails the open with `RUN_ERROR`. `workspace` and `workspace_dir` place a thread no lease places on a
+  and an unknown agent fails the open with `RUN_ERROR`. A `select_agent` the registry resolved carries
+  `resolved`, so the daemon a teleported thread runs on forwards it as it is instead of looking the name up in
+  agent files it does not have. `workspace` and `workspace_dir` place a thread no lease places on a
   remote workspace, which the launch seam relays it to.
 - **Forwarded frames** - `run_agent_input`, `add_note`, `interrupt` and `user_question_response` go to the
   client's thread unchanged. A `run_agent_input` relaunches a thread whose worker exited. A thread at rest for a teleport
