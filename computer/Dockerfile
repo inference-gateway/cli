@@ -134,6 +134,12 @@ RUN glib-compile-schemas /usr/share/glib-2.0/schemas
 
 RUN useradd -m -u 1000 -s /bin/zsh infer
 
+# The entrypoint runs as infer, root only to run user-data, so its runtime dir and the two files it writes
+# outside its home are seeded for it
+RUN install -d -m 0700 -o infer -g infer /run/user/1000 && \
+    install -m 0644 -o infer -g infer /dev/null /etc/chromium/policies/managed/opentask.json && \
+    install -m 0644 -o infer -g infer /dev/null /etc/chromium.d/sandbox
+
 ARG TARGETARCH
 COPY --from=binaries infer-linux-${TARGETARCH} /usr/local/bin/infer
 COPY computer/entrypoint.sh /usr/local/bin/computer-entrypoint
