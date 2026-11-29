@@ -149,7 +149,6 @@ ENV INFER_IN_CONTAINER=true
 ENV INFER_GATEWAY_RUN=false
 ENV INFER_GATEWAY_URL=http://inference-gateway:8080
 
-# The token infer init generates must not ship in a public image: the entrypoint mints one per boot.
 RUN infer init && \
     sed -i 's/^\(\s*token:\s*\).*/\1""/' /home/infer/.infer/browser_use.yaml && \
     sed -i 's|^    - /tmp$|    - /tmp\n    - /home/infer|' /home/infer/.infer/sandbox.yaml
