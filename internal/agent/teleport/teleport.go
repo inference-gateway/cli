@@ -382,7 +382,7 @@ func (s *Service) restore(ctx context.Context, conn agentinfra.PeerConn, frames 
 	}
 	snapshotCtx, snapshotCancel := context.WithTimeout(ctx, replyTimeout)
 	defer snapshotCancel()
-	snapshot, err := frames.await(snapshotCtx, frameMessagesSnapshot)
+	snapshot, err := frames.await(snapshotCtx, agui.EventTypeMessagesSnapshot)
 	if err != nil {
 		return "", describe(err, "waiting for the conversation to resume on %s", req.Target)
 	}

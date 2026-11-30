@@ -241,7 +241,7 @@ func (t *threadChat) handle(frame []byte) {
 	switch envelope.Type {
 	case "TEXT_MESSAGE_START":
 		t.onTextStart(frame)
-	case "TEXT_MESSAGE_CONTENT":
+	case agui.EventTypeTextMessageContent:
 		t.onTextDelta(frame)
 	case "TEXT_MESSAGE_END":
 		t.onTextEnd(frame)
@@ -253,9 +253,9 @@ func (t *threadChat) handle(frame []byte) {
 		t.onToolEnd()
 	case "TOOL_CALL_RESULT":
 		t.onToolResult(frame)
-	case "RUN_ERROR":
+	case agui.EventTypeRunError:
 		t.onRunError(frame)
-	case "RUN_FINISHED":
+	case agui.EventTypeRunFinished:
 		t.onRunFinished(frame)
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	agui "github.com/inference-gateway/cli/internal/protocols/agui"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
 )
 
@@ -140,7 +141,7 @@ func (r *Registry) Request(ctx context.Context, frame []byte, replyType string) 
 			switch head.Type {
 			case replyType:
 				return reply, nil
-			case "RUN_ERROR":
+			case agui.EventTypeRunError:
 				return nil, errors.New(head.Message)
 			}
 		}

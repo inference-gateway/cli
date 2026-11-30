@@ -78,7 +78,7 @@ func (c *Client) Next(ctx context.Context, types ...string) (map[string]any, err
 					return frame, nil
 				}
 			}
-			if typ == "RUN_ERROR" {
+			if typ == agui.EventTypeRunError {
 				message, _ := frame["message"].(string)
 				return nil, errors.New(message)
 			}

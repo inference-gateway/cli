@@ -216,21 +216,21 @@ func (t *subagentThread) Handle(_ *agui.Conn, frame []byte) {
 		return
 	}
 	switch f.Type {
-	case "MESSAGES_SNAPSHOT":
+	case agui.EventTypeMessagesSnapshot:
 		t.open(nil)
-	case "RUN_STARTED":
+	case agui.EventTypeRunStarted:
 		t.setRunning(true)
-	case "RUN_FINISHED":
+	case agui.EventTypeRunFinished:
 		t.setRunning(false)
 		if f.Outcome.Type == "interrupt" && !t.peer {
 			t.cancelInterrupts(f.Outcome.Interrupts)
 		}
-	case "RUN_ERROR":
+	case agui.EventTypeRunError:
 		t.setRunning(false)
 		if !t.open(errors.New(f.Message)) {
 			t.onTurn(scheddomain.SubagentResultFile{SessionID: t.sessionID, Error: f.Message, Done: true})
 		}
-	case "CUSTOM":
+	case agui.EventTypeCustom:
 		t.custom(f.Name, f.Value)
 	case "teleport_progress":
 		if f.Stage == string(agentdomain.TeleportFailed) {

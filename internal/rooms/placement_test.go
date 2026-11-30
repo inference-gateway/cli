@@ -25,7 +25,7 @@ func openWith(t *testing.T, seat sessionsdomain.Client, count int) {
 	for i := range messages {
 		messages[i] = map[string]string{"id": "m", "role": "user", "content": "earlier"}
 	}
-	seat.Deliver(encode(map[string]any{"type": frameMessagesSnapshot, "messages": messages}))
+	seat.Deliver(encode(map[string]any{"type": agui.EventTypeMessagesSnapshot, "messages": messages}))
 	synctest.Wait()
 }
 

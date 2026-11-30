@@ -32,9 +32,8 @@ const (
 // frame the daemon chat sends for its own, and frameInterrupt stops the
 // worker's run, as a chat's Esc does.
 const (
-	frameSetMode          = "set_mode"
-	frameInterrupt        = "interrupt"
-	frameMessagesSnapshot = "MESSAGES_SNAPSHOT"
+	frameSetMode   = "set_mode"
+	frameInterrupt = "interrupt"
 )
 
 // placeTimeout bounds placing a member on its workspace, which may provision a
@@ -147,7 +146,7 @@ func (m *member) Deliver(frame []byte) {
 	if json.Unmarshal(frame, &ev) != nil {
 		return
 	}
-	if ev.Type == frameMessagesSnapshot {
+	if ev.Type == agui.EventTypeMessagesSnapshot {
 		m.noteSnapshot(frame)
 		return
 	}
@@ -165,7 +164,7 @@ func (m *member) Deliver(frame []byte) {
 // isRunEdge reports whether ev starts or ends a run, the frames a turn cannot
 // end without.
 func (ev workerEvent) isRunEdge() bool {
-	return ev.Type == "RUN_STARTED" || ev.Type == "RUN_FINISHED" || ev.Type == "RUN_ERROR"
+	return ev.Type == agui.EventTypeRunStarted || ev.Type == agui.EventTypeRunFinished || ev.Type == agui.EventTypeRunError
 }
 
 // run handles the member's worker frames until the daemon stops.
@@ -450,17 +449,17 @@ func (m *member) runInput(prompt string) agui.RunInputFrame {
 // finishes or fails. The end of another run, such as the second refusal of a
 // turn whose resume was refused, leaves the open turn alone.
 func (m *member) handle(ev workerEvent) {
-	if (ev.Type == "RUN_FINISHED" || ev.Type == "RUN_ERROR") && !m.isCurrentRun(ev.RunID) {
+	if (ev.Type == agui.EventTypeRunFinished || ev.Type == agui.EventTypeRunError) && !m.isCurrentRun(ev.RunID) {
 		m.answer = ""
 		return
 	}
 	switch ev.Type {
-	case "RUN_STARTED":
+	case agui.EventTypeRunStarted:
 		m.runStarted(ev.RunID)
 	case "TEXT_MESSAGE_START":
 		m.role = ev.Role
 		m.message.Reset()
-	case "TEXT_MESSAGE_CONTENT":
+	case agui.EventTypeTextMessageContent:
 		if m.role == "assistant" {
 			m.message.WriteString(ev.Delta)
 		}
@@ -469,7 +468,7 @@ func (m *member) handle(ev workerEvent) {
 			m.answer = m.message.String()
 		}
 		m.role = ""
-	case "RUN_FINISHED":
+	case agui.EventTypeRunFinished:
 		if ev.Outcome.Type == "interrupt" {
 			m.waitForApproval(ev.Outcome.Interrupts)
 			return
@@ -477,7 +476,7 @@ func (m *member) handle(ev workerEvent) {
 		answer := m.answer
 		m.answer = ""
 		m.finish(answer, "", ev.runSpend())
-	case "RUN_ERROR":
+	case agui.EventTypeRunError:
 		m.answer = ""
 		m.finish("", ev.Message, roomsdomain.Usage{})
 	}

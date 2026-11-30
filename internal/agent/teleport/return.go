@@ -13,6 +13,7 @@ import (
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
 	agentinfra "github.com/inference-gateway/cli/internal/agent/infrastructure"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
+	agui "github.com/inference-gateway/cli/internal/protocols/agui"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
 )
 
@@ -138,7 +139,7 @@ func (s *Service) fetchCheckpoint(ctx context.Context, conn agentinfra.PeerConn,
 			return agentdomain.Checkpoint{}, describe(err, "waiting for %s to pack the session", owner)
 		}
 		wait = replyCtx
-		switch frameType(frame) {
+		switch agui.FrameType(frame) {
 		case frameTeleportReturning:
 			continue
 		case frameTeleportChunk:

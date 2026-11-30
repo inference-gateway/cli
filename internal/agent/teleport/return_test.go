@@ -81,7 +81,7 @@ func importingLaunch(key sessionsdomain.ThreadKey, _ sessionsdomain.ThreadOption
 	w.LinesReturns(lines)
 	w.StopCalls(sync.OnceFunc(func() { close(lines) }))
 	w.SendCalls(func(frame []byte) error {
-		if frameType(frame) == frameImportConversation {
+		if agui.FrameType(frame) == frameImportConversation {
 			lines <- encode(map[string]string{"type": frameConversationImported, "id": key.ConversationID, "digest": "d-1"})
 		}
 		return nil
@@ -164,7 +164,7 @@ func TestBringBackLandsTheSessionAndTakesItsLeaseBack(t *testing.T) {
 		t.Errorf("the checkout's HEAD is %q, want the pod's commit", got)
 	}
 	frames := peer.received(t, 2)
-	if frameType(frames[0]) != frameTeleportReturn || frameType(frames[1]) != frameTeleportReturned {
+	if agui.FrameType(frames[0]) != frameTeleportReturn || agui.FrameType(frames[1]) != frameTeleportReturned {
 		t.Errorf("k8s-dev got %s then %s, want the return request and its confirmation", frames[0], frames[1])
 	}
 	if left := s.runtimeLeftOn("conv-1"); left != "k8s-dev" {

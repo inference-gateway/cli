@@ -15,12 +15,10 @@ import (
 	config "github.com/inference-gateway/cli/config"
 	decisiondomain "github.com/inference-gateway/cli/internal/decision/domain"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
+	agui "github.com/inference-gateway/cli/internal/protocols/agui"
 	roomsdomain "github.com/inference-gateway/cli/internal/rooms/domain"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
 )
-
-// frameRunError is the AG-UI error frame the rooms answer a failed request with.
-const frameRunError = "RUN_ERROR"
 
 // routeTimeout bounds the decision request that routes one post.
 const routeTimeout = time.Minute
@@ -585,7 +583,7 @@ func unknownRoom(name string) []byte {
 }
 
 func runError(message string) []byte {
-	return encode(map[string]string{"type": frameRunError, "message": message})
+	return encode(map[string]string{"type": agui.EventTypeRunError, "message": message})
 }
 
 // encode marshals one frame of plain data, which cannot fail.

@@ -545,7 +545,7 @@ func (j *headlessSubagentJob) tallyFrame(frame []byte) {
 	switch f.Type {
 	case "TOOL_CALL_RESULT":
 		j.live.ToolsSucceeded++
-	case "RUN_FINISHED", "RUN_ERROR":
+	case agui.EventTypeRunFinished, agui.EventTypeRunError:
 		for _, u := range f.Usage {
 			j.live.InputTokens = agentdomain.TokenCount(u.InputTokens)
 			j.live.OutputTokens = agentdomain.TokenCount(u.OutputTokens)
