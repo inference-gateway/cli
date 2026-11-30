@@ -2,11 +2,12 @@ package telemetry
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -249,7 +250,7 @@ func toolStats(tools map[string]*toolAgg) []ToolStat {
 		}
 		out = append(out, ToolStat{Name: name, Calls: t.calls, Failures: t.failures, AvgMs: avg})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Calls > out[j].Calls })
+	slices.SortFunc(out, func(a, b ToolStat) int { return cmp.Compare(b.Calls, a.Calls) })
 	return out
 }
 
@@ -259,7 +260,7 @@ func modelStats(models map[string]*ModelStat) []ModelStat {
 		m.Total = m.Prompt + m.Completion
 		out = append(out, *m)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Total > out[j].Total })
+	slices.SortFunc(out, func(a, b ModelStat) int { return cmp.Compare(b.Total, a.Total) })
 	return out
 }
 
@@ -287,6 +288,6 @@ func sessionStats(sessions map[string]*SessionStat) []SessionStat {
 	for _, s := range sessions {
 		out = append(out, *s)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Count > out[j].Count })
+	slices.SortFunc(out, func(a, b SessionStat) int { return cmp.Compare(b.Count, a.Count) })
 	return out
 }

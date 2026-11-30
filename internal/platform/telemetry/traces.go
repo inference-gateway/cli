@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -39,7 +39,7 @@ func TraceSessions(dir string) ([]TraceSession, error) {
 			Modified: info.ModTime(),
 		})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Modified.After(out[j].Modified) })
+	slices.SortFunc(out, func(a, b TraceSession) int { return b.Modified.Compare(a.Modified) })
 	return out, nil
 }
 
@@ -177,7 +177,7 @@ func spanErrorText(errType, desc string) string {
 }
 
 func sortSpans(spans []*TraceSpan) {
-	sort.Slice(spans, func(i, j int) bool { return spans[i].Start.Before(spans[j].Start) })
+	slices.SortFunc(spans, func(a, b *TraceSpan) int { return a.Start.Compare(b.Start) })
 	for _, s := range spans {
 		sortSpans(s.Children)
 	}

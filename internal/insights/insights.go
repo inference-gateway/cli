@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -199,12 +198,8 @@ func (g *Generator) collect(ctx context.Context, since time.Time) ([]sessionDige
 	for _, f := range byTool {
 		failures = append(failures, *f)
 	}
-	sort.Slice(failures, func(i, j int) bool {
-		li, lj := totalErrors(failures[i]), totalErrors(failures[j])
-		if li != lj {
-			return li > lj
-		}
-		return failures[i].Tool < failures[j].Tool
+	slices.SortFunc(failures, func(a, b toolFailure) int {
+		return cmp.Or(cmp.Compare(totalErrors(b), totalErrors(a)), strings.Compare(a.Tool, b.Tool))
 	})
 	return sessions, failures, nil
 }
