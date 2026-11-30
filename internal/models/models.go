@@ -1,6 +1,7 @@
 package models
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -9,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 
 	config "github.com/inference-gateway/cli/config"
 	huggingface "github.com/inference-gateway/cli/internal/platform/huggingface"
@@ -68,7 +68,7 @@ func List(dir string) ([]Downloaded, error) {
 			library = append(library, model)
 		}
 	}
-	sort.Slice(library, func(i, j int) bool { return library[i].ID < library[j].ID })
+	slices.SortFunc(library, func(a, b Downloaded) int { return cmp.Compare(a.ID, b.ID) })
 	return library, nil
 }
 

@@ -1,10 +1,11 @@
 package tools
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	utils "github.com/inference-gateway/cli/internal/platform/utils"
@@ -54,18 +55,8 @@ func formatProjectListing(paths []string, maxLines, maxFilesPerDir int) string {
 	for dir := range byDir {
 		dirs = append(dirs, dir)
 	}
-	sort.Slice(dirs, func(i, j int) bool {
-		di, dj := strings.Count(dirs[i], "/"), strings.Count(dirs[j], "/")
-		if dirs[i] == "." {
-			di = -1
-		}
-		if dirs[j] == "." {
-			dj = -1
-		}
-		if di != dj {
-			return di < dj
-		}
-		return dirs[i] < dirs[j]
+	slices.SortFunc(dirs, func(a, b string) int {
+		return cmp.Or(cmp.Compare(depth(a), depth(b)), strings.Compare(a, b))
 	})
 
 	var b strings.Builder
@@ -75,7 +66,7 @@ func formatProjectListing(paths []string, maxLines, maxFilesPerDir int) string {
 			break
 		}
 		files := byDir[dir]
-		sort.Strings(files)
+		slices.Sort(files)
 		suffix := ""
 		if len(files) > maxFilesPerDir {
 			suffix = fmt.Sprintf(",+%d more", len(files)-maxFilesPerDir)
@@ -84,6 +75,15 @@ func formatProjectListing(paths []string, maxLines, maxFilesPerDir int) string {
 		fmt.Fprintf(&b, "%s/: %s%s\n", dir, strings.Join(files, ","), suffix)
 	}
 	return strings.TrimSuffix(b.String(), "\n")
+}
+
+// depth is the sort key of the compact listing: the number of path separators,
+// with "." first of all so the project root survives the line budget.
+func depth(dir string) int {
+	if dir == "." {
+		return -1
+	}
+	return strings.Count(dir, "/")
 }
 
 // collapseTestSiblings folds name_test.go into a "name.go*" marker when
