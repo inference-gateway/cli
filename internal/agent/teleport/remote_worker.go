@@ -56,13 +56,13 @@ func (p *peerFrames) await(ctx context.Context, types ...string) ([]byte, error)
 			if !ok {
 				return nil, errors.New("the workspace's daemon hung up")
 			}
-			typ := frameType(frame)
+			typ := agui.FrameType(frame)
 			for _, want := range types {
 				if typ == want {
 					return frame, nil
 				}
 			}
-			if typ == frameRunError {
+			if typ == agui.EventTypeRunError {
 				var head struct {
 					Message string `json:"message"`
 				}
@@ -143,11 +143,11 @@ func (s *Service) refreshRemote(ctx context.Context, conversationID, workspace s
 // relay forwards the peer's frames as worker lines until it hangs up.
 func (w *remoteWorker) relay(frames *peerFrames) {
 	for frame := range frames.frames {
-		typ := frameType(frame)
+		typ := agui.FrameType(frame)
 		if daemonFrames[typ] {
 			continue
 		}
-		if typ == frameMessagesSnapshot && w.ownSnapshot.CompareAndSwap(true, false) {
+		if typ == agui.EventTypeMessagesSnapshot && w.ownSnapshot.CompareAndSwap(true, false) {
 			continue
 		}
 		w.lines <- frame
@@ -165,7 +165,7 @@ func (w *remoteWorker) Send(frame []byte) error {
 	if opening != nil {
 		return opening
 	}
-	if typ := frameType(frame); typ == frameResumeConversation || typ == frameNewSession {
+	if typ := agui.FrameType(frame); typ == frameResumeConversation || typ == frameNewSession {
 		return w.conn.Send(w.openAs(typ))
 	}
 	var compact bytes.Buffer
@@ -188,7 +188,7 @@ func (w *remoteWorker) Send(frame []byte) error {
 // that is not itself an open, and keeps the snapshot answering it from the
 // thread's clients, who asked for none.
 func (w *remoteWorker) openUnlessOpenedBy(first []byte) error {
-	if typ := frameType(first); typ == frameResumeConversation || typ == frameNewSession {
+	if typ := agui.FrameType(first); typ == frameResumeConversation || typ == frameNewSession {
 		return nil
 	}
 	w.ownSnapshot.Store(true)

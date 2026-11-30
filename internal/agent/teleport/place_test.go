@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	agui "github.com/inference-gateway/cli/internal/protocols/agui"
 )
 
 func TestPlacementReportsTheTeleportsFirstOutcome(t *testing.T) {
@@ -16,7 +17,7 @@ func TestPlacementReportsTheTeleportsFirstOutcome(t *testing.T) {
 	}{
 		{"the session landed", sessionTeleportedFrame{Type: frameSessionTeleported}, nil, true},
 		{"a stage failed", progressFrame{Type: frameTeleportProgress, TeleportProgress: agentdomain.TeleportProgress{Stage: agentdomain.TeleportFailed, Message: "no room"}}, errors.New("no room"), true},
-		{"the request was refused", map[string]string{"type": frameRunError, "message": "bad frame"}, errors.New("bad frame"), true},
+		{"the request was refused", map[string]string{"type": agui.EventTypeRunError, "message": "bad frame"}, errors.New("bad frame"), true},
 		{"progress goes on", progressFrame{Type: frameTeleportProgress, TeleportProgress: agentdomain.TeleportProgress{Stage: agentdomain.TeleportReady}}, nil, false},
 	}
 	for _, tt := range tests {

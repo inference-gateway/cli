@@ -31,8 +31,6 @@ const (
 	frameAddNote              = "add_note"
 	frameNewSession           = "new_session"
 	frameResumeConversation   = "resume_conversation"
-	frameMessagesSnapshot     = "MESSAGES_SNAPSHOT"
-	frameRunError             = "RUN_ERROR"
 	frameExportConversation   = "export_conversation"
 	frameConversationExport   = "conversation_export"
 	frameImportConversation   = "import_conversation"
@@ -147,12 +145,4 @@ type importedConversation struct {
 func encode(frame any) []byte {
 	data, _ := json.Marshal(frame)
 	return data
-}
-
-func frameType(frame []byte) string {
-	var head struct {
-		Type string `json:"type"`
-	}
-	_ = json.Unmarshal(frame, &head)
-	return head.Type
 }

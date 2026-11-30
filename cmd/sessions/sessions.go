@@ -134,7 +134,7 @@ func newRunCommand(state *runtime.State) *cobra.Command {
 			if err := client.Send(map[string]string{"type": "resume_conversation", "project_dir": projectDir, "id": args[0]}); err != nil {
 				return err
 			}
-			snapshot, err := client.Next(ctx, "MESSAGES_SNAPSHOT")
+			snapshot, err := client.Next(ctx, agui.EventTypeMessagesSnapshot)
 			if err != nil {
 				return err
 			}
@@ -169,11 +169,11 @@ func runTurn(ctx context.Context, out, errOut io.Writer, client *daemonhost.Clie
 		return err
 	}
 	for {
-		frame, err := client.Next(ctx, "TEXT_MESSAGE_CONTENT", "RUN_FINISHED")
+		frame, err := client.Next(ctx, agui.EventTypeTextMessageContent, agui.EventTypeRunFinished)
 		if err != nil {
 			return err
 		}
-		if frame["type"] == "TEXT_MESSAGE_CONTENT" {
+		if frame["type"] == agui.EventTypeTextMessageContent {
 			delta, _ := frame["delta"].(string)
 			say(out, "%s", delta)
 			continue

@@ -293,7 +293,7 @@ func (s *Service) credentialsFor(conversationID string) []string {
 }
 
 func runError(message string) []byte {
-	return encode(map[string]string{"type": frameRunError, "message": message})
+	return encode(map[string]string{"type": agui.EventTypeRunError, "message": message})
 }
 
 // describe wraps err with what was being done, keeping the chain for errors.Is.

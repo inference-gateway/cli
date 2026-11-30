@@ -329,13 +329,6 @@ func userBashResult(event agentdomain.ChatEvent) *agentdomain.ToolExecutionResul
 	return nil
 }
 
-// frameName is a run frame's type.
-func frameName(frame []byte) string {
-	var h header
-	_ = json.Unmarshal(frame, &h)
-	return h.Type
-}
-
 // mirror writes what an event adds to the conversation the way the
 // in-process agent would, so the TUI renders it before the reconcile. A
 // `!command`'s entries wait for the reconcile, as plain chat adds them when it

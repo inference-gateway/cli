@@ -388,7 +388,7 @@ func TestAMembersEscalatedCallIsDecidedInTheRoom(t *testing.T) {
 				require.Len(t, delivered[decidedFrame](t, user, roomsdomain.FrameRoomApprovalDecided), 1)
 
 				f.decide(t, user, roomsdomain.DecisionApprove)
-				refusals := delivered[struct{ Message string }](t, user, frameRunError)
+				refusals := delivered[struct{ Message string }](t, user, agui.EventTypeRunError)
 				require.Len(t, refusals, 1, "the first decision wins")
 				require.Equal(t, "tester's call was already decided", refusals[0].Message)
 				calls := f.threads.HandleCallCount()
@@ -437,7 +437,7 @@ func TestACallDecidedElsewhereClosesItsPost(t *testing.T) {
 				}), "the room says the call left its hands")
 
 				f.decide(t, user, roomsdomain.DecisionApprove)
-				require.Len(t, delivered[struct{ Message string }](t, user, frameRunError), 1)
+				require.Len(t, delivered[struct{ Message string }](t, user, agui.EventTypeRunError), 1)
 				require.Equal(t, calls, f.threads.HandleCallCount(), "a late decision sends no resume")
 			})
 		})
@@ -456,7 +456,7 @@ func TestADecisionNeedsApproveOrReject(t *testing.T) {
 		calls := f.threads.HandleCallCount()
 
 		f.decide(t, user, "auto_accept")
-		require.Len(t, delivered[struct{ Message string }](t, user, frameRunError), 1)
+		require.Len(t, delivered[struct{ Message string }](t, user, agui.EventTypeRunError), 1)
 		require.Equal(t, calls, f.threads.HandleCallCount())
 		require.Len(t, roomsdomain.OpenApprovals(f.logged(t)), 1, "the call still waits")
 	})
@@ -825,7 +825,7 @@ func TestPostToAnUnknownRoomFails(t *testing.T) {
 		client := &sessionsmocks.FakeClient{}
 		f.send(t, client, map[string]string{"type": roomsdomain.FramePostRoom, "room": "nowhere", "text": "hello"})
 
-		errs := delivered[map[string]string](t, client, frameRunError)
+		errs := delivered[map[string]string](t, client, agui.EventTypeRunError)
 		require.Len(t, errs, 1)
 		require.Contains(t, errs[0]["message"], `room "nowhere" not found`)
 	})
@@ -1006,7 +1006,7 @@ func TestStopNamesOneMember(t *testing.T) {
 
 		c := &sessionsmocks.FakeClient{}
 		f.send(t, c, map[string]string{"type": roomsdomain.FrameStopRoom, "room": "release", "member": "reviewer"})
-		errors := delivered[map[string]string](t, c, frameRunError)
+		errors := delivered[map[string]string](t, c, agui.EventTypeRunError)
 		require.Len(t, errors, 1)
 		require.Equal(t, "reviewer is not in room release", errors[0]["message"])
 	})

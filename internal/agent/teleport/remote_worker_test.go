@@ -225,7 +225,7 @@ func TestLaunchRelaysToTheOwningWorkspace(t *testing.T) {
 
 func TestARelayOpensTheSessionBeforeAFrameThatIsNotAnOpen(t *testing.T) {
 	peer := startPeer(t, "peer", func(conn *agui.Conn, frame []byte) {
-		if frameType(frame) == frameResumeConversation {
+		if agui.FrameType(frame) == frameResumeConversation {
 			conn.Deliver([]byte(`{"type":"MESSAGES_SNAPSHOT","messages":[]}`))
 			return
 		}
@@ -248,10 +248,10 @@ func TestARelayOpensTheSessionBeforeAFrameThatIsNotAnOpen(t *testing.T) {
 	if open["type"] != frameResumeConversation || open["project_dir"] != "/remote" || open["id"] != "conv-1" || open["model"] != "provider/model" {
 		t.Fatalf("the peer got %s first, want the session opened in its workspace dir with the thread's options", frames[0])
 	}
-	if frameType(frames[1]) != "run_agent_input" {
+	if agui.FrameType(frames[1]) != "run_agent_input" {
 		t.Fatalf("the peer got %s after the open, want the client's frame", frames[1])
 	}
-	if got := firstLine(t, w); frameType([]byte(got)) != "RUN_STARTED" {
+	if got := firstLine(t, w); agui.FrameType([]byte(got)) != "RUN_STARTED" {
 		t.Fatalf("relayed %q, the snapshot answering the relay's own open must stay with the relay", got)
 	}
 }

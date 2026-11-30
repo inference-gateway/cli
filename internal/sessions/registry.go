@@ -17,6 +17,7 @@ import (
 
 	constants "github.com/inference-gateway/cli/internal/platform/constants"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
+	agui "github.com/inference-gateway/cli/internal/protocols/agui"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
 )
 
@@ -31,7 +32,6 @@ const (
 	frameToolResult         = "tool_result"
 	frameCompletionRequest  = "completion_request"
 	frameCompletionResult   = "completion_result"
-	frameMessagesSnapshot   = "MESSAGES_SNAPSHOT"
 	frameThreadActivity     = "thread_activity"
 	frameReadFrame          = "read_frame"
 	frameScreenInput        = "screen_input"
@@ -387,7 +387,7 @@ func (r *Registry) unwait(t *thread, c sessionsdomain.Client, f clientFrame) {
 // the thread it opens, or the replies of its panel request.
 func replyKeys(f clientFrame) []string {
 	if f.Type == frameNewSession || f.Type == frameResumeConversation {
-		return []string{frameMessagesSnapshot}
+		return []string{agui.EventTypeMessagesSnapshot}
 	}
 	keys := make([]string, 0, len(replyTypes[f.Type]))
 	for _, reply := range replyTypes[f.Type] {
@@ -730,12 +730,12 @@ func (r *Registry) targets(t *thread, line []byte) ([]sessionsdomain.Client, []b
 	key := l.Type
 	var activity []byte
 	switch l.Type {
-	case "RUN_STARTED":
+	case agui.EventTypeRunStarted:
 		t.runID = l.RunID
 		t.interrupts, t.interruptsRaw, t.suspended = nil, nil, nil
 		r.recordRun(t, false)
 		activity = r.activityFrame()
-	case "RUN_FINISHED":
+	case agui.EventTypeRunFinished:
 		t.runID = ""
 		t.interrupts = openInterrupts(l)
 		t.interruptsRaw, t.suspended = nil, nil
@@ -750,7 +750,7 @@ func (r *Registry) targets(t *thread, line []byte) ([]sessionsdomain.Client, []b
 		if jobs := runningJobs(l.Delta); jobs != nil {
 			t.jobs = *jobs
 		}
-	case "RUN_ERROR":
+	case agui.EventTypeRunError:
 		t.interrupts, t.interruptsRaw, t.suspended = nil, nil, nil
 		if t.runID == "" {
 			concerned := t.takeWaiters()
@@ -766,7 +766,7 @@ func (r *Registry) targets(t *thread, line []byte) ([]sessionsdomain.Client, []b
 		key = replyKey(frameScreenResult, l.ID)
 	case frameCompletionResult:
 		key = replyKey(frameCompletionResult, l.ID)
-	case "CUSTOM":
+	case agui.EventTypeCustom:
 		if l.Name == "approval_request" {
 			id := approvalToolCallID(l.Value)
 			r.approvals[id] = t
@@ -777,7 +777,7 @@ func (r *Registry) targets(t *thread, line []byte) ([]sessionsdomain.Client, []b
 	}
 	if requester := t.pop(key); requester != nil {
 		var replay []byte
-		if key == frameMessagesSnapshot {
+		if key == agui.EventTypeMessagesSnapshot {
 			replay = t.suspended
 		}
 		return []sessionsdomain.Client{requester}, activity, replay
@@ -1016,7 +1016,7 @@ func approvalToolCallID(value json.RawMessage) string {
 }
 
 func runError(runID, message string) []byte {
-	frame := map[string]string{"type": "RUN_ERROR", "message": message}
+	frame := map[string]string{"type": agui.EventTypeRunError, "message": message}
 	if runID != "" {
 		frame["runId"] = runID
 	}
@@ -1026,7 +1026,7 @@ func runError(runID, message string) []byte {
 
 func approvalResolved(toolCallID string) []byte {
 	data, _ := json.Marshal(map[string]any{
-		"type":  "CUSTOM",
+		"type":  agui.EventTypeCustom,
 		"name":  "approval_resolved",
 		"value": map[string]string{"tool_call_id": toolCallID},
 	})

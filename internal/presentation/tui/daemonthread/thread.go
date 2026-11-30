@@ -213,7 +213,7 @@ func (t *Thread) Follow(ctx context.Context, id string, opts sessionsdomain.Thre
 		opts.Workspace, opts.WorkspaceDir = placement.Workspace, placement.WorkspaceDir
 	}
 	frame := sessionsdomain.NewResumeFrame(id, t.projectDir(), opts)
-	if _, err := t.Request(ctx, frame, "MESSAGES_SNAPSHOT"); err != nil {
+	if _, err := t.Request(ctx, frame, agui.EventTypeMessagesSnapshot); err != nil {
 		return err
 	}
 	t.mu.Lock()
@@ -417,7 +417,9 @@ func (t *Thread) Consume() func() {
 	return func() {
 		t.mu.Lock()
 		t.consumers--
-		started := t.consumers == 0 && slices.ContainsFunc(t.inbox, func(frame []byte) bool { return Marker(frame) == "" && frameName(frame) == "RUN_STARTED" })
+		started := t.consumers == 0 && slices.ContainsFunc(t.inbox, func(frame []byte) bool {
+			return Marker(frame) == "" && agui.FrameType(frame) == agui.EventTypeRunStarted
+		})
 		t.unfollowed = t.unfollowed || started
 		t.mu.Unlock()
 		if started {
@@ -444,7 +446,7 @@ func (t *Thread) DiscardSettled() {
 	last := -1
 	for i, frame := range t.inbox {
 		var h header
-		if json.Unmarshal(frame, &h) == nil && (h.Type == "RUN_FINISHED" || h.Type == "RUN_ERROR") {
+		if json.Unmarshal(frame, &h) == nil && (h.Type == agui.EventTypeRunFinished || h.Type == agui.EventTypeRunError) {
 			last = i
 		}
 	}
@@ -637,7 +639,7 @@ func (t *Thread) postPlacement(placement tui.SessionPlacement) {
 func (t *Thread) answer(h header, frame []byte) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if h.Type == "RUN_ERROR" && h.RunID == "" {
+	if h.Type == agui.EventTypeRunError && h.RunID == "" {
 		refused := t.waiters
 		t.waiters = nil
 		for _, w := range refused {
@@ -660,16 +662,16 @@ func (t *Thread) answer(h header, frame []byte) bool {
 func (t *Thread) push(h header, frame []byte) {
 	t.mu.Lock()
 	switch h.Type {
-	case "RUN_STARTED":
+	case agui.EventTypeRunStarted:
 		t.running = true
 		if h.ThreadID != "" {
 			t.live = h.ThreadID
 		}
-	case "RUN_FINISHED", "RUN_ERROR":
+	case agui.EventTypeRunFinished, agui.EventTypeRunError:
 		t.running = false
 	}
 	t.inbox = append(t.inbox, frame)
-	follow := t.consumers == 0 && (h.Type == "RUN_STARTED" || h.Type == "RUN_FINISHED" && h.Outcome.Type == "interrupt")
+	follow := t.consumers == 0 && (h.Type == agui.EventTypeRunStarted || h.Type == agui.EventTypeRunFinished && h.Outcome.Type == "interrupt")
 	t.unfollowed = t.unfollowed || follow
 	t.mu.Unlock()
 	t.signal()

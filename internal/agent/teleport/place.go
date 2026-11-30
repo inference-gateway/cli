@@ -8,6 +8,7 @@ import (
 	uuid "github.com/google/uuid"
 
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	agui "github.com/inference-gateway/cli/internal/protocols/agui"
 )
 
 // Place moves the session to target the way a client's teleport_session does
@@ -42,7 +43,7 @@ func (p placement) Deliver(frame []byte) {
 	switch {
 	case answer.Type == frameSessionTeleported:
 		p.report(nil)
-	case answer.Type == frameRunError, answer.Type == frameTeleportProgress && answer.Stage == string(agentdomain.TeleportFailed):
+	case answer.Type == agui.EventTypeRunError, answer.Type == frameTeleportProgress && answer.Stage == string(agentdomain.TeleportFailed):
 		p.report(errors.New(answer.Message))
 	}
 }
