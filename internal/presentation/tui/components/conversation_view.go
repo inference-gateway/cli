@@ -999,9 +999,13 @@ type ToolCallInfo struct {
 	Args map[string]any
 }
 
+var (
+	toolCallPattern = regexp.MustCompile(`^Tool:\s+([A-Za-z]+)\((.*)?\)$`)
+	argPattern      = regexp.MustCompile(`([a-zA-Z_][a-zA-Z0-9_]*)=("[^"]*"|[^,]+)`)
+)
+
 // parseToolCallFromLine parses a tool call from a line like "Tool: Write(content="...", file_path="...")"
 func (cv *ConversationView) parseToolCallFromLine(line string) *ToolCallInfo {
-	toolCallPattern := regexp.MustCompile(`^Tool:\s+([A-Za-z]+)\((.*)?\)$`)
 	matches := toolCallPattern.FindStringSubmatch(line)
 	if len(matches) != 3 {
 		return nil
@@ -1012,7 +1016,6 @@ func (cv *ConversationView) parseToolCallFromLine(line string) *ToolCallInfo {
 
 	args := make(map[string]any)
 	if argsString != "" {
-		argPattern := regexp.MustCompile(`([a-zA-Z_][a-zA-Z0-9_]*)=("[^"]*"|[^,]+)`)
 		argMatches := argPattern.FindAllStringSubmatch(argsString, -1)
 
 		for _, argMatch := range argMatches {

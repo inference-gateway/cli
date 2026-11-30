@@ -128,12 +128,17 @@ func (c *CustomShortcut) GetSubcommands() []Subcommand {
 	return result
 }
 
+var (
+	htmlImgRegex     = regexp.MustCompile(`<img[^>]*src="([^"]+)"[^>]*\/?>`)
+	mdImgRegex       = regexp.MustCompile(`!\[([^\]]*)\]\(([^)]+)\)`)
+	placeholderRegex = regexp.MustCompile(`\{([^}]+)\}`)
+)
+
 // extractImageURLs extracts all image URLs from both HTML <img> tags and markdown ![](url) syntax
 func extractImageURLs(text string) []string {
 	var urls []string
 	urlSet := make(map[string]bool)
 
-	htmlImgRegex := regexp.MustCompile(`<img[^>]*src="([^"]+)"[^>]*\/?>`)
 	htmlMatches := htmlImgRegex.FindAllStringSubmatch(text, -1)
 	for _, match := range htmlMatches {
 		if len(match) > 1 && !urlSet[match[1]] {
@@ -142,7 +147,6 @@ func extractImageURLs(text string) []string {
 		}
 	}
 
-	mdImgRegex := regexp.MustCompile(`!\[([^\]]*)\]\(([^)]+)\)`)
 	mdMatches := mdImgRegex.FindAllStringSubmatch(text, -1)
 	for _, match := range mdMatches {
 		if len(match) > 2 && !urlSet[match[2]] {
@@ -203,7 +207,6 @@ func extractImagesFromJSON(data any, urlSet map[string]bool, urls *[]string) {
 func fillTemplate(template string, data map[string]string) string {
 	result := template
 
-	placeholderRegex := regexp.MustCompile(`\{([^}]+)\}`)
 	result = placeholderRegex.ReplaceAllStringFunc(result, func(match string) string {
 		key := match[1 : len(match)-1]
 

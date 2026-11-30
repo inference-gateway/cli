@@ -490,12 +490,15 @@ func (t *WebSearchTool) parseAbstract(response map[string]any) []agentdomain.Web
 	return results
 }
 
+var (
+	titlePattern   = regexp.MustCompile(`<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]*)"[^>]*>(.*?)</a>`)
+	snippetPattern = regexp.MustCompile(`<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>(.*?)</a>`)
+	htmlTagPattern = regexp.MustCompile(`<[^>]*>`)
+)
+
 // parseDuckDuckGoHTML attempts to extract search results from DuckDuckGo HTML
 func (t *WebSearchTool) parseDuckDuckGoHTML(html string, limit int) ([]agentdomain.WebSearchResult, error) {
 	var results []agentdomain.WebSearchResult
-
-	titlePattern := regexp.MustCompile(`<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]*)"[^>]*>(.*?)</a>`)
-	snippetPattern := regexp.MustCompile(`<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>(.*?)</a>`)
 
 	titleMatches := titlePattern.FindAllStringSubmatch(html, limit)
 	snippetMatches := snippetPattern.FindAllStringSubmatch(html, limit)
@@ -503,7 +506,7 @@ func (t *WebSearchTool) parseDuckDuckGoHTML(html string, limit int) ([]agentdoma
 	for i, match := range titleMatches {
 		if len(match) >= 3 {
 			title := strings.TrimSpace(match[2])
-			title = regexp.MustCompile(`<[^>]*>`).ReplaceAllString(title, "")
+			title = htmlTagPattern.ReplaceAllString(title, "")
 			title = t.decodeHTMLEntities(title)
 
 			result := agentdomain.WebSearchResult{
@@ -513,7 +516,7 @@ func (t *WebSearchTool) parseDuckDuckGoHTML(html string, limit int) ([]agentdoma
 
 			if i < len(snippetMatches) && len(snippetMatches[i]) >= 2 {
 				snippet := strings.TrimSpace(snippetMatches[i][1])
-				snippet = regexp.MustCompile(`<[^>]*>`).ReplaceAllString(snippet, "")
+				snippet = htmlTagPattern.ReplaceAllString(snippet, "")
 				snippet = t.decodeHTMLEntities(snippet)
 				result.Snippet = snippet
 			}
