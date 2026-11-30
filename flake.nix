@@ -46,7 +46,7 @@
               );
           };
 
-          vendorHash = "sha256-1OMYovxbE1Vd2rfGINKQIaAiVOmg8rNpLFL9TITfiSQ=";
+          vendorHash = "sha256-OY+2sK5YNMgdljQAEYOJpXDi/OMk0vI8thDIQ2Ilk6E=";
 
           goSum = ./go.sum;
 
