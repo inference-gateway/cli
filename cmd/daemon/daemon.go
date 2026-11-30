@@ -436,7 +436,7 @@ func startThreads(ctx context.Context, cfg *config.Config, cm *telegram.ChannelM
 			Routes: map[string]http.Handler{
 				"/artifacts/":     newArtifactsHandler(),
 				a2ainfra.PeerPath: newPeerA2AHost(registry, teleports, b.Token, b.TLS.RequiresClientAuth()),
-				web.Path:          &web.Terminal{Token: b.Token, ClientCerts: b.TLS.RequiresClientAuth(), Command: chatDaemonCommand},
+				web.Path:          &web.Terminal{Token: b.Token, ClientCerts: b.TLS.RequiresClientAuth(), AllowOrigin: browserinfra.AllowExtensionOrigin, Command: chatDaemonCommand},
 				web.ScreenPath: &web.Screen{
 					Token: b.Token, ClientCerts: b.TLS.RequiresClientAuth(),
 					Frame: screenFrame(registry), Control: screenControl(registry), Input: screenInput(registry),
