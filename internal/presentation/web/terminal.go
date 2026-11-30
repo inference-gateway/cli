@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -56,10 +57,12 @@ const (
 // listener: the xterm page, and one PTY per socket running Command on a session
 // id of the tab's own, which the tab learns from the init reply. A token
 // matching Token, or a verified client certificate when ClientCerts is set,
-// authorizes a socket.
+// authorizes a socket, and AllowOrigin widens its origin policy like the
+// binding's own.
 type Terminal struct {
 	Token       string
 	ClientCerts bool
+	AllowOrigin func(origin string) bool
 	Command     func(sessionID string) *exec.Cmd
 
 	once sync.Once
@@ -97,8 +100,21 @@ func authorized(r *http.Request, presented, token string, clientCerts bool) bool
 	return clientCerts && r.TLS != nil && len(r.TLS.PeerCertificates) > 0
 }
 
+// originAllowed judges an upgrade like the binding's socket: the empty Origin,
+// an origin on the host the page itself serves, and an origin AllowOrigin names.
+func (t *Terminal) originAllowed(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	if u, err := url.Parse(origin); err == nil && strings.EqualFold(u.Host, r.Host) {
+		return true
+	}
+	return t.AllowOrigin != nil && t.AllowOrigin(origin)
+}
+
 func (t *Terminal) serveSocket(w http.ResponseWriter, r *http.Request) {
-	upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+	upgrader := websocket.Upgrader{CheckOrigin: t.originAllowed}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
