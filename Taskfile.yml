@@ -198,7 +198,7 @@ tasks:
         docker run --rm \
           -v "{{.ROOT_DIR}}":/build \
           -w /build \
-          golang:1.27.3-alpine \
+          golang:1.27.4-alpine3.24 \
           sh -c 'CGO_ENABLED=0 GOOS=linux GOARCH={{.GOARCH}} \
             go build \
             -ldflags "-w -s -X github.com/inference-gateway/cli/cmd/version.version={{.VERSION}}" \
