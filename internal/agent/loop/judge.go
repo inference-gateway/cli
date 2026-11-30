@@ -17,6 +17,7 @@ import (
 	formatting "github.com/inference-gateway/cli/internal/platform/formatting"
 	llm "github.com/inference-gateway/cli/internal/platform/llm"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
+	render "github.com/inference-gateway/cli/internal/platform/render"
 	streamevent "github.com/inference-gateway/cli/internal/platform/streamevent"
 )
 
@@ -188,17 +189,9 @@ func addUsage(total, usage *sdk.CompletionUsage) *sdk.CompletionUsage {
 func renderJudgeActions(batch []agentdomain.JudgeAction) string {
 	blocks := make([]string, len(batch))
 	for i, action := range batch {
-		blocks[i] = fmt.Sprintf("<tool_call id=%q>\n%s\n</tool_call>", action.ID, truncateForJudge(action.Action, maxJudgeActionLength))
+		blocks[i] = fmt.Sprintf("<tool_call id=%q>\n%s\n</tool_call>", action.ID, render.Truncate(action.Action, maxJudgeActionLength, "... [truncated]"))
 	}
 	return strings.Join(blocks, "\n\n")
-}
-
-// truncateForJudge caps a judge input, marking the cut like the summarizer does.
-func truncateForJudge(s string, maxLen int) string {
-	if len(s) <= maxLen {
-		return s
-	}
-	return s[:maxLen] + "... [truncated]"
 }
 
 // excerptForJudge caps a user request by cutting its middle, so its start and

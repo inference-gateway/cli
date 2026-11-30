@@ -21,6 +21,7 @@ import (
 	formatting "github.com/inference-gateway/cli/internal/platform/formatting"
 	llm "github.com/inference-gateway/cli/internal/platform/llm"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
+	render "github.com/inference-gateway/cli/internal/platform/render"
 	storage "github.com/inference-gateway/cli/internal/platform/storage"
 	telemetry "github.com/inference-gateway/cli/internal/platform/telemetry"
 )
@@ -393,7 +394,7 @@ func buildDigest(sessions []sessionDigest, failures []toolFailure, tools []telem
 		}
 	}
 
-	return redact(truncate(b.String(), maxDigestChars))
+	return redact(render.Truncate(b.String(), maxDigestChars))
 }
 
 func topErrors(f toolFailure) []string {
@@ -582,16 +583,8 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-func truncate(s string, limit int) string {
-	runes := []rune(s)
-	if len(runes) <= limit {
-		return s
-	}
-	return string(runes[:limit]) + "..."
-}
-
 // oneLine collapses a message to a single truncated line. A failed shell command
 // carries its whole output in Error.
 func oneLine(s string, limit int) string {
-	return truncate(strings.Join(strings.Fields(s), " "), limit)
+	return render.Truncate(strings.Join(strings.Fields(s), " "), limit)
 }

@@ -12,6 +12,7 @@ import (
 	config "github.com/inference-gateway/cli/config"
 	convdomain "github.com/inference-gateway/cli/internal/conversation/domain"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
+	render "github.com/inference-gateway/cli/internal/platform/render"
 )
 
 // maxSuggestionChars is the one-line length cap for next-step suggestions.
@@ -211,10 +212,7 @@ func toolCallNames(toolCalls *[]sdk.ChatCompletionMessageToolCall) []string {
 
 // truncateSuggestionLine caps a summary line, marking the cut.
 func truncateSuggestionLine(line string, maxLen int) string {
-	if len(line) <= maxLen {
-		return line
-	}
-	return line[:maxLen] + "..."
+	return render.Truncate(line, maxLen, "...")
 }
 
 // SanitizeNextStepSuggestion applies the suggestion output contract: one

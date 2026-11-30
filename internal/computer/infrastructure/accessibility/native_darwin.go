@@ -16,6 +16,7 @@ import (
 	purego "github.com/ebitengine/purego"
 
 	computerdomain "github.com/inference-gateway/cli/internal/computer/domain"
+	render "github.com/inference-gateway/cli/internal/platform/render"
 )
 
 const (
@@ -325,7 +326,7 @@ func (b *bridge) scalarAttribute(element uintptr, name string) string {
 	defer b.cfRelease(value)
 	switch b.cfGetTypeID(value) {
 	case b.cfStringGetTypeID():
-		return truncate(b.goString(value), 80)
+		return render.Truncate(strings.TrimSpace(b.goString(value)), 80)
 	case b.cfBooleanGetTypeID():
 		return strconv.FormatBool(b.cfBooleanGetValue(value))
 	case b.cfNumberGetTypeID():
@@ -640,12 +641,4 @@ func normalizeAXName(value string) string {
 		result.WriteRune(r)
 	}
 	return strings.ToLower(result.String())
-}
-
-func truncate(value string, limit int) string {
-	value = strings.TrimSpace(value)
-	if len(value) <= limit {
-		return value
-	}
-	return value[:limit] + "…"
 }

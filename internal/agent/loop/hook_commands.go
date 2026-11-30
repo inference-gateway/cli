@@ -12,6 +12,7 @@ import (
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
 	process "github.com/inference-gateway/cli/internal/platform/process"
+	render "github.com/inference-gateway/cli/internal/platform/render"
 	streamevent "github.com/inference-gateway/cli/internal/platform/streamevent"
 	sandbox "github.com/inference-gateway/cli/internal/sandbox"
 )
@@ -79,7 +80,7 @@ func runHookCommand(ctx context.Context, hook agentdomain.HookPoint, turn int, s
 	streamevent.EmitDebugEvent("hook_command", map[string]any{
 		"name": hc.Name, "hook": string(hook), "command": hc.Command, "turn": turn,
 		"exit_code": exitCode, "duration_ms": durMs,
-		"output": truncateHookOutput(string(out)), "error": errStr,
+		"output": render.Truncate(string(out), hookCommandOutputLimit, "\n... (truncated)"), "error": errStr,
 	})
 }
 
@@ -108,11 +109,4 @@ func classifyCommandError(err error) (int, string) {
 		return exitErr.ExitCode(), err.Error()
 	}
 	return -1, err.Error()
-}
-
-func truncateHookOutput(s string) string {
-	if len(s) <= hookCommandOutputLimit {
-		return s
-	}
-	return s[:hookCommandOutputLimit] + "\n... (truncated)"
 }
