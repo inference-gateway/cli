@@ -24,9 +24,6 @@ jobs:
   prepare:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # No job in this workflow pushes or calls the GitHub API, so every
-    # checkout must set persist-credentials: false to keep GITHUB_TOKEN
-    # out of .git/config
     steps:
     - name: Checkout code
       uses: actions/checkout@v7.0.1
