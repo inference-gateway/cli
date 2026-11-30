@@ -55,9 +55,9 @@ func TestTruncateText(t *testing.T) {
 		{"exact length", "abcde", 5, "abcde"},
 		{"one over", "abcdef", 5, "ab..."},
 		{"max 3 and long", "abcdef", 3, "..."},
-		{"max 0 and long", "abcdef", 0, "..."},
+		{"max 0", "abcdef", 0, ""},
 		{"empty text", "", 0, ""},
-		{"multibyte split", "héllo world", 5, "h\xc3..."},
+		{"multibyte not split", "héllo world", 5, "hé..."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -37,14 +37,18 @@ func emitJSON(w io.Writer, msg any, pretty bool) {
 }
 
 // Truncate caps s at maxLen runes, never splitting a UTF-8 rune, marking the
-// cut with an ellipsis. It caps non-display text, so the width-aware
-// formatting.TruncateText does not fit.
-func Truncate(s string, maxLen int) string {
+// cut with an ellipsis or an explicit suffix. It caps non-display text, so the
+// width-aware formatting.TruncateText does not fit.
+func Truncate(s string, maxLen int, suffix ...string) string {
+	end := "…"
+	if len(suffix) > 0 {
+		end = suffix[0]
+	}
 	runes := []rune(s)
 	if len(runes) <= maxLen {
 		return s
 	}
-	return string(runes[:maxLen]) + "…"
+	return string(runes[:maxLen]) + end
 }
 
 // QuoteBlock prefixes every line with "> " so tool traffic arrives as a

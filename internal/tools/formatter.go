@@ -12,6 +12,7 @@ import (
 	tree "charm.land/lipgloss/v2/tree"
 
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	formatting "github.com/inference-gateway/cli/internal/platform/formatting"
 )
 
 // Status glyphs shared by the formatters. Plain runes, no styling: color is
@@ -199,13 +200,8 @@ func (f BaseFormatter) GetFileName(path string) string {
 	return filepath.Base(path)
 }
 
-// TruncateText truncates text to specified length with ellipsis
+// TruncateText caps text at maxLength display columns via the shared
+// width-aware helper, so multibyte and ANSI input never split mid-rune.
 func (f BaseFormatter) TruncateText(text string, maxLength int) string {
-	if len(text) <= maxLength {
-		return text
-	}
-	if maxLength <= 3 {
-		return "..."
-	}
-	return text[:maxLength-3] + "..."
+	return formatting.TruncateText(text, maxLength)
 }
