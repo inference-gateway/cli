@@ -1,5 +1,5 @@
 name: BrowserTabs
-description: Lists the browser's open tabs (index, URL, title) and marks the active one, so you know which page the user is currently on. Read-only.
+description: Lists the browser's open tabs (index, URL, title) and marks the active one, so you know which page the user is currently on. Read-only. On the opentask extension backend (the user's real browser) listing tabs only works after the user opted in on the extension, so treat a failure as opt-out and stay on the tab you navigated to instead.
 parameters:
   type: object
   properties: {}

@@ -69,8 +69,14 @@ func TestBrowserToolsValidate(t *testing.T) {
 		wantErr bool
 	}{
 		{"navigate valid", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "https://example.com"}, false},
+		{"navigate http url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "http://example.com"}, false},
 		{"navigate missing url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{}, true},
 		{"navigate relative url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "/foo"}, true},
+		{"navigate file url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "file:///etc/passwd"}, true},
+		{"navigate chrome url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "chrome://version"}, true},
+		{"navigate javascript url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "javascript:alert(1)"}, true},
+		{"navigate data url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "data:text/html,hi"}, true},
+		{"navigate custom scheme url", NewBrowserNavigateTool(cfg, limiter, session), map[string]any{"url": "ftp://example.com/pub"}, true},
 		{"click valid", NewBrowserClickTool(cfg, limiter, session), map[string]any{"selector": "text=Sign in"}, false},
 		{"click missing selector", NewBrowserClickTool(cfg, limiter, session), map[string]any{}, true},
 		{"click coords valid", NewBrowserClickTool(cfg, limiter, session), map[string]any{"x": 10.0, "y": 20.0}, false},

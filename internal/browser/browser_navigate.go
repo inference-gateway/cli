@@ -72,5 +72,8 @@ func (t *BrowserNavigateTool) Validate(args map[string]any) error {
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		return fmt.Errorf("url must be absolute and include a scheme, e.g. https://example.com")
 	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return fmt.Errorf("navigate only accepts http and https URLs, not %s", parsed.Scheme)
+	}
 	return nil
 }
