@@ -53,6 +53,7 @@ type RegistryDeps struct {
 	SoundEffects      agentdomain.SoundEffectService
 	Video             agentdomain.VideoService
 	VideoSoundEffects agentdomain.VideoSoundEffectService
+	Transcription     agentdomain.TranscriptionService
 	BackgroundShells  scheddomain.BackgroundShellService
 	ImageAnnotator    agentdomain.ImageAnnotator
 	BackgroundTasks   scheddomain.BackgroundTaskRegistry
@@ -238,6 +239,10 @@ func (r *Registry) registerTools() { // nolint:gocyclo,cyclop
 
 	if cfg.VideoToSFX.DubEnabled() && r.deps.Video != nil {
 		r.register(NewDubVideoTool(cfg, r.deps.Video))
+	}
+
+	if cfg.Transcribe.Enabled && r.deps.Transcription != nil {
+		r.register(NewTranscribeTool(cfg, r.deps.Transcription))
 	}
 
 	if r.deps.Image != nil {

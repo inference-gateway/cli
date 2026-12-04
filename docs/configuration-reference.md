@@ -1182,6 +1182,8 @@ entry lists its keys and points at the guide that owns the behaviour.
   `require_approval`. `engine` is deprecated and ignored. See [Text-to-Speech](text-to-speech.md).
 - **`text_to_music`**, **`text_to_sfx`**: `enabled`, `model`, `output_dir`, `require_approval`. See
   [Text-to-Music](text-to-music.md).
+- **`transcribe`**: `enabled`, `model`, `require_approval`. See the
+  [Tools Reference](tools-reference.md#transcribe-tool).
 - **`text_to_video`**: `enabled`, `model`, `avatar_model`, `size`, `output_dir`, `timeout`,
   `poll_interval`, `create_avatar`, `require_approval`. See [Text-to-Video](text-to-video.md).
 - **`video_to_sfx`**: `enabled`, `dub`, `model`, `output_dir`, `require_approval` - `enabled` registers the
@@ -1435,6 +1437,15 @@ These mirror the top-level `text_to_sfx:` YAML block: `enabled`, `model`, `outpu
 and `require_approval`. The tool itself is documented in the
 [Tools Reference](tools-reference.md#texttosfx-tool) and its output directory in the
 [Directory Structure](directory-structure.md).
+
+**Transcribe Tool Configuration:**
+
+- `INFER_TRANSCRIBE_ENABLED`: Enable/disable the Transcribe tool (default: `false`)
+- `INFER_TRANSCRIBE_MODEL`: Gateway model id used for transcription (default: `local/whisper-tiny`)
+- `INFER_TRANSCRIBE_REQUIRE_APPROVAL`: Require approval for the Transcribe tool
+
+These mirror the top-level `transcribe:` YAML block. The tool itself is documented in the
+[Tools Reference](tools-reference.md#transcribe-tool).
 
 **VideoToSFX and DubVideo Tool Configuration:**
 

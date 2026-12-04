@@ -1,0 +1,23 @@
+name: Transcribe
+description: |-
+  Transcribe what is said in an audio file through the gateway. Returns the text, and saves the full transcript with timestamps when output_path is set.
+
+  Pass audio with the path of a .flac, .mp3, .ogg or .wav file inside the working directory (for a video, extract its audio first, e.g. ffmpeg -i clip.mp4 -vn -ac 1 -ar 16000 audio.wav). Pass words true to also time each word, which caption timing needs. Pass output_path with a .json path inside the working directory to save the transcript: language, duration in seconds, text, segments[] with id, start, end and text, and words[] with word, start and end when words is true - all times in seconds. Non-speech such as silence or music is left out, so a recording without speech transcribes to an empty text.
+
+  The first call after the gateway starts may wait while it downloads its transcription engine.
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    audio:
+      type: string
+      description: Path of the .flac, .mp3, .ogg or .wav file to transcribe, inside the working directory
+    output_path:
+      type: string
+      description: Optional path of a .json file inside the working directory to save the transcript with its segment and word timestamps to
+    words:
+      type: boolean
+      description: 'Optional: true to time each word as well as each segment'
+  required:
+    - audio
+require_approval: false

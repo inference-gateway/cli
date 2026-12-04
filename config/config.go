@@ -44,6 +44,7 @@ type Config struct {
 	TextToSpeech     TextToSpeechConfig     `yaml:"text_to_speech" mapstructure:"text_to_speech"`
 	TextToMusic      TextToMusicConfig      `yaml:"text_to_music" mapstructure:"text_to_music"`
 	TextToSFX        TextToSFXConfig        `yaml:"text_to_sfx" mapstructure:"text_to_sfx"`
+	Transcribe       TranscribeConfig       `yaml:"transcribe" mapstructure:"transcribe"`
 	TextToVideo      TextToVideoConfig      `yaml:"text_to_video" mapstructure:"text_to_video"`
 	VideoToSFX       VideoToSFXConfig       `yaml:"video_to_sfx" mapstructure:"video_to_sfx"`
 	Client           ClientConfig           `yaml:"client" mapstructure:"client"`
@@ -150,6 +151,25 @@ const TextToVideoGatewayDefaultModel = "elevenlabs/veo-3.1-fast-generate-001"
 // Videos API for lip-synced avatar renders when text_to_video.avatar_model is
 // unset.
 const TextToVideoGatewayDefaultAvatarModel = "elevenlabs/creatify-aurora"
+
+// TranscribeGatewayDefaultModel is the model the gateway transcribes with
+// when transcribe.model is unset: its built-in local whisper.cpp engine.
+const TranscribeGatewayDefaultModel = "local/whisper-tiny"
+
+// TranscribeConfig contains opt-in settings for the Transcribe tool, which
+// transcribes audio through the gateway's transcription API
+// (POST /v1/audio/transcriptions, TRANSCRIPTIONS_ENABLED on the gateway).
+type TranscribeConfig struct {
+	Enabled         bool   `yaml:"enabled" mapstructure:"enabled"`
+	Model           string `yaml:"model" mapstructure:"model"`
+	RequireApproval *bool  `yaml:"require_approval,omitempty" mapstructure:"require_approval,omitempty"`
+}
+
+// ResolveGatewayModel returns the model the gateway transcribes with,
+// defaulting to its local whisper.cpp engine.
+func (c TranscribeConfig) ResolveGatewayModel() string {
+	return cmp.Or(strings.TrimSpace(c.Model), TranscribeGatewayDefaultModel)
+}
 
 // sfxMediaDir is the media shelf TextToSFX and VideoToSFX both save to.
 const sfxMediaDir = "sfx"

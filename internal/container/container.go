@@ -115,6 +115,7 @@ type ServiceContainer struct {
 	sfxService             agentdomain.SoundEffectService
 	videoService           agentdomain.VideoService
 	videoSfxService        agentdomain.VideoSoundEffectService
+	transcriptionService   agentdomain.TranscriptionService
 	imageAnnotator         agentdomain.ImageAnnotator
 	pricingService         convdomain.PricingService
 	telemetryRecorder      *telemetry.Recorder
@@ -491,6 +492,7 @@ func (c *ServiceContainer) initializeDomainServices() { // nolint:funlen
 	c.sfxService = agentinfra.NewSFXService(c.config, c.createRawSDKClient())
 	c.videoService = agentinfra.NewVideoService(c.config, c.createRawSDKClient())
 	c.videoSfxService = agentinfra.NewVideoSFXService(c.config, c.gatewayEndpoint())
+	c.transcriptionService = agentinfra.NewTranscriptionService(c.config, c.gatewayEndpoint())
 
 	c.initializeMCPSupervisor()
 
@@ -521,6 +523,7 @@ func (c *ServiceContainer) initializeDomainServices() { // nolint:funlen
 		SoundEffects:      c.sfxService,
 		Video:             c.videoService,
 		VideoSoundEffects: c.videoSfxService,
+		Transcription:     c.transcriptionService,
 		BackgroundShells:  c.BackgroundShellService(),
 		ImageAnnotator:    c.imageAnnotator,
 		BackgroundTasks:   c.backgroundTaskRegistry,

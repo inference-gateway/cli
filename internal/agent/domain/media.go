@@ -87,6 +87,38 @@ type VideoSoundEffectService interface {
 	Score(ctx context.Context, request VideoSoundEffectRequest, outPath string) (string, error)
 }
 
+// Transcript is what a recording says, in the shape of the gateway's
+// verbose_json transcription: the language, the duration and the text, timed
+// per segment and, when asked for, per word. Times are in seconds.
+type Transcript struct {
+	Language string              `json:"language"`
+	Duration float64             `json:"duration"`
+	Text     string              `json:"text"`
+	Segments []TranscriptSegment `json:"segments,omitempty"`
+	Words    []TranscriptWord    `json:"words,omitempty"`
+}
+
+// TranscriptSegment is one stretch of speech in a Transcript.
+type TranscriptSegment struct {
+	ID    int     `json:"id"`
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+	Text  string  `json:"text"`
+}
+
+// TranscriptWord is one spoken word in a Transcript.
+type TranscriptWord struct {
+	Word  string  `json:"word"`
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+}
+
+// TranscriptionService transcribes an audio file from disk through the
+// gateway's transcription API, timing each word as well when words is set.
+type TranscriptionService interface {
+	Transcribe(ctx context.Context, audioPath string, words bool) (Transcript, error)
+}
+
 // VideoRequest is one video render: a prompt, required unless audio drives it,
 // optional seconds and size, an optional avatar portrait with driving audio for
 // lip-synced clips, and optional reference images that keep a subject

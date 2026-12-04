@@ -40,6 +40,7 @@ const (
 	ToolTextToSpeech        = "TextToSpeech"
 	ToolTextToVideo         = "TextToVideo"
 	ToolTodoWrite           = "TodoWrite"
+	ToolTranscribe          = "Transcribe"
 	ToolTree                = "Tree"
 	ToolVideoToSFX          = "VideoToSFX"
 	ToolWait                = "Wait"
