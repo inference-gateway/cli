@@ -123,6 +123,12 @@ continues with a new run on the thread.
 One shape, six actions. Only the fields relevant to the action are set.
 `timeout_ms` is the per-action budget the extension must enforce.
 
+Every action except `tabs` acts only on the **controlled tab**, the one the
+extension opened for the agent: the first `navigate` creates it and the
+others stick to it. There is deliberately no fallback to the user's focused
+tab - a command without a controlled tab fails with the error
+`no controlled tab: navigate to a page first`.
+
 ```json
 {"type": "browser_command", "id": "<uuid>", "action": "navigate",   "url": "https://example.com", "timeout_ms": 30000}
 {"type": "browser_command", "id": "<uuid>", "action": "click",      "selector": "button.submit", "timeout_ms": 30000}
@@ -133,8 +139,12 @@ One shape, six actions. Only the fields relevant to the action are set.
 ```
 
 - `navigate`: open the URL in the controlled tab (`chrome.tabs.update`, or
-  `chrome.tabs.create` when none exists). The extension chooses/owns the
-  controlled tab. The protocol has no tab id yet (additive later).
+  `chrome.tabs.create` when none exists). Only `http:` and `https:` URLs are
+  accepted - every other scheme (`file:`, `chrome:`, `data:`, `javascript:`,
+  custom ones) is rejected with an error, because the extension holds
+  `<all_urls>` and this scheme filter is what keeps model-driven navigation
+  off local and privileged pages. The protocol has no tab id yet (additive
+  later).
 - `click`: `document.querySelector(selector).click()` semantics.
 - `type`: replace the element's value with `text`, dispatch `input`/`change`,
   then a keyboard Enter when `press_enter` is true.
@@ -149,7 +159,10 @@ One shape, six actions. Only the fields relevant to the action are set.
   `image` field. Passwords render masked by the browser, so no extra redaction
   is required.
 - `tabs`: enumerate the open tabs (`chrome.tabs.query`) and return them in
-  the result's `tabs` array, flagging the controlled/active one.
+  the result's `tabs` array, flagging the active one. The action is opt-in:
+  until the user enables **List open tabs** in the extension's bridge options
+  (Options -> Orchestrator -> CLI Bridge), it fails with the error
+  `the tabs action is off: enable "List open tabs" in Options -> Orchestrator -> CLI Bridge`.
 
 Extension → CLI, exactly one result per command id:
 

@@ -1,10 +1,10 @@
 name: BrowserNavigate
-description: Opens a URL in the automated browser session. Launches the browser on first use (or attaches to a running one when a CDP endpoint is configured) and keeps the session open across browser tool calls. Returns the final URL and page title after navigation.
+description: Opens a URL in the automated browser session. Launches the browser on first use (or attaches to a running one when a CDP endpoint is configured) and keeps the session open across browser tool calls. Returns the final URL and page title after navigation. Only http and https URLs are accepted - other schemes (file, chrome, data, javascript, custom) are rejected, and the first navigate is what opens the tab every browser tool then works on.
 parameters:
   type: object
   properties:
     url:
       type: string
-      description: URL to navigate to, including scheme (e.g. https://example.com)
+      description: URL to navigate to, including scheme (e.g. https://example.com). Only http(s) URLs are accepted.
   required:
     - url

@@ -123,12 +123,12 @@ exactly the same modes.
 
 | Tool | Purpose | Approval |
 | ------ | --------- | ---------- |
-| **BrowserNavigate** | Open a URL | Yes |
+| **BrowserNavigate** | Open a URL over http(s) | Yes |
 | **BrowserClick** | Click an element by selector | Yes |
 | **BrowserType** | Fill an input element | Yes |
 | **BrowserRead** | Read the page's visible text and browser events | No |
 | **BrowserScreenshot** | Capture the current page as an image | No |
-| **BrowserTabs** | List the open tabs | No |
+| **BrowserTabs** | List the open tabs (extension bridge: fails until the user opts in on the extension) | No |
 
 **Media** (each gated by its own flag. All output is written to disk, never played aloud):
 
@@ -686,7 +686,9 @@ flags, and shared rate limiting - same shape as `computer_use.yaml`).
 Disabled by default. Enable with `INFER_BROWSER_USE_ENABLED=true` or by
 editing the file.
 
-- **BrowserNavigate** - open a URL. Returns the final URL and page title.
+- **BrowserNavigate** - open a URL over http(s) - other schemes (`file:`,
+  `chrome:`, data, javascript, custom ones) are rejected. Returns the final URL
+  and page title.
 - **BrowserClick** - click an element by CSS or Playwright selector
   (e.g. `text=Sign in`).
 - **BrowserType** - fill an input element. Optional `press_enter` to submit.
@@ -696,7 +698,10 @@ editing the file.
   `window.inferNotify(...)` - the browser-to-CLI channel.
 - **BrowserScreenshot** - capture the current page as an image. The
   screenshot is attached to the conversation and saved to disk.
-- **BrowserTabs** - list the open tabs (title and URL).
+- **BrowserTabs** - list the open tabs (title and URL). On the opentask
+  extension bridge the action fails until the user opts in by enabling
+  "List open tabs" in the extension's bridge options; a failure means the user
+  has not.
 
 ## Media Tools
 
