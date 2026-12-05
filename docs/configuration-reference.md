@@ -1175,9 +1175,9 @@ entry lists its keys and points at the guide that owns the behaviour.
   management-plane credential. Move it to `gpus` in `compute.yaml` (see Blocks in Their Own File
   below) and the credential to `RUNPOD_API_KEY` in `~/.infer/auth.yaml`. See the
   [GPU commands](commands-reference.md#infer-compute-gpus).
-- **`speech_to_text`**: `enabled`, `engine`, `binary_path`, `model`, `models_dir`, `language`,
-  `auto_download`, `timeout`, `max_recording_seconds`, `silence_timeout`, `ffmpeg_path`,
-  `input_device`, `retain_recordings`, `recordings_dir`. See [Speech-to-Text](speech-to-text.md).
+- **`speech_to_text`**: `enabled`, `max_recording_seconds`, `silence_timeout`, `input_device`,
+  `retain_recordings`, `recordings_dir`. Recordings are transcribed with `transcribe.model`. See
+  [Speech-to-Text](speech-to-text.md).
 - **`text_to_speech`**: `enabled`, `model`, `voice`, `output_dir`, `auto_download`,
   `require_approval`. `engine` is deprecated and ignored. See [Text-to-Speech](text-to-speech.md).
 - **`text_to_music`**, **`text_to_sfx`**: `enabled`, `model`, `output_dir`, `require_approval`. See

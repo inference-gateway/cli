@@ -62,14 +62,6 @@ const maxButtonTextLen = 48
 // botCommandNameRe matches Telegram's allowed bot command names.
 var botCommandNameRe = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
 
-// VoiceTranscriber transcribes a downloaded audio file (any format ffmpeg can
-// decode) into text. It is defined here so the channel can be wired with a
-// concrete speech-to-text implementation only when the feature is enabled,
-// while remaining nil (and a no-op) otherwise.
-type VoiceTranscriber interface {
-	TranscribeFile(ctx context.Context, audioPath string) (string, error)
-}
-
 // TelegramChannel implements channels.Channel for the Telegram Bot API using
 // the go-telegram/bot SDK with long-polling. media retains inbound attachments
 // when enabled, commands are advertised on Start, and msgIDs tracks recent
@@ -78,7 +70,7 @@ type VoiceTranscriber interface {
 type TelegramChannel struct {
 	cfg         config.TelegramChannelConfig
 	bot         *bot.Bot
-	transcriber VoiceTranscriber
+	transcriber agentdomain.TranscriptionService
 	retention   *FileRetention
 
 	media *FileRetention
@@ -92,7 +84,7 @@ type TelegramChannel struct {
 // NewTelegramChannel creates a new Telegram channel. transcriber may be nil, in
 // which case inbound voice messages are ignored. retention may be nil to disable
 // local persistence of inbound voice/audio files.
-func NewTelegramChannel(cfg config.TelegramChannelConfig, transcriber VoiceTranscriber, retention *FileRetention) *TelegramChannel {
+func NewTelegramChannel(cfg config.TelegramChannelConfig, transcriber agentdomain.TranscriptionService, retention *FileRetention) *TelegramChannel {
 	t := &TelegramChannel{cfg: cfg, transcriber: transcriber, retention: retention, msgIDs: make(map[int64][]int)}
 	if cfg.Media.Enabled {
 		if dir, err := cfg.Media.ResolveDir(); err != nil {
@@ -549,7 +541,11 @@ func (t *TelegramChannel) transcribeVoice(ctx context.Context, b *bot.Bot, fileI
 		return "", fmt.Errorf("closing temp audio file: %w", err)
 	}
 
-	return t.transcriber.TranscribeFile(ctx, tmpName)
+	transcript, err := t.transcriber.Transcribe(ctx, tmpName, false)
+	if err != nil {
+		return "", err
+	}
+	return transcript.Text, nil
 }
 
 // mediaAcceptable reports whether an inbound attachment passes the configured

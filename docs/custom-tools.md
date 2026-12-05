@@ -235,7 +235,7 @@ the tool:
 - Per-tool `modes` and `require_approval`. MCP tools are hidden in plan mode and use the global approval setting.
 
 `~/.infer/tools/` is yours. It is unrelated to `~/.infer/bin/tools/`, which `infer binaries` owns and fills with the
-prebuilt helper programs infer itself uses (ffmpeg, whisper-cli, llama-tts).
+prebuilt helper programs infer itself uses (ffmpeg, llama-tts).
 
 ## Security
 

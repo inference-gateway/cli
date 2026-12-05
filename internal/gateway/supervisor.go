@@ -515,7 +515,7 @@ func (gm *Supervisor) runContainer(ctx context.Context) error {
 		args = append(args, "-e", "DECISIONS_ENABLED=true")
 	}
 
-	if gm.config.Transcribe.Enabled {
+	if gm.config.NeedsGatewayTranscriptions() {
 		args = append(args, "-e", "TRANSCRIPTIONS_ENABLED=true")
 	}
 
@@ -624,7 +624,7 @@ const (
 // instance was started without AUDIO_ENABLED or TRANSCRIPTIONS_ENABLED.
 func (gm *Supervisor) needsAPIRestart() bool {
 	return (gm.config.NeedsGatewayAudio() && !gm.routeServed(speechRoute)) ||
-		(gm.config.Transcribe.Enabled && !gm.routeServed(transcriptionsRoute))
+		(gm.config.NeedsGatewayTranscriptions() && !gm.routeServed(transcriptionsRoute))
 }
 
 // routeServed probes a POST route on the running gateway. A gated route only
@@ -779,7 +779,7 @@ func (gm *Supervisor) runBinary(binaryPath string) error {
 		cmd.Env = append(cmd.Env, "DECISIONS_ENABLED=true")
 	}
 
-	if gm.config.Transcribe.Enabled {
+	if gm.config.NeedsGatewayTranscriptions() {
 		cmd.Env = append(cmd.Env, "TRANSCRIPTIONS_ENABLED=true")
 	}
 

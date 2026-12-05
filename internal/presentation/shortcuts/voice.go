@@ -8,34 +8,26 @@ import (
 	"strings"
 
 	config "github.com/inference-gateway/cli/config"
+	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
 )
 
-// AudioRecorder records microphone audio to a WAV file. It is defined here (not
-// in internal/domain) so the VoiceShortcut can be unit-tested with a hand-written
-// fake, mirroring ClipboardWriter in copy.go.
+// AudioRecorder records microphone audio to a WAV file. EnsureAvailable returns
+// an actionable error when no capture tool is installed, before recording.
 type AudioRecorder interface {
-	// EnsureAvailable returns an actionable error if no capture tool is installed.
 	EnsureAvailable() error
 	Record(ctx context.Context, maxSeconds int) (wavPath string, err error)
 }
 
-// Transcriber transcribes a WAV file into text.
-type Transcriber interface {
-	// EnsureAvailable returns an actionable error if the whisper binary is missing.
-	EnsureAvailable() error
-	Transcribe(ctx context.Context, wavPath string) (string, error)
-}
-
-// VoiceShortcut records the microphone, transcribes it with Whisper, and places
-// the resulting text into the chat input field.
+// VoiceShortcut records the microphone, transcribes the recording through the
+// gateway, and places the resulting text into the chat input field.
 type VoiceShortcut struct {
 	cfg         config.SpeechToTextConfig
 	recorder    AudioRecorder
-	transcriber Transcriber
+	transcriber agentdomain.TranscriptionService
 }
 
 // NewVoiceShortcut creates a new VoiceShortcut.
-func NewVoiceShortcut(cfg config.SpeechToTextConfig, recorder AudioRecorder, transcriber Transcriber) *VoiceShortcut {
+func NewVoiceShortcut(cfg config.SpeechToTextConfig, recorder AudioRecorder, transcriber agentdomain.TranscriptionService) *VoiceShortcut {
 	return &VoiceShortcut{
 		cfg:         cfg,
 		recorder:    recorder,
@@ -45,7 +37,7 @@ func NewVoiceShortcut(cfg config.SpeechToTextConfig, recorder AudioRecorder, tra
 
 func (v *VoiceShortcut) GetName() string { return "voice" }
 func (v *VoiceShortcut) GetDescription() string {
-	return "Record from the microphone and transcribe to the input field using Whisper"
+	return "Record from the microphone and transcribe to the input field through the gateway"
 }
 func (v *VoiceShortcut) GetUsage() string { return "/voice [seconds]" }
 
@@ -71,9 +63,6 @@ func (v *VoiceShortcut) Execute(ctx context.Context, args []string) (ShortcutRes
 		seconds = n
 	}
 
-	if err := v.transcriber.EnsureAvailable(); err != nil {
-		return ShortcutResult{Output: fmt.Sprintf("%v", err), Success: false}, nil
-	}
 	if err := v.recorder.EnsureAvailable(); err != nil {
 		return ShortcutResult{Output: fmt.Sprintf("%v", err), Success: false}, nil
 	}
@@ -84,11 +73,12 @@ func (v *VoiceShortcut) Execute(ctx context.Context, args []string) (ShortcutRes
 	}
 	defer func() { _ = os.Remove(wavPath) }()
 
-	text, err := v.transcriber.Transcribe(ctx, wavPath)
+	transcript, err := v.transcriber.Transcribe(ctx, wavPath, false)
 	if err != nil {
 		return ShortcutResult{Output: fmt.Sprintf("Transcription failed: %v", err), Success: false}, nil
 	}
 
+	text := transcript.Text
 	if strings.TrimSpace(text) == "" {
 		return ShortcutResult{Output: "No speech detected", Success: true}, nil
 	}

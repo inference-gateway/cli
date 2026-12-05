@@ -49,15 +49,14 @@ func testSpeechToTextDefaults(t *testing.T, cfg *Config) {
 	if cfg.IsSpeechToTextEnabled() {
 		t.Error("Expected IsSpeechToTextEnabled to be false by default")
 	}
-	if cfg.SpeechToText.Engine != "whisper.cpp" {
-		t.Errorf("Expected engine 'whisper.cpp', got %q", cfg.SpeechToText.Engine)
+	if cfg.NeedsGatewayTranscriptions() {
+		t.Error("Expected NeedsGatewayTranscriptions to be false by default")
 	}
-	if cfg.SpeechToText.Model != "tiny" {
-		t.Errorf("Expected default model 'tiny', got %q", cfg.SpeechToText.Model)
+	cfg.SpeechToText.Enabled = true
+	if !cfg.NeedsGatewayTranscriptions() {
+		t.Error("Expected speech_to_text.enabled to need the gateway's Transcriptions API")
 	}
-	if !cfg.SpeechToText.AutoDownload {
-		t.Error("Expected auto_download to be true by default")
-	}
+	cfg.SpeechToText.Enabled = false
 	if cfg.SpeechToText.MaxRecordingSeconds != 30 {
 		t.Errorf("Expected max_recording_seconds 30, got %d", cfg.SpeechToText.MaxRecordingSeconds)
 	}

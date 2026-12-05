@@ -28,7 +28,6 @@ import (
 	agentinfra "github.com/inference-gateway/cli/internal/agent/infrastructure"
 	k8sworkspace "github.com/inference-gateway/cli/internal/agent/infrastructure/kubernetes"
 	agentteleport "github.com/inference-gateway/cli/internal/agent/teleport"
-	audio "github.com/inference-gateway/cli/internal/audio"
 	browserinfra "github.com/inference-gateway/cli/internal/browser/infrastructure"
 	channels "github.com/inference-gateway/cli/internal/channels"
 	container "github.com/inference-gateway/cli/internal/container"
@@ -987,12 +986,12 @@ func registerChannels(cm *telegram.ChannelManagerService, cfg *config.Config, co
 	registered := 0
 
 	if cfg.Channels.Telegram.Enabled {
-		var transcriber telegram.VoiceTranscriber
+		var transcriber agentdomain.TranscriptionService
 		var retention *telegram.FileRetention
 		if cfg.SpeechToText.Enabled {
-			transcriber = audio.NewFileTranscriber(cfg.SpeechToText)
+			transcriber = container.NewTranscriptionService(cfg)
 			retention = buildVoiceRetention(cfg.SpeechToText)
-			logger.Info("speech-to-text enabled for inbound voice messages", "model", cfg.SpeechToText.Model)
+			logger.Info("speech-to-text enabled for inbound voice messages", "model", cfg.Transcribe.ResolveGatewayModel())
 		}
 		telegramCh := telegram.NewTelegramChannel(cfg.Channels.Telegram, transcriber, retention)
 		telegramCh.SetCommands(commands)

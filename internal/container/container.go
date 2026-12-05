@@ -911,7 +911,7 @@ func (c *ServiceContainer) registerDefaultCommands() {
 		c.shortcutRegistry.Register(shortcuts.NewVoiceShortcut(
 			c.config.SpeechToText,
 			audio.NewRecorder(c.config.SpeechToText),
-			audio.NewWhisperTranscriber(c.config.SpeechToText),
+			c.transcriptionService,
 		))
 	}
 

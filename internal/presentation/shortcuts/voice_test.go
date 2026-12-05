@@ -5,7 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	agentdomainmocks "github.com/inference-gateway/cli/tests/mocks/agentdomain"
+
 	config "github.com/inference-gateway/cli/config"
+	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
 )
 
 type fakeRecorder struct {
@@ -24,22 +27,14 @@ func (f *fakeRecorder) Record(ctx context.Context, maxSeconds int) (string, erro
 	return f.wavPath, f.err
 }
 
-type fakeTranscriber struct {
-	text     string
-	err      error
-	availErr error
-	gotWAV   string
-}
-
-func (f *fakeTranscriber) EnsureAvailable() error { return f.availErr }
-
-func (f *fakeTranscriber) Transcribe(ctx context.Context, wavPath string) (string, error) {
-	f.gotWAV = wavPath
-	return f.text, f.err
+func fakeTranscriber(text string, err error) *agentdomainmocks.FakeTranscriptionService {
+	tr := &agentdomainmocks.FakeTranscriptionService{}
+	tr.TranscribeReturns(agentdomain.Transcript{Text: text}, err)
+	return tr
 }
 
 func TestVoiceShortcutMetadata(t *testing.T) {
-	v := NewVoiceShortcut(config.SpeechToTextConfig{}, &fakeRecorder{}, &fakeTranscriber{})
+	v := NewVoiceShortcut(config.SpeechToTextConfig{}, &fakeRecorder{}, fakeTranscriber("", nil))
 	if v.GetName() != "voice" {
 		t.Errorf("GetName = %q", v.GetName())
 	}
@@ -49,7 +44,7 @@ func TestVoiceShortcutMetadata(t *testing.T) {
 }
 
 func TestVoiceShortcutCanExecute(t *testing.T) {
-	v := NewVoiceShortcut(config.SpeechToTextConfig{}, &fakeRecorder{}, &fakeTranscriber{})
+	v := NewVoiceShortcut(config.SpeechToTextConfig{}, &fakeRecorder{}, fakeTranscriber("", nil))
 	cases := []struct {
 		args []string
 		want bool
@@ -68,7 +63,7 @@ func TestVoiceShortcutCanExecute(t *testing.T) {
 
 func TestVoiceShortcutSuccess(t *testing.T) {
 	rec := &fakeRecorder{wavPath: "/tmp/x.wav"}
-	tr := &fakeTranscriber{text: "hello there"}
+	tr := fakeTranscriber("hello there", nil)
 	v := NewVoiceShortcut(config.SpeechToTextConfig{MaxRecordingSeconds: 15}, rec, tr)
 
 	res, err := v.Execute(context.Background(), nil)
@@ -84,14 +79,14 @@ func TestVoiceShortcutSuccess(t *testing.T) {
 	if rec.gotSecs != 15 {
 		t.Errorf("recorder got %d seconds, want default 15", rec.gotSecs)
 	}
-	if tr.gotWAV != "/tmp/x.wav" {
-		t.Errorf("transcriber got wav %q", tr.gotWAV)
+	if _, gotWAV, _ := tr.TranscribeArgsForCall(0); gotWAV != "/tmp/x.wav" {
+		t.Errorf("transcriber got wav %q", gotWAV)
 	}
 }
 
 func TestVoiceShortcutDurationArg(t *testing.T) {
 	rec := &fakeRecorder{wavPath: "/tmp/x.wav"}
-	v := NewVoiceShortcut(config.SpeechToTextConfig{MaxRecordingSeconds: 30}, rec, &fakeTranscriber{text: "hi"})
+	v := NewVoiceShortcut(config.SpeechToTextConfig{MaxRecordingSeconds: 30}, rec, fakeTranscriber("hi", nil))
 	if _, err := v.Execute(context.Background(), []string{"8"}); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
@@ -100,26 +95,9 @@ func TestVoiceShortcutDurationArg(t *testing.T) {
 	}
 }
 
-func TestVoiceShortcutWhisperUnavailable(t *testing.T) {
-	rec := &fakeRecorder{wavPath: "/tmp/x.wav"}
-	tr := &fakeTranscriber{availErr: errors.New("whisper binary not found")}
-	v := NewVoiceShortcut(config.SpeechToTextConfig{}, rec, tr)
-
-	res, err := v.Execute(context.Background(), nil)
-	if err != nil {
-		t.Fatalf("Execute returned error: %v", err)
-	}
-	if res.Success {
-		t.Error("expected failure when whisper binary is unavailable")
-	}
-	if rec.recorded {
-		t.Error("must not record audio when whisper is unavailable")
-	}
-}
-
 func TestVoiceShortcutRecorderUnavailable(t *testing.T) {
 	rec := &fakeRecorder{availErr: errors.New("no microphone recorder found")}
-	tr := &fakeTranscriber{text: "hi"}
+	tr := fakeTranscriber("hi", nil)
 	v := NewVoiceShortcut(config.SpeechToTextConfig{}, rec, tr)
 
 	res, _ := v.Execute(context.Background(), nil)
@@ -132,7 +110,7 @@ func TestVoiceShortcutRecorderUnavailable(t *testing.T) {
 }
 
 func TestVoiceShortcutRecordError(t *testing.T) {
-	v := NewVoiceShortcut(config.SpeechToTextConfig{}, &fakeRecorder{err: errors.New("no mic")}, &fakeTranscriber{})
+	v := NewVoiceShortcut(config.SpeechToTextConfig{}, &fakeRecorder{err: errors.New("no mic")}, fakeTranscriber("", nil))
 	res, err := v.Execute(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("Execute returned error: %v", err)
@@ -145,7 +123,7 @@ func TestVoiceShortcutRecordError(t *testing.T) {
 func TestVoiceShortcutTranscribeError(t *testing.T) {
 	v := NewVoiceShortcut(config.SpeechToTextConfig{},
 		&fakeRecorder{wavPath: "/tmp/x.wav"},
-		&fakeTranscriber{err: errors.New("whisper missing")})
+		fakeTranscriber("", errors.New("gateway unreachable")))
 	res, _ := v.Execute(context.Background(), nil)
 	if res.Success {
 		t.Errorf("expected failure on transcribe error, got %+v", res)
@@ -155,7 +133,7 @@ func TestVoiceShortcutTranscribeError(t *testing.T) {
 func TestVoiceShortcutEmptyTranscript(t *testing.T) {
 	v := NewVoiceShortcut(config.SpeechToTextConfig{},
 		&fakeRecorder{wavPath: "/tmp/x.wav"},
-		&fakeTranscriber{text: "   "})
+		fakeTranscriber("   ", nil))
 	res, _ := v.Execute(context.Background(), nil)
 	if !res.Success || res.SideEffect != SideEffectNone {
 		t.Errorf("expected success with no side effect on empty transcript, got %+v", res)

@@ -62,7 +62,6 @@ func binaryServer(t *testing.T, name, content string, installerFetches *int) *ht
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/checksums.txt"):
-			_, _ = fmt.Fprintf(w, "%s  %s\n", sum, assetName(binariesdomain.WhisperCLI))
 			_, _ = fmt.Fprintf(w, "%s  %s\n", sum, assetName(binariesdomain.FFmpeg))
 			_, _ = fmt.Fprintf(w, "%s  %s\n", sum, assetName(binariesdomain.LlamaTTS))
 		case strings.HasSuffix(r.URL.Path, "/"+asset):
@@ -85,7 +84,7 @@ func unsupportedPlatformServer() *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/checksums.txt"):
-			_, _ = fmt.Fprintln(w, "abc  whisper-cli-plan9-mips")
+			_, _ = fmt.Fprintln(w, "abc  ffmpeg-plan9-mips")
 		case strings.HasSuffix(r.URL.Path, "/install.sh"):
 			_, _ = w.Write([]byte(script))
 		default:
@@ -120,16 +119,16 @@ func sha256hex(s string) string {
 }
 
 func TestEnsureInstalls(t *testing.T) {
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary", nil)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary", nil)
 	defer srv.Close()
 
 	s := testStore(t, true, srv)
-	path, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	path, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
-	if path != toolsPath(t, "whisper-cli") {
-		t.Errorf("Ensure = %q, want the tools path %q", path, toolsPath(t, "whisper-cli"))
+	if path != toolsPath(t, "ffmpeg") {
+		t.Errorf("Ensure = %q, want the tools path %q", path, toolsPath(t, "ffmpeg"))
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -151,18 +150,18 @@ func TestEnsureInstalls(t *testing.T) {
 
 func TestEnsureCurrentSkipped(t *testing.T) {
 	var installerFetches int
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary", &installerFetches)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary", &installerFetches)
 	defer srv.Close()
 
 	s := testStore(t, true, srv)
-	writeBinary(t, toolsPath(t, "whisper-cli"), "#!fake-binary")
+	writeBinary(t, toolsPath(t, "ffmpeg"), "#!fake-binary")
 
-	path, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	path, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
-	if path != toolsPath(t, "whisper-cli") {
-		t.Errorf("Ensure = %q, want cached %q", path, toolsPath(t, "whisper-cli"))
+	if path != toolsPath(t, "ffmpeg") {
+		t.Errorf("Ensure = %q, want cached %q", path, toolsPath(t, "ffmpeg"))
 	}
 	if installerFetches != 0 {
 		t.Errorf("install.sh fetched %d times for a current binary, want 0", installerFetches)
@@ -171,18 +170,18 @@ func TestEnsureCurrentSkipped(t *testing.T) {
 
 func TestEnsureStaleReplaced(t *testing.T) {
 	var installerFetches int
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary-v2", &installerFetches)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary-v2", &installerFetches)
 	defer srv.Close()
 
 	s := testStore(t, true, srv)
-	writeBinary(t, toolsPath(t, "whisper-cli"), "#!fake-binary-v1")
+	writeBinary(t, toolsPath(t, "ffmpeg"), "#!fake-binary-v1")
 	legacy, err := legacyBinDir()
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeBinary(t, filepath.Join(legacy, "whisper-cli"), "#!fake-binary-v1")
+	writeBinary(t, filepath.Join(legacy, "ffmpeg"), "#!fake-binary-v1")
 
-	path, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	path, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
@@ -196,20 +195,20 @@ func TestEnsureStaleReplaced(t *testing.T) {
 	if installerFetches != 1 {
 		t.Errorf("install.sh fetched %d times for a stale binary, want 1", installerFetches)
 	}
-	if _, err := os.Stat(filepath.Join(legacy, "whisper-cli")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(legacy, "ffmpeg")); !os.IsNotExist(err) {
 		t.Errorf("legacy ~/.infer/bin/whisper-cli still exists: %v", err)
 	}
 }
 
 func TestEnsureStaleReplacedNative(t *testing.T) {
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary-v2", nil)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary-v2", nil)
 	defer srv.Close()
 
 	s := testStore(t, true, srv)
 	s.shLookup = func() (string, error) { return "", fmt.Errorf("no POSIX shell") }
-	writeBinary(t, toolsPath(t, "whisper-cli"), "#!fake-binary-v1")
+	writeBinary(t, toolsPath(t, "ffmpeg"), "#!fake-binary-v1")
 
-	path, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	path, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
@@ -223,13 +222,13 @@ func TestEnsureStaleReplacedNative(t *testing.T) {
 }
 
 func TestEnsureOfflineKeepsExisting(t *testing.T) {
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary", nil)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary", nil)
 	s := testStore(t, true, srv)
-	existing := toolsPath(t, "whisper-cli")
+	existing := toolsPath(t, "ffmpeg")
 	writeBinary(t, existing, "#!local-binary")
 	srv.Close()
 
-	path, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	path, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err != nil {
 		t.Fatalf("Ensure kept the binary offline: %v", err)
 	}
@@ -243,33 +242,33 @@ func TestEnsureOfflineKeepsExisting(t *testing.T) {
 }
 
 func TestEnsureChecksOncePerProcess(t *testing.T) {
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary", nil)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary", nil)
 	s := testStore(t, true, srv)
-	writeBinary(t, toolsPath(t, "whisper-cli"), "#!fake-binary")
+	writeBinary(t, toolsPath(t, "ffmpeg"), "#!fake-binary")
 
-	if _, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI); err != nil {
+	if _, err := s.Ensure(context.Background(), binariesdomain.FFmpeg); err != nil {
 		t.Fatalf("first Ensure: %v", err)
 	}
 	srv.Close()
 
-	path, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	path, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err != nil {
 		t.Fatalf("second Ensure hit the (closed) release despite the per-process check: %v", err)
 	}
-	if path != toolsPath(t, "whisper-cli") {
-		t.Errorf("Ensure = %q, want %q", path, toolsPath(t, "whisper-cli"))
+	if path != toolsPath(t, "ffmpeg") {
+		t.Errorf("Ensure = %q, want %q", path, toolsPath(t, "ffmpeg"))
 	}
 }
 
 func TestEnsureStaleKeptWhenAutoDownloadDisabled(t *testing.T) {
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary-v2", nil)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary-v2", nil)
 	defer srv.Close()
 
 	s := testStore(t, false, srv)
-	existing := toolsPath(t, "whisper-cli")
+	existing := toolsPath(t, "ffmpeg")
 	writeBinary(t, existing, "#!fake-binary-v1")
 
-	path, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	path, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
@@ -284,7 +283,7 @@ func TestEnsureStaleKeptWhenAutoDownloadDisabled(t *testing.T) {
 
 func TestEnsureAutoDownloadDisabled(t *testing.T) {
 	s := testStore(t, false, nil)
-	_, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	_, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err == nil || !strings.Contains(err.Error(), "auto_download is disabled") {
 		t.Fatalf("expected auto_download disabled error, got %v", err)
 	}
@@ -295,28 +294,27 @@ func TestEnsureUnsupportedPlatform(t *testing.T) {
 	defer srv.Close()
 
 	s := testStore(t, true, srv)
-	_, err := s.Ensure(context.Background(), binariesdomain.WhisperCLI)
+	_, err := s.Ensure(context.Background(), binariesdomain.FFmpeg)
 	if err == nil || !strings.Contains(err.Error(), "install.sh failed") {
 		t.Fatalf("expected the installer's no-asset error, got %v", err)
 	}
 }
 
 func TestStatusStates(t *testing.T) {
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary", nil)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary", nil)
 	defer srv.Close()
 
 	s := testStore(t, true, srv)
-	writeBinary(t, toolsPath(t, "whisper-cli"), "#!fake-binary")
-	writeBinary(t, toolsPath(t, "ffmpeg"), "#!stale-ffmpeg")
+	writeBinary(t, toolsPath(t, "ffmpeg"), "#!fake-binary")
+	writeBinary(t, toolsPath(t, "llama-tts"), "#!stale-llama-tts")
 
 	statuses, err := s.Status(context.Background(), nil)
 	if err != nil {
 		t.Fatalf("Status: %v", err)
 	}
 	want := map[binariesdomain.Name]binariesdomain.State{
-		binariesdomain.WhisperCLI: binariesdomain.Current,
-		binariesdomain.FFmpeg:     binariesdomain.Stale,
-		binariesdomain.LlamaTTS:   binariesdomain.Missing,
+		binariesdomain.FFmpeg:   binariesdomain.Current,
+		binariesdomain.LlamaTTS: binariesdomain.Stale,
 	}
 	if len(statuses) != len(want) {
 		t.Fatalf("Status returned %d entries, want %d", len(statuses), len(want))
@@ -329,7 +327,7 @@ func TestStatusStates(t *testing.T) {
 }
 
 func TestStatusUnknownName(t *testing.T) {
-	srv := binaryServer(t, "whisper-cli", "#!fake-binary", nil)
+	srv := binaryServer(t, "ffmpeg", "#!fake-binary", nil)
 	defer srv.Close()
 
 	s := testStore(t, true, srv)
