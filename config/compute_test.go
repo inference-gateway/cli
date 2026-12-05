@@ -149,6 +149,35 @@ func TestResolveComputeDerivesTheGatewaysAudioFromItsWorkspaces(t *testing.T) {
 	}
 }
 
+func TestResolveComputeDerivesTheGatewaysTranscriptionsFromItsWorkspaces(t *testing.T) {
+	compute := ComputeConfig{Clusters: []ClusterEntry{{Name: "k3d", Namespace: "agents"}, {Name: "quiet", Namespace: "agents"}}}
+	tests := []struct {
+		name      string
+		workspace WorkspaceEntry
+		want      bool
+	}{
+		{"transcribes itself", WorkspaceEntry{Name: "editor", Compute: "k3d", Image: "i", Env: map[string]string{"INFER_TRANSCRIBE_ENABLED": "true"}}, true},
+		{"shares a cluster's gateway with one that transcribes", WorkspaceEntry{Name: "reviewer", Compute: "k3d", Image: "i"}, true},
+		{"on another cluster", WorkspaceEntry{Name: "builder", Compute: "quiet", Image: "i"}, false},
+		{"voice input on its own gateway", WorkspaceEntry{Name: "listener", Kind: WorkspaceKindKubernetes, Namespace: "ns", Image: "i", Env: map[string]string{"INFER_SPEECH_TO_TEXT_ENABLED": "1"}}, true},
+		{"speech only", WorkspaceEntry{Name: "speaker", Kind: WorkspaceKindKubernetes, Namespace: "ns", Image: "i", Env: map[string]string{"INFER_TEXT_TO_SPEECH_ENABLED": "true"}}, false},
+	}
+	daemon := DaemonConfig{}
+	for _, tt := range tests {
+		daemon.Workspaces = append(daemon.Workspaces, tt.workspace)
+	}
+	if err := daemon.ResolveCompute(compute); err != nil {
+		t.Fatal(err)
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := slices.Contains(daemon.Workspaces[i].GatewayAPIs, GatewayTranscriptions.SpecKey); got != tt.want {
+				t.Errorf("GatewayAPIs has transcriptions = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestGPUSettingsPreferComputeYAMLOverTheLegacyBlock(t *testing.T) {
 	tests := []struct {
 		name       string

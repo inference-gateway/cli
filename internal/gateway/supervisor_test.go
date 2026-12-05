@@ -186,8 +186,9 @@ func configNeedingNoGatewayAPI() *config.Config {
 
 // TestNeedsAPIRestartPerCapability pins every row of the capability table: its
 // env var is emitted when needed, a gateway with modality filters is asked
-// GET /v1/models?<probe> and restarted on an empty page, and an older gateway
-// falls back to the row's route probe, which only audio and transcriptions have.
+// GET /v1/models?<probe> and restarted on an empty page for the engine-backed
+// rows, and an older gateway falls back to the row's route probe, which only
+// audio and transcriptions have. Rows without a probe always count as served.
 func TestNeedsAPIRestartPerCapability(t *testing.T) {
 	rows := []struct {
 		name   string
@@ -207,7 +208,7 @@ func TestNeedsAPIRestartPerCapability(t *testing.T) {
 		route   int
 		want    func(gatewayCapability) bool
 	}{
-		{"filters models, api off", "0.71.0", `{"data":[]}`, http.StatusOK, func(gatewayCapability) bool { return true }},
+		{"filters models, api off", "0.71.0", `{"data":[]}`, http.StatusOK, func(c gatewayCapability) bool { return c.probe != "" }},
 		{"filters models, api on", "0.71.0", `{"data":[{"id":"local/engine"}]}`, http.StatusOK, func(gatewayCapability) bool { return false }},
 		{"legacy, route missing", "0.70.0", `{"data":[]}`, http.StatusNotFound, func(c gatewayCapability) bool { return c.route != "" }},
 		{"legacy, route served", "0.70.0", `{"data":[]}`, http.StatusBadRequest, func(gatewayCapability) bool { return false }},
@@ -245,7 +246,7 @@ func TestNeedsAPIRestartPerCapability(t *testing.T) {
 				if got, want := gm.needsAPIRestart(context.Background()), gw.want(capability); got != want {
 					t.Errorf("needsAPIRestart() = %v, want %v", got, want)
 				}
-				if filters := gw.version == "0.71.0"; (probed == capability.probe) != filters {
+				if filters := gw.version == "0.71.0" && capability.probe != ""; (probed != "" && probed == capability.probe) != filters {
 					t.Errorf("probed /v1/models?%q, want %q only on a gateway with modality filters (%v)", probed, capability.probe, filters)
 				}
 			})

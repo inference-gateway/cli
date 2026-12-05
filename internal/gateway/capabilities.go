@@ -26,8 +26,9 @@ const modelsModalityFiltersVersion = "v0.71.0"
 
 // gatewayCapability is the supervisor half of a gateway API switch: the flag a
 // started gateway gets, the /v1/models query that lists a model only when the
-// API is served, and the route an older gateway answers 404 on when it is off
-// ("" when the API has no such route).
+// API is served, and the route an older gateway answers 404 on when it is off.
+// Only engine-backed APIs probe, since provider models are listed whatever the
+// gates say and only the local/ engines follow them - "" means always served.
 type gatewayCapability struct {
 	config.GatewayCapability
 	envVar string
@@ -36,12 +37,12 @@ type gatewayCapability struct {
 }
 
 var gatewayCapabilities = []gatewayCapability{
-	{config.GatewayVision, "VISION_ENABLED", "input_modalities=image", ""},
-	{config.GatewayImages, "IMAGES_ENABLED", "output_modalities=image", ""},
-	{config.GatewayVideos, "VIDEOS_ENABLED", "output_modalities=video", ""},
-	{config.GatewayDecisions, "DECISIONS_ENABLED", "output_modalities=decisions", ""},
-	{config.GatewayTranscriptions, "TRANSCRIPTIONS_ENABLED", "input_modalities=audio&output_modalities=text", transcriptionsRoute},
-	{config.GatewayAudio, "AUDIO_ENABLED", "output_modalities=audio", speechRoute},
+	{config.GatewayVision, "VISION_ENABLED", "", ""},
+	{config.GatewayImages, "IMAGES_ENABLED", "", ""},
+	{config.GatewayVideos, "VIDEOS_ENABLED", "provider=local&output_modalities=video", ""},
+	{config.GatewayDecisions, "DECISIONS_ENABLED", "", ""},
+	{config.GatewayTranscriptions, "TRANSCRIPTIONS_ENABLED", "provider=local&input_modalities=audio&output_modalities=text", transcriptionsRoute},
+	{config.GatewayAudio, "AUDIO_ENABLED", "provider=local&output_modalities=audio", speechRoute},
 }
 
 // capabilityEnv is the environment that switches on every gateway API this
@@ -73,6 +74,9 @@ func (gm *Supervisor) needsAPIRestart(ctx context.Context) bool {
 
 // shortcut: the route probe only covers audio and transcriptions and assumes every other API is served, delete it once the CLI's minimum supported gateway reaches modelsModalityFiltersVersion.
 func (gm *Supervisor) capabilityServed(capability gatewayCapability, filtersModels bool) bool {
+	if capability.probe == "" {
+		return true
+	}
 	if filtersModels {
 		return gm.modelsListed(capability.probe)
 	}

@@ -15,8 +15,12 @@ var (
 	GatewayImages         = GatewayCapability{Needed: (*Config).NeedsGatewayImages}
 	GatewayVideos         = GatewayCapability{Needed: (*Config).NeedsGatewayVideos}
 	GatewayDecisions      = GatewayCapability{Needed: (*Config).NeedsGatewayDecisions}
-	GatewayTranscriptions = GatewayCapability{Needed: (*Config).NeedsGatewayTranscriptions}
-	GatewayAudio          = GatewayCapability{
+	GatewayTranscriptions = GatewayCapability{
+		Needed:   (*Config).NeedsGatewayTranscriptions,
+		SpecKey:  "transcriptions",
+		Switches: []string{"INFER_TRANSCRIBE_ENABLED", "INFER_SPEECH_TO_TEXT_ENABLED"},
+	}
+	GatewayAudio = GatewayCapability{
 		Needed:   (*Config).NeedsGatewayAudio,
 		SpecKey:  "audio",
 		Switches: []string{"INFER_TEXT_TO_SPEECH_ENABLED", "INFER_TEXT_TO_MUSIC_ENABLED", "INFER_TEXT_TO_SFX_ENABLED"},
