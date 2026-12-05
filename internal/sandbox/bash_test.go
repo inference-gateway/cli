@@ -889,6 +889,8 @@ func TestIsBashCommandAllowed_GhDefaults(t *testing.T) {
 		"gh api repos/o/r/contents/docs/README.md",
 		"gh api repos/o/r/contents/docs/README.md -H 'Accept: application/vnd.github.raw'",
 		`gh api repos/o/r/contents/docs/README.md -H "Accept: application/vnd.github.raw"`,
+		`gh api "repos/o/r/contents/docs/README.md?ref=v1.2.3" -H "Accept: application/vnd.github.raw"`,
+		"gh api 'repos/o/r/contents/docs/README.md?ref=main'",
 		"gh api 'user/repos?per_page=100' --paginate --jq '.[].full_name'",
 		"gh api user/repos --paginate",
 	}

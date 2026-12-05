@@ -41,7 +41,7 @@ func DefaultToolsConfig() *ToolsConfig {
 					`gh auth status( .*)?`,
 					`gh search (issues|code|prs|repos|commits)( .*)?`,
 					`gh project (list|view|item-list|field-list)( .*)?`,
-					`gh api repos/[^ ]+/contents/[^ ]+( -H ['"]?Accept: application/vnd\.github\.raw['"]?)?`,
+					`gh api ['"]?repos/[^ '"]+/contents/[^ '"]+['"]?( -H ['"]?Accept: application/vnd\.github\.raw['"]?)?`,
 					`gh api '?user/repos[^ ]*'?( --paginate)?( --jq [^ ]+)?`,
 					`infer binaries status( .*)?`,
 				}},

@@ -262,6 +262,7 @@ func TestFetchTool_Execute_FetchDisabled(t *testing.T) {
 // saves downloads under a per-test temp dir.
 func newHTTPTestFetchTool(t *testing.T) *WebFetchTool {
 	t.Helper()
+	t.Setenv("HOME", t.TempDir())
 	cfg := &config.Config{
 		Tools: config.ToolsConfig{
 			Enabled: true,
