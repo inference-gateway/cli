@@ -701,8 +701,8 @@ editing the file.
   screenshot is attached to the conversation and saved to disk.
 - **BrowserTabs** - list the open tabs (title and URL). On the opentask
   extension bridge the action fails until the user opts in by enabling
-  "List open tabs" in the extension's bridge options; a failure means the user
-  has not.
+  "Let the agent list open tabs" under Options -> Orchestrator -> CLI
+  Bridge; a failure means the user has not.
 
 ## Media Tools
 
