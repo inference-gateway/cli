@@ -172,7 +172,9 @@ workspaces:
     memory limit of 16Gi, because its local speech engine held 11.5 GiB with two sentences at once when
     measured. This needs an operator newer than v0.36.0, which has no `spec.audio` - it ignores the setting
     and speech answers 404. The engine's 1.4 GB of models is downloaded again each time the Gateway comes back
-    from having no pod.
+    from having no pod. Likewise the Gateway serves its Transcriptions API, `spec.transcriptions.enabled`, when a
+    workspace's `env` turns on `INFER_TRANSCRIBE_ENABLED` or `INFER_SPEECH_TO_TEXT_ENABLED`. That needs operator
+    v0.39.0 or newer, and the CLI refuses to create the workspace on an older one.
   - `all-in-one` deploys nothing beside the pod. A teleport seals the `gateway_env` values with
     `forward_env`, and the pod's workers run the gateway binary on `127.0.0.1:8080` themselves. It costs one
     pod less, but the keys sit in the agent's environment.

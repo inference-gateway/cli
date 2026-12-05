@@ -261,7 +261,8 @@ func availableReplicas(deployment *k8sunstructured.Unstructured) int64 {
 // gatewaySpec reads every gateway_env variable from the credentials Secret,
 // grouped by provider, and serves on the operator's default port. The Secret's
 // revision rides along, so a rotated key changes the spec and rolls the pods.
-// A gateway whose workspaces use an audio tool serves its Audio API too.
+// A gateway whose workspaces use an audio tool serves its Audio API too, and
+// one whose workspaces transcribe serves its Transcriptions API.
 func (e *Workspace) gatewaySpec(revision string) map[string]any {
 	secret := e.gateway() + credentialsSuffix
 	byProvider := map[string][]any{}
@@ -281,6 +282,9 @@ func (e *Workspace) gatewaySpec(revision string) map[string]any {
 	if e.entry.GatewayAudio {
 		spec["audio"] = map[string]any{"enabled": true}
 		spec["resources"] = map[string]any{"limits": map[string]any{"memory": audioGatewayMemoryLimit}}
+	}
+	if e.entry.GatewayTranscriptions {
+		spec["transcriptions"] = map[string]any{"enabled": true}
 	}
 	return spec
 }

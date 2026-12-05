@@ -229,8 +229,14 @@ const userDataOperatorVersion = "v0.35.0"
 // claims into a session's pod.
 const volumesOperatorVersion = "v0.36.0"
 
+// transcriptionsOperatorVersion is the first operator release whose Gateway
+// serves the Transcriptions API from spec.transcriptions.
+const transcriptionsOperatorVersion = "v0.39.0"
+
 func (e *Workspace) requiredOperatorVersion() string {
 	switch {
+	case e.entry.GatewayTranscriptions:
+		return transcriptionsOperatorVersion
 	case len(e.entry.Volumes) > 0:
 		return volumesOperatorVersion
 	case e.entry.UserData != "":

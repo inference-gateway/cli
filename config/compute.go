@@ -176,7 +176,8 @@ func (d *DaemonConfig) ResolveCompute(compute ComputeConfig) error {
 		}
 	}
 	for i := range d.Workspaces {
-		d.Workspaces[i].GatewayAudio = d.gatewayNeedsAudio(d.Workspaces[i])
+		d.Workspaces[i].GatewayAudio = d.gatewayNeeds(d.Workspaces[i], audioToolSwitches)
+		d.Workspaces[i].GatewayTranscriptions = d.gatewayNeeds(d.Workspaces[i], transcriptionSwitches)
 	}
 	return nil
 }
@@ -185,18 +186,22 @@ func (d *DaemonConfig) ResolveCompute(compute ComputeConfig) error {
 // served by the gateway's Audio API: speech, music and sound effects.
 var audioToolSwitches = []string{"INFER_TEXT_TO_SPEECH_ENABLED", "INFER_TEXT_TO_MUSIC_ENABLED", "INFER_TEXT_TO_SFX_ENABLED"}
 
-// gatewayNeedsAudio reports whether the gateway a workspace calls must serve
-// its Audio API: the workspace enables an audio tool, or one on the same
-// cluster does, since they share one gateway.
-func (d DaemonConfig) gatewayNeedsAudio(entry WorkspaceEntry) bool {
+// transcriptionSwitches are the variables that make a workspace's sessions
+// transcribe through the gateway: the Transcribe tool and voice input.
+var transcriptionSwitches = []string{"INFER_TRANSCRIBE_ENABLED", "INFER_SPEECH_TO_TEXT_ENABLED"}
+
+// gatewayNeeds reports whether the gateway a workspace calls must serve the
+// API behind the given switches: the workspace enables one, or a workspace on
+// the same cluster does, since they share one gateway.
+func (d DaemonConfig) gatewayNeeds(entry WorkspaceEntry, switches []string) bool {
 	return slices.ContainsFunc(d.Workspaces, func(other WorkspaceEntry) bool {
 		sharesGateway := other.Name == entry.Name || (entry.Compute != "" && other.Compute == entry.Compute)
-		return sharesGateway && other.enablesAudioTool()
+		return sharesGateway && other.enablesAny(switches)
 	})
 }
 
-func (e WorkspaceEntry) enablesAudioTool() bool {
-	return slices.ContainsFunc(audioToolSwitches, func(name string) bool {
+func (e WorkspaceEntry) enablesAny(switches []string) bool {
+	return slices.ContainsFunc(switches, func(name string) bool {
 		enabled, _ := strconv.ParseBool(e.Env[name])
 		return enabled
 	})

@@ -176,6 +176,10 @@ type WorkspaceEntry struct {
 	// serve its Audio API. ResolveCompute derives it from the environment of
 	// every workspace that shares that gateway, so it is never written down.
 	GatewayAudio bool `yaml:"-" mapstructure:"-"`
+	// GatewayTranscriptions is whether that gateway must serve its
+	// Transcriptions API, derived the same way from the transcribe and voice
+	// switches of every workspace sharing it.
+	GatewayTranscriptions bool `yaml:"-" mapstructure:"-"`
 	// Secrets names Secrets in the namespace whose every key the pod daemon
 	// gets as an environment variable, so each workspace holds its own
 	// credentials and they never pass through this machine.

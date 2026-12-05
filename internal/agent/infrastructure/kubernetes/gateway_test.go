@@ -89,6 +89,25 @@ func TestGatewayServesItsAudioAPIOnlyForWorkspacesThatNeedIt(t *testing.T) {
 	}
 }
 
+func TestGatewayServesItsTranscriptionsAPIOnlyForWorkspacesThatNeedIt(t *testing.T) {
+	for _, transcribes := range []bool{false, true} {
+		t.Run(fmt.Sprintf("transcriptions=%v", transcribes), func(t *testing.T) {
+			isolateAuthFile(t)
+			t.Setenv("OLLAMA_CLOUD_API_KEY", "key")
+			e, dynamic := testWorkspace(t, true)
+			e.entry.GatewayEnv = []string{"OLLAMA_CLOUD_API_KEY"}
+			e.entry.GatewayTranscriptions = transcribes
+
+			_, gateway := ensureGatewayFor(t, e, dynamic, testOrchestrator("infer-1", map[string]any{}, nil))
+
+			enabled, _, _ := k8sunstructured.NestedBool(gateway.Object, "spec", "transcriptions", "enabled")
+			if enabled != transcribes {
+				t.Fatalf("spec.transcriptions.enabled = %v, want %v", enabled, transcribes)
+			}
+		})
+	}
+}
+
 func TestEnsureGatewayKeepsCredentialsOnTheGateway(t *testing.T) {
 	authFile := isolateAuthFile(t)
 	e, dynamic := testWorkspace(t, true)
