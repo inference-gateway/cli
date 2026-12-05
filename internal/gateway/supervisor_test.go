@@ -2,11 +2,13 @@ package gateway
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -108,7 +110,7 @@ func TestNeedsAudioRestart(t *testing.T) {
 					w.WriteHeader(tt.audioStatus)
 					return
 				}
-				w.WriteHeader(http.StatusOK)
+				serveLegacyVersion(w, r)
 			}))
 			defer srv.Close()
 
@@ -119,7 +121,7 @@ func TestNeedsAudioRestart(t *testing.T) {
 			cfg.TextToMusic.Enabled = tt.music
 			gm := NewSupervisor("test-session", cfg, nil)
 
-			if got := gm.needsAPIRestart(); got != tt.want {
+			if got := gm.needsAPIRestart(context.Background()); got != tt.want {
 				t.Errorf("needsAPIRestart() = %v, want %v", got, tt.want)
 			}
 		})
@@ -146,7 +148,7 @@ func TestNeedsAPIRestartTranscriptions(t *testing.T) {
 					w.WriteHeader(tt.status)
 					return
 				}
-				w.WriteHeader(http.StatusOK)
+				serveLegacyVersion(w, r)
 			}))
 			defer srv.Close()
 
@@ -155,10 +157,100 @@ func TestNeedsAPIRestartTranscriptions(t *testing.T) {
 			cfg.Transcribe.Enabled = true
 			gm := NewSupervisor("test-session", cfg, nil)
 
-			if got := gm.needsAPIRestart(); got != tt.want {
+			if got := gm.needsAPIRestart(context.Background()); got != tt.want {
 				t.Errorf("needsAPIRestart() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// serveLegacyVersion answers /version as a gateway without modality filters,
+// so needsAPIRestart falls back to the route probes.
+func serveLegacyVersion(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/version" {
+		_, _ = fmt.Fprint(w, "0.70.0")
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+// configNeedingNoGatewayAPI switches off the capabilities the defaults need,
+// so a test enables exactly one.
+func configNeedingNoGatewayAPI() *config.Config {
+	cfg := config.DefaultConfig()
+	cfg.Gateway.VisionEnabled = false
+	cfg.Tools.ImageGeneration.Enabled, cfg.Tools.ImageEdit.Enabled, cfg.Tools.ImageVariation.Enabled = false, false, false
+	cfg.Rooms.Router.Model = ""
+	return cfg
+}
+
+// TestNeedsAPIRestartPerCapability pins every row of the capability table: its
+// env var is emitted when needed, a gateway with modality filters is asked
+// GET /v1/models?<probe> and restarted on an empty page for the engine-backed
+// rows, and an older gateway falls back to the row's route probe, which only
+// audio and transcriptions have. Rows without a probe always count as served.
+func TestNeedsAPIRestartPerCapability(t *testing.T) {
+	rows := []struct {
+		name   string
+		enable func(*config.Config)
+	}{
+		{"VISION_ENABLED", func(c *config.Config) { c.Gateway.VisionEnabled = true }},
+		{"IMAGES_ENABLED", func(c *config.Config) { c.Tools.ImageGeneration.Enabled = true }},
+		{"VIDEOS_ENABLED", func(c *config.Config) { c.TextToVideo.Enabled = true }},
+		{"DECISIONS_ENABLED", func(c *config.Config) { c.Rooms.Router.Model = "openai/gpt-5" }},
+		{"TRANSCRIPTIONS_ENABLED", func(c *config.Config) { c.Transcribe.Enabled = true }},
+		{"AUDIO_ENABLED", func(c *config.Config) { c.TextToSpeech.Enabled = true }},
+	}
+	gateways := []struct {
+		name    string
+		version string
+		models  string
+		route   int
+		want    func(gatewayCapability) bool
+	}{
+		{"filters models, api off", "0.71.0", `{"data":[]}`, http.StatusOK, func(c gatewayCapability) bool { return c.probe != "" }},
+		{"filters models, api on", "0.71.0", `{"data":[{"id":"local/engine"}]}`, http.StatusOK, func(gatewayCapability) bool { return false }},
+		{"legacy, route missing", "0.70.0", `{"data":[]}`, http.StatusNotFound, func(c gatewayCapability) bool { return c.route != "" }},
+		{"legacy, route served", "0.70.0", `{"data":[]}`, http.StatusBadRequest, func(gatewayCapability) bool { return false }},
+		{"unknown version", "", `{"data":[]}`, http.StatusNotFound, func(c gatewayCapability) bool { return c.route != "" }},
+	}
+	for i, row := range rows {
+		capability := gatewayCapabilities[i]
+		if capability.envVar != row.name {
+			t.Fatalf("gatewayCapabilities[%d].envVar = %q, want %q", i, capability.envVar, row.name)
+		}
+		for _, gw := range gateways {
+			t.Run(row.name+"/"+gw.name, func(t *testing.T) {
+				var probed string
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					switch r.URL.Path {
+					case "/version":
+						_, _ = fmt.Fprint(w, gw.version)
+					case "/v1/models":
+						probed = r.URL.RawQuery
+						_, _ = fmt.Fprint(w, gw.models)
+					default:
+						w.WriteHeader(gw.route)
+					}
+				}))
+				defer srv.Close()
+
+				cfg := configNeedingNoGatewayAPI()
+				cfg.Gateway.URL = srv.URL
+				row.enable(cfg)
+				gm := NewSupervisor("test-session", cfg, nil)
+
+				if !slices.Contains(gm.capabilityEnv(), row.name+"=true") {
+					t.Errorf("capabilityEnv() = %v, want %s=true", gm.capabilityEnv(), row.name)
+				}
+				if got, want := gm.needsAPIRestart(context.Background()), gw.want(capability); got != want {
+					t.Errorf("needsAPIRestart() = %v, want %v", got, want)
+				}
+				if filters := gw.version == "0.71.0" && capability.probe != ""; (probed != "" && probed == capability.probe) != filters {
+					t.Errorf("probed /v1/models?%q, want %q only on a gateway with modality filters (%v)", probed, capability.probe, filters)
+				}
+			})
+		}
 	}
 }
 
