@@ -141,9 +141,10 @@ tab - a command without a controlled tab fails with the error
 - `navigate`: open the URL in the controlled tab (`chrome.tabs.update`, or
   `chrome.tabs.create` when none exists). Only `http:` and `https:` URLs are
   accepted - every other scheme (`file:`, `chrome:`, `data:`, `javascript:`,
-  custom ones) is rejected with an error, because the extension holds
-  `<all_urls>` and this scheme filter is what keeps model-driven navigation
-  off local and privileged pages. The protocol has no tab id yet (additive
+  custom ones) fails in `browser_result.error` with the error
+  `navigate only accepts http and https URLs, not <scheme>`, because the
+  extension holds `<all_urls>` and this scheme filter is what keeps
+  model-driven navigation off local and privileged pages. The protocol has no tab id yet (additive
   later).
 - `click`: `document.querySelector(selector).click()` semantics.
 - `type`: replace the element's value with `text`, dispatch `input`/`change`,
@@ -160,8 +161,8 @@ tab - a command without a controlled tab fails with the error
   is required.
 - `tabs`: enumerate the open tabs (`chrome.tabs.query`) and return them in
   the result's `tabs` array, flagging the active one. The action is opt-in:
-  until the user enables **List open tabs** in the extension's bridge options
-  (Options -> Orchestrator -> CLI Bridge), it fails with the error
+  until the user enables **Let the agent list open tabs** under
+  Options -> Orchestrator -> CLI Bridge, it fails with the error
   `the tabs action is off: enable "List open tabs" in Options -> Orchestrator -> CLI Bridge`.
 
 Extension → CLI, exactly one result per command id:
