@@ -29,13 +29,13 @@ const (
 	transcriptionSegmentTimes    = "segment"
 )
 
-// transcriptionBudget covers waiting for the gateway to finish downloading its
-// local engine and one transcription. defaultRetryAfter is the wait when a 503
-// names none.
+// engineWaitBudget caps how long a transcription waits for the gateway to
+// finish downloading its local engine. The transcription itself runs on the
+// caller's context. defaultRetryAfter is the wait when a 503 names none.
 const (
-	transcriptionBudget = 3 * time.Minute
-	defaultRetryAfter   = 10 * time.Second
-	headerRetryAfter    = "Retry-After"
+	engineWaitBudget  = 3 * time.Minute
+	defaultRetryAfter = 10 * time.Second
+	headerRetryAfter  = "Retry-After"
 )
 
 // TranscriptionService transcribes audio through the gateway's transcription
@@ -57,7 +57,7 @@ func NewTranscriptionService(cfg *config.Config, endpoint GatewayEndpoint) *Tran
 // Transcribe uploads the audio and returns the gateway's verbose_json
 // transcript. While the gateway answers 503 - its local engine is still
 // downloading - it waits as Retry-After says and asks again, within
-// transcriptionBudget.
+// engineWaitBudget.
 func (s *TranscriptionService) Transcribe(ctx context.Context, audioPath string, words bool) (agentdomain.Transcript, error) {
 	model := s.config.Transcribe.ResolveGatewayModel()
 	audio, err := os.ReadFile(audioPath) // nolint:gosec
@@ -69,7 +69,7 @@ func (s *TranscriptionService) Transcribe(ctx context.Context, audioPath string,
 		return agentdomain.Transcript{}, fmt.Errorf("building the transcription form: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, transcriptionBudget)
+	waitCtx, cancel := context.WithTimeout(ctx, engineWaitBudget)
 	defer cancel()
 	for {
 		resp, err := s.post(ctx, form, formType)
@@ -84,7 +84,7 @@ func (s *TranscriptionService) Transcribe(ctx context.Context, audioPath string,
 		notReady := gatewayErrorMessage(resp.Body)
 		_ = resp.Body.Close()
 		select {
-		case <-ctx.Done():
+		case <-waitCtx.Done():
 			return agentdomain.Transcript{}, fmt.Errorf("the gateway was not ready to transcribe with %s in time: %w", model, notReady)
 		case <-time.After(retryAfter(resp.Header)):
 		}

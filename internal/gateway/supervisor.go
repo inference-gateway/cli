@@ -92,7 +92,7 @@ func (gm *Supervisor) startBinary(ctx context.Context) error {
 	logger.Info("starting gateway from binary")
 
 	if gm.isBinaryRunning() {
-		if !gm.needsAudioRestart() {
+		if !gm.needsAPIRestart() {
 			logger.Info("gateway is already running on port")
 			fmt.Println("• Gateway is already running")
 			gm.isRunning = true
@@ -100,8 +100,8 @@ func (gm *Supervisor) startBinary(ctx context.Context) error {
 			logger.Debug("registered PID on existing gateway")
 			return nil
 		}
-		logger.Info("running gateway lacks the Audio API, restarting with AUDIO_ENABLED=true")
-		fmt.Println("• Restarting gateway to enable the Audio API...")
+		logger.Info("running gateway lacks an API this session needs, restarting")
+		fmt.Println("• Restarting gateway to enable the APIs this session needs...")
 		gm.killGateway()
 		gm.removeGatewayPID()
 		gm.waitForStopped(ctx)
@@ -153,16 +153,16 @@ func (gm *Supervisor) startContainer(ctx context.Context) error {
 	logger.Info("starting gateway container", "image", gm.config.Gateway.OCI)
 
 	if gm.isContainerRunning() {
-		if !gm.needsAudioRestart() {
+		if !gm.needsAPIRestart() {
 			logger.Info("gateway container is already running")
 			fmt.Println("• Gateway container is already running")
 			gm.isRunning = true
 			return nil
 		}
-		logger.Info("running gateway container lacks the Audio API, restarting with AUDIO_ENABLED=true")
-		fmt.Println("• Restarting gateway container to enable the Audio API...")
+		logger.Info("running gateway container lacks an API this session needs, restarting")
+		fmt.Println("• Restarting gateway container to enable the APIs this session needs...")
 		if err := gm.stopContainer(ctx); err != nil {
-			logger.Warn("failed to stop gateway container for audio restart", "error", err)
+			logger.Warn("failed to stop gateway container for restart", "error", err)
 		}
 	}
 
@@ -613,18 +613,25 @@ func (gm *Supervisor) waitForReady(ctx context.Context) error {
 	}
 }
 
-// needsAudioRestart reports whether an already-running gateway must be
-// restarted because gateway speech or music needs its Audio API but the
-// running instance was started without AUDIO_ENABLED.
-func (gm *Supervisor) needsAudioRestart() bool {
-	return gm.config.NeedsGatewayAudio() && !gm.audioAPIEnabled()
+// Routes that only exist when the matching gateway API is enabled.
+const (
+	speechRoute         = "/v1/audio/speech"
+	transcriptionsRoute = "/v1/audio/transcriptions"
+)
+
+// needsAPIRestart reports whether an already-running gateway must be restarted
+// because this session needs its Audio or Transcriptions API but the running
+// instance was started without AUDIO_ENABLED or TRANSCRIPTIONS_ENABLED.
+func (gm *Supervisor) needsAPIRestart() bool {
+	return (gm.config.NeedsGatewayAudio() && !gm.routeServed(speechRoute)) ||
+		(gm.config.Transcribe.Enabled && !gm.routeServed(transcriptionsRoute))
 }
 
-// audioAPIEnabled probes POST /v1/audio/speech on the running gateway. The
-// route only exists when the gateway runs with AUDIO_ENABLED, so a 404 means
-// audio is off. Any other response (400, 401, 503, ...) means it is served.
-func (gm *Supervisor) audioAPIEnabled() bool {
-	url := strings.TrimSuffix(gm.config.Gateway.URL, "/") + "/v1/audio/speech"
+// routeServed probes a POST route on the running gateway. A gated route only
+// exists when its API is enabled, so a 404 means the API is off. Any other
+// response (400, 401, 503, ...) means it is served.
+func (gm *Supervisor) routeServed(route string) bool {
+	url := strings.TrimSuffix(gm.config.Gateway.URL, "/") + route
 	client := &http.Client{Timeout: 2 * time.Second, Transport: gm.transport}
 	resp, err := client.Post(url, "application/json", strings.NewReader("{}"))
 	if err != nil {

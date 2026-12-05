@@ -119,8 +119,44 @@ func TestNeedsAudioRestart(t *testing.T) {
 			cfg.TextToMusic.Enabled = tt.music
 			gm := NewSupervisor("test-session", cfg, nil)
 
-			if got := gm.needsAudioRestart(); got != tt.want {
-				t.Errorf("needsAudioRestart() = %v, want %v", got, tt.want)
+			if got := gm.needsAPIRestart(); got != tt.want {
+				t.Errorf("needsAPIRestart() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestNeedsAPIRestartTranscriptions pins that enabling the Transcribe tool
+// restarts a gateway that answers 404 on the transcriptions route and leaves
+// one alone that serves it, whatever the status.
+func TestNeedsAPIRestartTranscriptions(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		want   bool
+	}{
+		{"transcriptions missing", http.StatusNotFound, true},
+		{"transcriptions served (bad request)", http.StatusBadRequest, false},
+		{"engine warming up (503)", http.StatusServiceUnavailable, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == transcriptionsRoute {
+					w.WriteHeader(tt.status)
+					return
+				}
+				w.WriteHeader(http.StatusOK)
+			}))
+			defer srv.Close()
+
+			cfg := config.DefaultConfig()
+			cfg.Gateway.URL = srv.URL
+			cfg.Transcribe.Enabled = true
+			gm := NewSupervisor("test-session", cfg, nil)
+
+			if got := gm.needsAPIRestart(); got != tt.want {
+				t.Errorf("needsAPIRestart() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -132,8 +168,8 @@ func TestAudioAPIEnabledUnreachable(t *testing.T) {
 	cfg := config.DefaultConfig()
 	cfg.Gateway.URL = "http://127.0.0.1:1"
 	gm := NewSupervisor("test-session", cfg, nil)
-	if !gm.audioAPIEnabled() {
-		t.Error("audioAPIEnabled() = false for an unreachable gateway, want true")
+	if !gm.routeServed(speechRoute) {
+		t.Error("routeServed() = false for an unreachable gateway, want true")
 	}
 }
 
