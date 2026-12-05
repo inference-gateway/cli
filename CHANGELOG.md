@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.270.0](https://github.com/inference-gateway/cli/compare/v0.269.1...v0.270.0) (2026-12-05)
+
+### 🚀 Features
+
+* **tools:** add the Transcribe tool backed by the gateway ([#2006](https://github.com/inference-gateway/cli/issues/2006)) ([f36c0eb](https://github.com/inference-gateway/cli/commit/f36c0ebb624268f37b5a7358654649b02839672b)), references [inference-gateway/inference-gateway#984](https://github.com/inference-gateway/inference-gateway/issues/984) [inference-gateway/cli#2008](https://github.com/inference-gateway/cli/issues/2008) [inference-gateway/operator#401](https://github.com/inference-gateway/operator/issues/401) [#2008](https://github.com/inference-gateway/cli/issues/2008) [inference-gateway/docs#1357](https://github.com/inference-gateway/docs/issues/1357)
+
+### 🐛 Bug Fixes
+
+* **browser:** align Navigate and Tabs with the hardened opentask bridge ([#2005](https://github.com/inference-gateway/cli/issues/2005)) ([33fbc23](https://github.com/inference-gateway/cli/commit/33fbc234b1b546d93eeb7a4b66e48e1d0ed0fab0)), closes [#2004](https://github.com/inference-gateway/cli/issues/2004), references [inference-gateway/opentask#287](https://github.com/inference-gateway/opentask/issues/287)
+* **web:** honor the binding's origin policy on the web terminal socket ([#1996](https://github.com/inference-gateway/cli/issues/1996)) ([bb1828b](https://github.com/inference-gateway/cli/commit/bb1828b449e73b21e5802e4241a7f113711b8a8d)), closes [#1985](https://github.com/inference-gateway/cli/issues/1985)
+
+### ♻️ Code Refactoring
+
+* **internal:** compile constant regexps once at package level ([#1998](https://github.com/inference-gateway/cli/issues/1998)) ([e2f7d58](https://github.com/inference-gateway/cli/commit/e2f7d585f4aa320dad00c8d44680c87c716d36b7)), closes [#1987](https://github.com/inference-gateway/cli/issues/1987)
+* **platform:** converge duplicated string truncates onto the shared render and formatting helpers ([#1995](https://github.com/inference-gateway/cli/issues/1995)) ([36c0235](https://github.com/inference-gateway/cli/commit/36c0235102bdd7998c1ba321577f4c223012ae9f)), closes [#1986](https://github.com/inference-gateway/cli/issues/1986)
+* **gateway:** drive the gateway api switches from one capability table ([#2011](https://github.com/inference-gateway/cli/issues/2011)) ([0f5d316](https://github.com/inference-gateway/cli/commit/0f5d316a3fa53f058962a6dba35fbe4a18950908)), closes [#2009](https://github.com/inference-gateway/cli/issues/2009) [#2008](https://github.com/inference-gateway/cli/issues/2008), references [#2006](https://github.com/inference-gateway/cli/issues/2006) [inference-gateway/inference-gateway#986](https://github.com/inference-gateway/inference-gateway/issues/986)
+* **internal:** route AG-UI frames through exported agui event type constants ([#2001](https://github.com/inference-gateway/cli/issues/2001)) ([193a004](https://github.com/inference-gateway/cli/commit/193a004e596f567b218d4ebd629ec53eb0c26c26)), closes [#1991](https://github.com/inference-gateway/cli/issues/1991)
+* **internal:** sort with slices.SortFunc and cmp instead of sort.Slice ([#1997](https://github.com/inference-gateway/cli/issues/1997)) ([176b84b](https://github.com/inference-gateway/cli/commit/176b84b127008064227e7cc25cbd1778246c3c59)), closes [#1990](https://github.com/inference-gateway/cli/issues/1990)
+
+### 📚 Documentation
+
+* **browser:** document controlled tab, http(s)-only navigate and tabs opt-in ([#2010](https://github.com/inference-gateway/cli/issues/2010)) ([8f0ea9c](https://github.com/inference-gateway/cli/commit/8f0ea9cef20bfcc173817bdc7c9de36d4791e6e3)), closes [#2007](https://github.com/inference-gateway/cli/issues/2007), references [#2007](https://github.com/inference-gateway/cli/issues/2007) [#2005](https://github.com/inference-gateway/cli/issues/2005) [#2005](https://github.com/inference-gateway/cli/issues/2005)
+
+### 🔧 Build System
+
+* **deps:** bump sigstore/cosign-installer from 4.1.3 to 4.1.4 in the github-actions group ([#1994](https://github.com/inference-gateway/cli/issues/1994)) ([4d09fef](https://github.com/inference-gateway/cli/commit/4d09fef1d4cf19ae373e32aa2bf9757f54c2ad09))
+* **deps:** bump the gomod group with 9 updates ([#1993](https://github.com/inference-gateway/cli/issues/1993)) ([54c8c67](https://github.com/inference-gateway/cli/commit/54c8c672dabff5d00434aae48e4cf7abc88d4679))
+
+### 👷 CI/CD
+
+* **workflows:** disable credential persistence on CI checkouts ([#2000](https://github.com/inference-gateway/cli/issues/2000)) ([7172e1a](https://github.com/inference-gateway/cli/commit/7172e1a4d42e3ec001f6b9f3374ebd10a26f6819)), closes [#1989](https://github.com/inference-gateway/cli/issues/1989)
+* **workflows:** pin nix-installer-action and buildx to exact versions ([#1999](https://github.com/inference-gateway/cli/issues/1999)) ([5f622c4](https://github.com/inference-gateway/cli/commit/5f622c40d125115545b224c35d5774c2128e0deb)), closes [#1988](https://github.com/inference-gateway/cli/issues/1988), references [#1994](https://github.com/inference-gateway/cli/issues/1994)
+
+### 🧹 Maintenance
+
+* **deps:** bump golang builder image to 1.27.4-alpine3.24 ([#2003](https://github.com/inference-gateway/cli/issues/2003)) ([924ebf0](https://github.com/inference-gateway/cli/commit/924ebf018c27a720f00be6c5376cbce94340a735)), closes [#1992](https://github.com/inference-gateway/cli/issues/1992) [#2002](https://github.com/inference-gateway/cli/issues/2002)
+
 ## [0.269.1](https://github.com/inference-gateway/cli/compare/v0.269.0...v0.269.1) (2026-11-29)
 
 ### 🐛 Bug Fixes
