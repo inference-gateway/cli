@@ -72,7 +72,9 @@ func TestGatewayServesItsAudioAPIOnlyForWorkspacesThatNeedIt(t *testing.T) {
 			t.Setenv("OLLAMA_CLOUD_API_KEY", "key")
 			e, dynamic := testWorkspace(t, true)
 			e.entry.GatewayEnv = []string{"OLLAMA_CLOUD_API_KEY"}
-			e.entry.GatewayAudio = audio
+			if audio {
+				e.entry.GatewayAPIs = []string{config.GatewayAudio.SpecKey}
+			}
 
 			_, gateway := ensureGatewayFor(t, e, dynamic, testOrchestrator("infer-1", map[string]any{}, nil))
 

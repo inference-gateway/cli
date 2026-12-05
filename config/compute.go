@@ -176,27 +176,33 @@ func (d *DaemonConfig) ResolveCompute(compute ComputeConfig) error {
 		}
 	}
 	for i := range d.Workspaces {
-		d.Workspaces[i].GatewayAudio = d.gatewayNeedsAudio(d.Workspaces[i])
+		d.Workspaces[i].GatewayAPIs = d.gatewayAPIs(d.Workspaces[i])
 	}
 	return nil
 }
 
-// audioToolSwitches are the variables that give a workspace's sessions a tool
-// served by the gateway's Audio API: speech, music and sound effects.
-var audioToolSwitches = []string{"INFER_TEXT_TO_SPEECH_ENABLED", "INFER_TEXT_TO_MUSIC_ENABLED", "INFER_TEXT_TO_SFX_ENABLED"}
-
-// gatewayNeedsAudio reports whether the gateway a workspace calls must serve
-// its Audio API: the workspace enables an audio tool, or one on the same
-// cluster does, since they share one gateway.
-func (d DaemonConfig) gatewayNeedsAudio(entry WorkspaceEntry) bool {
-	return slices.ContainsFunc(d.Workspaces, func(other WorkspaceEntry) bool {
-		sharesGateway := other.Name == entry.Name || (entry.Compute != "" && other.Compute == entry.Compute)
-		return sharesGateway && other.enablesAudioTool()
-	})
+// gatewayAPIs names the operator Gateway blocks the gateway a workspace calls
+// must enable: one per capability a workspace switch implies, on this
+// workspace or one on the same cluster, since they share one gateway.
+func (d DaemonConfig) gatewayAPIs(entry WorkspaceEntry) []string {
+	var keys []string
+	for _, capability := range GatewayCapabilities {
+		if capability.SpecKey == "" {
+			continue
+		}
+		needed := slices.ContainsFunc(d.Workspaces, func(other WorkspaceEntry) bool {
+			sharesGateway := other.Name == entry.Name || (entry.Compute != "" && other.Compute == entry.Compute)
+			return sharesGateway && other.enablesAny(capability.Switches)
+		})
+		if needed {
+			keys = append(keys, capability.SpecKey)
+		}
+	}
+	return keys
 }
 
-func (e WorkspaceEntry) enablesAudioTool() bool {
-	return slices.ContainsFunc(audioToolSwitches, func(name string) bool {
+func (e WorkspaceEntry) enablesAny(switches []string) bool {
+	return slices.ContainsFunc(switches, func(name string) bool {
 		enabled, _ := strconv.ParseBool(e.Env[name])
 		return enabled
 	})

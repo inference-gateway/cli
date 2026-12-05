@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -141,8 +142,8 @@ func TestResolveComputeDerivesTheGatewaysAudioFromItsWorkspaces(t *testing.T) {
 	}
 	for i, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := daemon.Workspaces[i].GatewayAudio; got != tt.want {
-				t.Errorf("GatewayAudio = %v, want %v", got, tt.want)
+			if got := slices.Contains(daemon.Workspaces[i].GatewayAPIs, GatewayAudio.SpecKey); got != tt.want {
+				t.Errorf("GatewayAPIs has audio = %v, want %v", got, tt.want)
 			}
 		})
 	}

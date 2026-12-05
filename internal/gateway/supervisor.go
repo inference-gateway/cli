@@ -92,7 +92,7 @@ func (gm *Supervisor) startBinary(ctx context.Context) error {
 	logger.Info("starting gateway from binary")
 
 	if gm.isBinaryRunning() {
-		if !gm.needsAPIRestart() {
+		if !gm.needsAPIRestart(ctx) {
 			logger.Info("gateway is already running on port")
 			fmt.Println("• Gateway is already running")
 			gm.isRunning = true
@@ -153,7 +153,7 @@ func (gm *Supervisor) startContainer(ctx context.Context) error {
 	logger.Info("starting gateway container", "image", gm.config.Gateway.OCI)
 
 	if gm.isContainerRunning() {
-		if !gm.needsAPIRestart() {
+		if !gm.needsAPIRestart(ctx) {
 			logger.Info("gateway container is already running")
 			fmt.Println("• Gateway container is already running")
 			gm.isRunning = true
@@ -499,29 +499,8 @@ func (gm *Supervisor) runContainer(ctx context.Context) error {
 		args = append(args, "-e", fmt.Sprintf("CLIENT_RESPONSE_HEADER_TIMEOUT=%ds", timeout))
 	}
 
-	if gm.config.Gateway.VisionEnabled {
-		args = append(args, "-e", "VISION_ENABLED=true")
-	}
-
-	if gm.config.Tools.ImageGeneration.Enabled || gm.config.Tools.ImageEdit.Enabled || gm.config.Tools.ImageVariation.Enabled {
-		args = append(args, "-e", "IMAGES_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayVideos() {
-		args = append(args, "-e", "VIDEOS_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayDecisions() {
-		args = append(args, "-e", "DECISIONS_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayTranscriptions() {
-		args = append(args, "-e", "TRANSCRIPTIONS_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayAudio() {
-		args = append(args, "-e", "AUDIO_ENABLED=true")
-		args = append(args, "-e", fmt.Sprintf("AUDIO_LOCAL_AUTO_DOWNLOAD=%t", gm.config.TextToSpeech.AutoDownload))
+	for _, variable := range gm.capabilityEnv() {
+		args = append(args, "-e", variable)
 	}
 
 	if gm.config.Gateway.Debug {
@@ -611,34 +590,6 @@ func (gm *Supervisor) waitForReady(ctx context.Context) error {
 			}
 		}
 	}
-}
-
-// Routes that only exist when the matching gateway API is enabled.
-const (
-	speechRoute         = "/v1/audio/speech"
-	transcriptionsRoute = "/v1/audio/transcriptions"
-)
-
-// needsAPIRestart reports whether an already-running gateway must be restarted
-// because this session needs its Audio or Transcriptions API but the running
-// instance was started without AUDIO_ENABLED or TRANSCRIPTIONS_ENABLED.
-func (gm *Supervisor) needsAPIRestart() bool {
-	return (gm.config.NeedsGatewayAudio() && !gm.routeServed(speechRoute)) ||
-		(gm.config.NeedsGatewayTranscriptions() && !gm.routeServed(transcriptionsRoute))
-}
-
-// routeServed probes a POST route on the running gateway. A gated route only
-// exists when its API is enabled, so a 404 means the API is off. Any other
-// response (400, 401, 503, ...) means it is served.
-func (gm *Supervisor) routeServed(route string) bool {
-	url := strings.TrimSuffix(gm.config.Gateway.URL, "/") + route
-	client := &http.Client{Timeout: 2 * time.Second, Transport: gm.transport}
-	resp, err := client.Post(url, "application/json", strings.NewReader("{}"))
-	if err != nil {
-		return true
-	}
-	defer func() { _ = resp.Body.Close() }()
-	return resp.StatusCode != http.StatusNotFound
 }
 
 // waitForStopped waits briefly for a killed gateway to stop answering health
@@ -763,30 +714,7 @@ func (gm *Supervisor) runBinary(binaryPath string) error {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("CLIENT_RESPONSE_HEADER_TIMEOUT=%ds", timeout))
 	}
 
-	if gm.config.Gateway.VisionEnabled {
-		cmd.Env = append(cmd.Env, "VISION_ENABLED=true")
-	}
-
-	if gm.config.Tools.ImageGeneration.Enabled || gm.config.Tools.ImageEdit.Enabled || gm.config.Tools.ImageVariation.Enabled {
-		cmd.Env = append(cmd.Env, "IMAGES_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayVideos() {
-		cmd.Env = append(cmd.Env, "VIDEOS_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayDecisions() {
-		cmd.Env = append(cmd.Env, "DECISIONS_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayTranscriptions() {
-		cmd.Env = append(cmd.Env, "TRANSCRIPTIONS_ENABLED=true")
-	}
-
-	if gm.config.NeedsGatewayAudio() {
-		cmd.Env = append(cmd.Env, "AUDIO_ENABLED=true")
-		cmd.Env = append(cmd.Env, fmt.Sprintf("AUDIO_LOCAL_AUTO_DOWNLOAD=%t", gm.config.TextToSpeech.AutoDownload))
-	}
+	cmd.Env = append(cmd.Env, gm.capabilityEnv()...)
 
 	if gm.config.Gateway.Debug {
 		cmd.Env = append(cmd.Env, "ENVIRONMENT=development")
