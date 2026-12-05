@@ -44,6 +44,7 @@ type Config struct {
 	TextToSpeech     TextToSpeechConfig     `yaml:"text_to_speech" mapstructure:"text_to_speech"`
 	TextToMusic      TextToMusicConfig      `yaml:"text_to_music" mapstructure:"text_to_music"`
 	TextToSFX        TextToSFXConfig        `yaml:"text_to_sfx" mapstructure:"text_to_sfx"`
+	Transcribe       TranscribeConfig       `yaml:"transcribe" mapstructure:"transcribe"`
 	TextToVideo      TextToVideoConfig      `yaml:"text_to_video" mapstructure:"text_to_video"`
 	VideoToSFX       VideoToSFXConfig       `yaml:"video_to_sfx" mapstructure:"video_to_sfx"`
 	Client           ClientConfig           `yaml:"client" mapstructure:"client"`
@@ -105,25 +106,16 @@ type GatewayConfig struct {
 	TLS              PeerTLSConfig `yaml:"tls,omitempty" mapstructure:"tls"`
 }
 
-// SpeechToTextConfig is the opt-in Whisper integration behind the /voice chat
-// shortcut and Telegram voice-message transcription. It shells out to a local
-// whisper.cpp binary and ffmpeg, downloads the GGML model on first use, and
-// adds no CGO to the binary.
+// SpeechToTextConfig is the opt-in microphone capture behind the /voice chat
+// shortcut and the retention of inbound Telegram voice notes. Recordings are
+// transcribed through the gateway's transcription API with transcribe.model.
 type SpeechToTextConfig struct {
 	Enabled             bool   `yaml:"enabled" mapstructure:"enabled"`
-	Engine              string `yaml:"engine" mapstructure:"engine"`                               // "whisper.cpp" (only engine for now)
-	BinaryPath          string `yaml:"binary_path" mapstructure:"binary_path"`                     // "" -> resolve whisper-cli/whisper-cpp on PATH
-	Model               string `yaml:"model" mapstructure:"model"`                                 // "tiny" (->ggml-tiny.bin); base/small/medium/large/*.en accepted
-	ModelsDir           string `yaml:"models_dir" mapstructure:"models_dir"`                       // "" -> ~/.infer/models/whisper
-	Language            string `yaml:"language" mapstructure:"language"`                           // "" -> auto-detect
-	AutoDownload        bool   `yaml:"auto_download" mapstructure:"auto_download"`                 // download model on first use if missing
-	Timeout             int    `yaml:"timeout" mapstructure:"timeout"`                             // transcription timeout (seconds)
-	MaxRecordingSeconds int    `yaml:"max_recording_seconds" mapstructure:"max_recording_seconds"` // chat /voice recording cap
-	SilenceTimeout      int    `yaml:"silence_timeout" mapstructure:"silence_timeout"`             // stop /voice after N s of silence (0 = record full cap)
-	FFmpegPath          string `yaml:"ffmpeg_path" mapstructure:"ffmpeg_path"`                     // "" -> resolve ffmpeg on PATH
-	InputDevice         string `yaml:"input_device" mapstructure:"input_device"`                   // "" -> platform default mic
-	RetainRecordings    int    `yaml:"retain_recordings" mapstructure:"retain_recordings"`         // keep last N inbound voice/audio files (0 = keep none)
-	RecordingsDir       string `yaml:"recordings_dir" mapstructure:"recordings_dir"`               // "" -> MediaDir("voice")
+	MaxRecordingSeconds int    `yaml:"max_recording_seconds" mapstructure:"max_recording_seconds"`
+	SilenceTimeout      int    `yaml:"silence_timeout" mapstructure:"silence_timeout"`
+	InputDevice         string `yaml:"input_device" mapstructure:"input_device"`
+	RetainRecordings    int    `yaml:"retain_recordings" mapstructure:"retain_recordings"`
+	RecordingsDir       string `yaml:"recordings_dir" mapstructure:"recordings_dir"`
 }
 
 // TextToSpeechEngineGateway is the one way speech is synthesized: through the
@@ -150,6 +142,25 @@ const TextToVideoGatewayDefaultModel = "elevenlabs/veo-3.1-fast-generate-001"
 // Videos API for lip-synced avatar renders when text_to_video.avatar_model is
 // unset.
 const TextToVideoGatewayDefaultAvatarModel = "elevenlabs/creatify-aurora"
+
+// TranscribeGatewayDefaultModel is the model the gateway transcribes with
+// when transcribe.model is unset: its built-in local whisper.cpp engine.
+const TranscribeGatewayDefaultModel = "local/whisper-tiny"
+
+// TranscribeConfig contains opt-in settings for the Transcribe tool, which
+// transcribes audio through the gateway's transcription API
+// (POST /v1/audio/transcriptions, TRANSCRIPTIONS_ENABLED on the gateway).
+type TranscribeConfig struct {
+	Enabled         bool   `yaml:"enabled" mapstructure:"enabled"`
+	Model           string `yaml:"model" mapstructure:"model"`
+	RequireApproval *bool  `yaml:"require_approval,omitempty" mapstructure:"require_approval,omitempty"`
+}
+
+// ResolveGatewayModel returns the model the gateway transcribes with,
+// defaulting to its local whisper.cpp engine.
+func (c TranscribeConfig) ResolveGatewayModel() string {
+	return cmp.Or(strings.TrimSpace(c.Model), TranscribeGatewayDefaultModel)
+}
 
 // sfxMediaDir is the media shelf TextToSFX and VideoToSFX both save to.
 const sfxMediaDir = "sfx"
@@ -310,6 +321,13 @@ func (c *Config) NeedsGatewayVideos() bool {
 // router model, which asks it whom an unmentioned post is for.
 func (c *Config) NeedsGatewayDecisions() bool {
 	return c.Judge.UsesDecisions() || c.Rooms.Router.Model != ""
+}
+
+// NeedsGatewayTranscriptions reports whether the gateway must serve its
+// Transcriptions API (TRANSCRIPTIONS_ENABLED=true): the Transcribe tool, the
+// /voice shortcut or Telegram voice notes.
+func (c *Config) NeedsGatewayTranscriptions() bool {
+	return c.Transcribe.Enabled || c.SpeechToText.Enabled
 }
 
 // NeedsGatewayAudio reports whether the gateway must serve its Audio API
@@ -1267,16 +1285,8 @@ func DefaultConfig() *Config { //nolint:funlen
 		},
 		SpeechToText: SpeechToTextConfig{
 			Enabled:             false,
-			Engine:              "whisper.cpp",
-			BinaryPath:          "",
-			Model:               "tiny",
-			ModelsDir:           "",
-			Language:            "",
-			AutoDownload:        true,
-			Timeout:             120,
 			MaxRecordingSeconds: 30,
 			SilenceTimeout:      2,
-			FFmpegPath:          "",
 			InputDevice:         "",
 			RetainRecordings:    0,
 			RecordingsDir:       "",
@@ -1712,9 +1722,8 @@ func (c *Config) IsAgentToolEnabled() bool {
 	return c.Tools.Enabled && c.Tools.Agent.Enabled
 }
 
-// IsSpeechToTextEnabled checks if speech-to-text (Whisper) is enabled.
-// When enabled, the /voice chat shortcut and Telegram voice-message
-// transcription become available.
+// IsSpeechToTextEnabled reports whether the /voice chat shortcut and Telegram
+// voice-message transcription are on.
 func (c *Config) IsSpeechToTextEnabled() bool {
 	return c.SpeechToText.Enabled
 }

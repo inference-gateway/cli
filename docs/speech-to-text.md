@@ -1,4 +1,4 @@
-# Speech-to-Text (Whisper)
+# Speech-to-Text
 
 The CLI can turn speech into text in two places:
 
@@ -7,23 +7,11 @@ The CLI can turn speech into text in two places:
 - **Channels mode** - inbound **Telegram voice messages** are transcribed to text before the agent
   sees them, so you can talk to the agent from your phone.
 
-Both use a local [whisper.cpp](https://github.com/ggml-org/whisper.cpp) binary and run fully offline
-once the model is downloaded. The feature is **disabled by default** because the model download can
-take time and the runtime depends on external tools.
-
-## Prerequisites
-
-Speech-to-text shells out to two external programs (no CGO is added to the `infer` binary):
-
-| Tool | Used for | Install |
-| --- | --- | --- |
-| `whisper-cli` (or `whisper-cpp`) | Transcription | macOS: `brew install whisper-cpp` · Nix: `nix profile install nixpkgs#openai-whisper-cpp` · or build from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) |
-| `ffmpeg` | Microphone capture & decoding voice messages (OGG/Opus → WAV) | macOS: `brew install ffmpeg` · Debian/Ubuntu: `apt install ffmpeg` |
-
-On Linux, `arecord` (ALSA) or `sox` can substitute for `ffmpeg` for microphone capture.
-
-If a required tool is missing, the CLI reports an actionable error naming what to install - it never
-fails silently.
+Both send the audio to the gateway's transcription API (`POST /v1/audio/transcriptions`), the same
+route the [Transcribe tool](tools-reference.md#transcribe-tool) uses. The gateway is the one place that
+runs a transcription engine: with the default model `local/whisper-tiny` it runs its built-in
+whisper.cpp engine and downloads the model on first use, and any `provider/model` that accepts audio
+(for example `groq/whisper-large-v3`) works too. The feature is **disabled by default**.
 
 ## Enabling
 
@@ -31,71 +19,35 @@ Add a `speech_to_text` section to `.infer/config.yaml` (or `~/.infer/config.yaml
 
 ```yaml
 speech_to_text:
-  enabled: true          # feature flag (default: false)
-  engine: whisper.cpp    # transcription engine
-  model: tiny            # tiny | base | small | medium | large-v3-turbo | *.en (default: tiny)
-  language: ""           # ISO code (e.g. "en"). Empty = auto-detect
-  auto_download: true    # download the model on first use if missing
+  enabled: true              # feature flag (default: false)
   max_recording_seconds: 30  # /voice hard recording cap
-  silence_timeout: 2     # stop /voice this many seconds after you go quiet (0 = record full cap)
-  retain_recordings: 0   # keep the last N inbound Telegram voice/audio files (0 = keep none)
-  # Optional overrides:
-  binary_path: ""        # explicit whisper-cli/whisper-cpp path. Empty = resolve on PATH
-  ffmpeg_path: ""        # explicit ffmpeg path. Empty = resolve on PATH
-  models_dir: ""         # where models are cached. Empty = ~/.infer/models/whisper
-  recordings_dir: ""     # where retained recordings live. Empty = <media root>/voice
-  input_device: ""       # microphone device. Empty = platform default
-  timeout: 120           # transcription timeout (seconds)
+  silence_timeout: 2         # stop /voice this many seconds after you go quiet (0 = record full cap)
+  input_device: ''           # microphone device. Empty = platform default
+  retain_recordings: 0       # keep the last N inbound Telegram voice/audio files (0 = keep none)
+  recordings_dir: ''         # where retained recordings live. Empty = <media root>/voice
+
+transcribe:
+  model: local/whisper-tiny  # the gateway model both flows transcribe with
 ```
 
 Every field can also be set via environment variables, e.g.
-`INFER_SPEECH_TO_TEXT_ENABLED=true`, `INFER_SPEECH_TO_TEXT_MODEL=base`.
+`INFER_SPEECH_TO_TEXT_ENABLED=true`, `INFER_TRANSCRIBE_MODEL=groq/whisper-large-v3`.
 
-## Models
+## The gateway side
 
-The GGML model is downloaded on first use from
-`https://huggingface.co/ggerganov/whisper.cpp` and cached under `~/.infer/models/whisper/`
-(e.g. `ggml-tiny.bin`). Pick a model with the `model` setting. Larger models are more accurate but
-slower and heavier:
+When the CLI starts the gateway itself (`gateway.run: true`, the default), `speech_to_text.enabled`
+makes it start the gateway with `TRANSCRIPTIONS_ENABLED=true`, and restarts a gateway that is
+already running without it. When you run your own gateway (`gateway.run: false`), set
+`TRANSCRIPTIONS_ENABLED=true` on it yourself. The first transcription with a `local/` model waits
+while the gateway downloads its engine, up to a few minutes.
 
-| Model | Size | Notes |
-| --- | --- | --- |
-| `tiny` | ~75 MB | Fastest, lowest accuracy (default) |
-| `base` | ~142 MB | Good balance |
-| `small` | ~466 MB | More accurate |
-| `medium` | ~1.5 GB | High accuracy |
-| `large-v3-turbo` | ~1.5 GB | Best accuracy, optimized speed |
+## Microphone capture
 
-Append `.en` (e.g. `base.en`) for English-only variants. You can also pass a full filename
-(`ggml-small.bin`) or place a model in `models_dir` manually and set `auto_download: false`.
-
-## Prebuilt binaries
-
-When a required tool is neither configured nor on `PATH` and `auto_download` is on, the CLI installs
-the prebuilt binary from [inference-gateway/binaries](https://github.com/inference-gateway/binaries)
-into `~/.infer/bin/tools` (the shared location Desktop and opentask use too). It runs the release's
-[install.sh](https://github.com/inference-gateway/binaries/blob/main/install.sh) (downloads through
-`gh` when authenticated, `curl` otherwise) and verifies every binary against the release's
-`checksums.txt`. On Windows without a POSIX shell a Go fallback downloader applies the same rule.
-An existing binary is kept when it matches the release and replaced when it does not. If the
-release cannot be reached (offline), the existing binary is kept as-is.
-
-The CLI is the single owner of these binaries on a local machine, and you can drive it directly:
-
-```bash
-# Read-only report. Exits non-zero unless everything is current
-infer binaries status            # all tools
-infer binaries status ffmpeg     # one tool
-
-# Install or upgrade (no names = whisper-cli ffmpeg llama-tts)
-infer binaries install
-infer binaries install ffmpeg --version v0.5.0
-```
-
-`status` is on the default approval-free bash allow-list, so an agent can check availability
-without a prompt and only needs approval for an actual install. Legacy copies under
-`~/.infer/bin/` (the old download location) are removed automatically once the tools dir holds
-current ones.
+`/voice` captures 16 kHz mono audio with `ffmpeg` (`arecord` or `sox` also work on Linux). When
+`ffmpeg` is not on `PATH`, the CLI installs the prebuilt one from
+[inference-gateway/binaries](https://github.com/inference-gateway/binaries) into `~/.infer/bin/tools`,
+see [`infer binaries`](commands-reference.md#infer-binaries). Telegram voice notes need no capture
+tool and no conversion: the gateway accepts the OGG file as Telegram sends it.
 
 ## Using `/voice` in chat
 
@@ -111,8 +63,8 @@ current ones.
 ## Telegram voice messages
 
 When `speech_to_text.enabled` is set and you run `infer daemon`, voice notes sent to your
-Telegram bot are downloaded, decoded with `ffmpeg`, transcribed, and forwarded to the agent as text.
-When speech-to-text is disabled, voice messages are ignored (as before). See
+Telegram bot are downloaded, transcribed by the gateway, and forwarded to the agent as text.
+When speech-to-text is disabled, voice messages are ignored. See
 [Channels](channels.md) for channel setup.
 
 By default the downloaded audio is transcribed and then deleted. To keep the original files, set
@@ -122,11 +74,13 @@ and the oldest are pruned automatically once the cap is exceeded. `retain_record
 
 ## Troubleshooting
 
-- **"whisper binary not found"** - install whisper.cpp or set `speech_to_text.binary_path`.
-- **"ffmpeg not found"** - install ffmpeg or set `speech_to_text.ffmpeg_path`.
+- **"no microphone recorder found"** - install ffmpeg (`brew install ffmpeg`, `apt install ffmpeg`)
+  or let `infer binaries install ffmpeg` fetch the prebuilt one.
 - **No audio captured on macOS** - grant microphone permission to your terminal, and list devices
   with `ffmpeg -f avfoundation -list_devices true -i ""`, then set `input_device` to the index.
-- **Wrong language** - set `language` to the ISO code instead of relying on auto-detect.
-- **First `/voice` is slow** - the model downloads once. Subsequent runs use the cache.
-- **Suspect a corrupt model file** - delete the file under
-  `~/.infer/models/whisper/` to download a fresh copy on the next run.
+- **"the gateway was not ready to transcribe"** - the gateway is still downloading its local engine.
+  Try again in a moment, or check the gateway logs.
+- **404 from the gateway** - the gateway runs without `TRANSCRIPTIONS_ENABLED=true`. Restart it with
+  that variable, or let the CLI run the gateway for you.
+- **Wrong language or low accuracy** - pick a larger or language-specific model with
+  `transcribe.model`.

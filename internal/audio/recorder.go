@@ -2,6 +2,7 @@ package audio
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -33,9 +34,25 @@ const minSilenceStartSeconds = 0.5
 // silenceStartRe matches ffmpeg silencedetect "silence_start" log lines.
 var silenceStartRe = regexp.MustCompile(`silence_start:\s*(-?[0-9.]+)`)
 
+// ffmpegBinary is the capture tool looked up on PATH before the prebuilt one
+// is installed.
+const ffmpegBinary = "ffmpeg"
+
+// commandRunner runs a command and returns its stdout, abstracting exec for tests.
+type commandRunner func(ctx context.Context, name string, args ...string) ([]byte, error)
+
 // silenceRunner runs an ffmpeg capture and stops it once the speaker goes quiet.
 // It is a field so tests can substitute a fake.
 type silenceRunner func(ctx context.Context, name string, args []string) error
+
+// candidate is a single external-tool invocation (command name + fixed args).
+// silence marks an ffmpeg invocation whose args enable silencedetect, so the
+// recorder stops it shortly after the speaker goes quiet.
+type candidate struct {
+	name    string
+	args    []string
+	silence bool
+}
 
 // Recorder captures microphone audio into a 16kHz mono WAV file through ffmpeg,
 // with arecord and sox fallbacks on Linux, and adds no CGO. run, runSilence and
@@ -53,28 +70,26 @@ type Recorder struct {
 func NewRecorder(cfg config.SpeechToTextConfig) *Recorder {
 	return &Recorder{
 		cfg:        cfg,
-		binaries:   binariesinfra.NewStore(cfg.AutoDownload),
+		binaries:   binariesinfra.NewStore(true),
 		run:        execRun,
 		runSilence: runFFmpegWithSilenceStop,
 		lookPath:   exec.LookPath,
 	}
 }
 
-// ffmpegBin returns the ffmpeg binary to invoke: an explicit configured path or
-// a PATH lookup, then a prebuilt binary in ~/.infer/bin/tools (installed and
-// upgraded on first use when auto_download is enabled), mirroring the
-// transcriber and converter. It falls back to the plain name so callers still
-// report the usual install hint.
+// ffmpegBin returns the ffmpeg binary to invoke: the one on PATH, else the
+// prebuilt one in ~/.infer/bin/tools (installed on first use). It falls back to
+// the plain name so callers still report the usual install hint.
 func (r *Recorder) ffmpegBin(ctx context.Context) string {
-	if bin, err := resolveFFmpeg(r.cfg.FFmpegPath, r.lookPath); err == nil {
-		return bin
+	if _, err := r.lookPath(ffmpegBinary); err == nil {
+		return ffmpegBinary
 	}
-	if r.cfg.AutoDownload && r.binaries != nil {
+	if r.binaries != nil {
 		if path, err := r.binaries.Ensure(ctx, binariesdomain.FFmpeg); err == nil {
 			return path
 		}
 	}
-	return ffmpegName(r.cfg.FFmpegPath)
+	return ffmpegBinary
 }
 
 // EnsureAvailable reports whether a microphone capture tool can be resolved
@@ -242,4 +257,30 @@ func runFFmpegWithSilenceStop(ctx context.Context, name string, args []string) e
 		return nil
 	}
 	return waitErr
+}
+
+// execRun runs name with args and returns stdout, wrapping failures with stderr.
+func execRun(ctx context.Context, name string, args ...string) ([]byte, error) {
+	cmd := process.CommandContext(ctx, name, args...)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+			return nil, fmt.Errorf("%w: %s", err, msg)
+		}
+		return nil, err
+	}
+	return stdout.Bytes(), nil
+}
+
+// tempWAV creates an empty temp .wav file and returns its path.
+func tempWAV() (string, error) {
+	f, err := os.CreateTemp("", "infer-stt-*.wav")
+	if err != nil {
+		return "", fmt.Errorf("creating temp wav file: %w", err)
+	}
+	name := f.Name()
+	_ = f.Close()
+	return name, nil
 }

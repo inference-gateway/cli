@@ -713,7 +713,7 @@ infer workspaces list   # name, compute, kind, protocol, reachable and details o
 
 ### `infer binaries`
 
-Manage the prebuilt tools (`whisper-cli`, `ffmpeg`, `llama-tts`) published by
+Manage the prebuilt tools (`ffmpeg`, `llama-tts`) published by
 [inference-gateway/binaries](https://github.com/inference-gateway/binaries) in
 `~/.infer/bin/tools`. The CLI is the single owner of these binaries on a local
 machine: install.sh verifies against the release's `checksums.txt` and replaces

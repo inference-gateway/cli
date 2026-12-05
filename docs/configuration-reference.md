@@ -1175,13 +1175,15 @@ entry lists its keys and points at the guide that owns the behaviour.
   management-plane credential. Move it to `gpus` in `compute.yaml` (see Blocks in Their Own File
   below) and the credential to `RUNPOD_API_KEY` in `~/.infer/auth.yaml`. See the
   [GPU commands](commands-reference.md#infer-compute-gpus).
-- **`speech_to_text`**: `enabled`, `engine`, `binary_path`, `model`, `models_dir`, `language`,
-  `auto_download`, `timeout`, `max_recording_seconds`, `silence_timeout`, `ffmpeg_path`,
-  `input_device`, `retain_recordings`, `recordings_dir`. See [Speech-to-Text](speech-to-text.md).
+- **`speech_to_text`**: `enabled`, `max_recording_seconds`, `silence_timeout`, `input_device`,
+  `retain_recordings`, `recordings_dir`. Recordings are transcribed with `transcribe.model`. See
+  [Speech-to-Text](speech-to-text.md).
 - **`text_to_speech`**: `enabled`, `model`, `voice`, `output_dir`, `auto_download`,
   `require_approval`. `engine` is deprecated and ignored. See [Text-to-Speech](text-to-speech.md).
 - **`text_to_music`**, **`text_to_sfx`**: `enabled`, `model`, `output_dir`, `require_approval`. See
   [Text-to-Music](text-to-music.md).
+- **`transcribe`**: `enabled`, `model`, `require_approval`. See the
+  [Tools Reference](tools-reference.md#transcribe-tool).
 - **`text_to_video`**: `enabled`, `model`, `avatar_model`, `size`, `output_dir`, `timeout`,
   `poll_interval`, `create_avatar`, `require_approval`. See [Text-to-Video](text-to-video.md).
 - **`video_to_sfx`**: `enabled`, `dub`, `model`, `output_dir`, `require_approval` - `enabled` registers the
@@ -1435,6 +1437,15 @@ These mirror the top-level `text_to_sfx:` YAML block: `enabled`, `model`, `outpu
 and `require_approval`. The tool itself is documented in the
 [Tools Reference](tools-reference.md#texttosfx-tool) and its output directory in the
 [Directory Structure](directory-structure.md).
+
+**Transcribe Tool Configuration:**
+
+- `INFER_TRANSCRIBE_ENABLED`: Enable/disable the Transcribe tool (default: `false`)
+- `INFER_TRANSCRIBE_MODEL`: Gateway model id used for transcription (default: `local/whisper-tiny`)
+- `INFER_TRANSCRIBE_REQUIRE_APPROVAL`: Require approval for the Transcribe tool
+
+These mirror the top-level `transcribe:` YAML block. The tool itself is documented in the
+[Tools Reference](tools-reference.md#transcribe-tool).
 
 **VideoToSFX and DubVideo Tool Configuration:**
 

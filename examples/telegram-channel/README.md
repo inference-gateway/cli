@@ -173,25 +173,21 @@ message.
 
 ## Voice Messages (Optional)
 
-The bot can transcribe inbound Telegram **voice notes** to text locally with
-[Whisper](../../docs/speech-to-text.md), so you can talk to the agent from your phone instead of
-typing. Transcription runs fully offline once the model is downloaded - no cloud STT, no API keys.
+The bot can transcribe inbound Telegram **voice notes** to text through the gateway
+([Speech-to-Text](../../docs/speech-to-text.md)), so you can talk to the agent from your phone
+instead of typing. With the default model `local/whisper-tiny` the gateway runs its built-in
+whisper.cpp engine and downloads the model on first use - no cloud STT, no API keys.
 
-Voice is already enabled in this example: the compose file sets
-`INFER_SPEECH_TO_TEXT_ENABLED: true` with model `small` on the `infer-daemon` service. There is
-nothing to install - with `speech_to_text.auto_download` on (the default) the CLI downloads
-prebuilt `whisper-cli` and `ffmpeg` binaries into `~/.infer/bin/tools` on first use (see
-"Prebuilt binaries" in [docs/speech-to-text.md](../../docs/speech-to-text.md)). Inside this
-container that resolves to `/home/infer/.infer/bin/tools`, persisted to your host through the
-existing `./tmp:/home/infer` volume mount.
+Voice is already enabled in this example: the compose file sets `TRANSCRIPTIONS_ENABLED: true` on
+the `inference-gateway` service and `INFER_SPEECH_TO_TEXT_ENABLED: true` on the `infer-daemon`
+service. There is nothing to install.
 
 To tune voice, edit the `environment:` block of the `infer-daemon` service in
 `docker-compose.yml` (compose `environment:` values win over `.env` for the same variable):
 
 ```yaml
 INFER_SPEECH_TO_TEXT_ENABLED: true
-INFER_SPEECH_TO_TEXT_MODEL: small           # tiny | base | small | medium | large-v3-turbo
-INFER_SPEECH_TO_TEXT_AUTO_DOWNLOAD: true    # fetch the GGML model on first use (the default)
+INFER_TRANSCRIBE_MODEL: local/whisper-tiny  # any gateway model that accepts audio, e.g. groq/whisper-large-v3
 INFER_SPEECH_TO_TEXT_RETAIN_RECORDINGS: 10  # keep the last 10 voice files (0 = keep none, the default)
 ```
 

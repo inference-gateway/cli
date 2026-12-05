@@ -194,12 +194,11 @@ func TestRecordNoRecorder(t *testing.T) {
 }
 
 // TestRecordUsesEnsuredFFmpeg checks the recorder falls back to the binary the
-// binaries context ensured (~/.infer/bin/tools/ffmpeg) when none is on PATH,
-// like the converter and transcriber.
+// binaries context ensured (~/.infer/bin/tools/ffmpeg) when none is on PATH.
 func TestRecordUsesEnsuredFFmpeg(t *testing.T) {
 	want := filepath.Join(t.TempDir(), "ffmpeg")
 
-	r := NewRecorder(config.SpeechToTextConfig{AutoDownload: true})
+	r := NewRecorder(config.SpeechToTextConfig{})
 	store := &binariesmocks.FakeStore{}
 	store.EnsureReturns(want, nil)
 	r.binaries = store

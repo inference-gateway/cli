@@ -143,6 +143,7 @@ exactly the same modes.
 | **TextToSFX** | Generate a sound effect through the gateway | No | `text_to_sfx.enabled` |
 | **TextToVideo** | Generate a video, optionally from an avatar | No | `text_to_video.enabled` |
 | **VideoToSFX** | Score a video for its own sound through the gateway | No | `video_to_sfx.enabled` |
+| **Transcribe** | Transcribe an audio file through the gateway, timed per segment and word | No | `transcribe.enabled` |
 | **CreateAvatar** | Build an avatar portrait folder for TextToVideo | Yes | `text_to_video.enabled` and `text_to_video.create_avatar` |
 | **DubVideo** | Dub a video clip with its generated soundtrack | No | `video_to_sfx.enabled` and `video_to_sfx.dub` |
 
@@ -863,6 +864,31 @@ text_to_sfx:
   # model: elevenlabs/eleven_text_to_sound_v2 # gateway provider/model id, alternatives mirelo/sfx-2.0 and mirelo/sfx-1.6
   # output_dir: <media root>/sfx
   require_approval: false # optional. Unset = no approval, like the image tools
+```
+
+---
+
+### Transcribe Tool
+
+Transcribe what is said in an audio file and return the text. The audio goes to the gateway's transcription API
+(`/v1/audio/transcriptions`) with `transcribe.model` (default `local/whisper-tiny`, the gateway's built-in whisper.cpp engine - no provider
+key and nothing leaves the machine). The gateway must run with `TRANSCRIPTIONS_ENABLED=true`, which the CLI sets when it starts the gateway.
+Disabled by default: while `transcribe.enabled` is false the tool definition is not sent to the LLM at all.
+
+**Parameters:**
+
+- `audio` (required): Path of a `.flac`, `.mp3`, `.ogg` or `.wav` file inside the working directory
+- `words` (optional): `true` to time each word as well as each segment
+- `output_path` (optional): Path of a `.json` file inside the working directory to save the transcript to - `language`, `duration`,
+  `text`, `segments[]` (`id`, `start`, `end`, `text`) and `words[]` (`word`, `start`, `end`), all times in seconds
+
+**Configuration:**
+
+```yaml
+transcribe:
+  enabled: true
+  # model: local/whisper-tiny # gateway model id
+  require_approval: false # optional. Unset = no approval
 ```
 
 ---

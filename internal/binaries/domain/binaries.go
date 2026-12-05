@@ -7,13 +7,12 @@ import "context"
 type Name string
 
 const (
-	WhisperCLI Name = "whisper-cli"
-	FFmpeg     Name = "ffmpeg"
-	LlamaTTS   Name = "llama-tts"
+	FFmpeg   Name = "ffmpeg"
+	LlamaTTS Name = "llama-tts"
 )
 
 // DefaultNames is the install.sh default set, used when no names are given.
-var DefaultNames = []Name{WhisperCLI, FFmpeg, LlamaTTS}
+var DefaultNames = []Name{FFmpeg, LlamaTTS}
 
 // State compares a local binary against the latest release's checksums.txt.
 type State string
@@ -34,7 +33,7 @@ type Status struct {
 
 // Store is the CLI's single owner of the prebuilt tools on a local machine:
 // it keeps the shared ~/.infer/bin/tools cache current with the binaries
-// release. Speech, computer-use and the binaries commands consume it.
+// release. Voice recording, computer-use and the binaries commands consume it.
 type Store interface {
 	// Ensure returns the local path to the named binary under
 	// ~/.infer/bin/tools, installing it via install.sh when it is missing or

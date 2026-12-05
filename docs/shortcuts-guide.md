@@ -77,7 +77,8 @@ These shortcuts are available out of the box:
 - `/copy [format]` - Copy the current conversation to the system clipboard (formats: `text`, `markdown`, `json`. Default `text`)
 - `/model [model-name] [prompt]` - Switch model, or run a single prompt against a specific model then restore
 - `/theme` - Switch chat interface theme or list available themes
-- `/voice [seconds]` - Record from the microphone and transcribe to the input field using Whisper (only available when `speech_to_text.enabled` is `true`)
+- `/voice [seconds]` - Record from the microphone and transcribe to the input field through the gateway
+  (only available when `speech_to_text.enabled` is `true`)
 - `/help [shortcut]` - Show available shortcuts or specific shortcut help
 - `/exit` - Exit the chat session
 
@@ -171,8 +172,8 @@ If none of these utilities is available, `/copy` reports an error naming the one
 
 ### Voice Shortcut
 
-The `/voice` shortcut records audio from your microphone, transcribes it locally with
-[whisper.cpp](https://github.com/ggml-org/whisper.cpp), and places the transcription into the
+The `/voice` shortcut records audio from your microphone, transcribes it through the gateway's
+transcription API, and places the transcription into the
 input field - ready to review and send. It is **disabled by default** and gated behind the
 `speech_to_text.enabled` feature flag (see [Speech-to-Text](speech-to-text.md) for full setup).
 
@@ -182,11 +183,11 @@ input field - ready to review and send. It is **disabled by default** and gated 
    `max_recording_seconds` cap, or pass an override like `/voice 8`
 3. The transcribed text appears in the input field. Edit if needed and press Enter to send
 
-`/voice` shells out to `ffmpeg` (or `arecord`/`sox` on Linux) to capture 16 kHz mono audio and to a
-`whisper-cli`/`whisper-cpp` binary to transcribe it. The GGML model (default `tiny`) is downloaded
-on first use. If a required tool is missing, `/voice` reports an actionable error with install
-hints. The same speech-to-text engine also transcribes inbound Telegram voice messages when running
-`infer daemon`.
+`/voice` shells out to `ffmpeg` (or `arecord`/`sox` on Linux) to capture 16 kHz mono audio and sends
+the recording to the gateway, which transcribes it with `transcribe.model` (default
+`local/whisper-tiny`, its built-in whisper.cpp engine). If no capture tool is available, `/voice`
+reports an actionable error with install hints. The gateway also transcribes inbound Telegram voice
+messages when running `infer daemon`.
 
 ### Image Generation
 

@@ -1582,6 +1582,34 @@
     },
     {
       "function": {
+        "description": "Transcribe what is said in an audio file through the gateway. Returns the text, and saves the full transcript with timestamps when output_path is set.\n\nPass audio with the path of a .flac, .mp3, .ogg or .wav file inside the working directory (for a video, extract its audio first, e.g. ffmpeg -i clip.mp4 -vn -ac 1 -ar 16000 audio.wav). Pass words true to also time each word, which caption timing needs. Pass output_path with a .json path inside the working directory to save the transcript: language, duration in seconds, text, segments[] with id, start, end and text, and words[] with word, start and end when words is true - all times in seconds. Non-speech such as silence or music is left out, so a recording without speech transcribes to an empty text.\n\nThe first call after the gateway starts may wait while it downloads its transcription engine.",
+        "name": "Transcribe",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "audio": {
+              "description": "Path of the .flac, .mp3, .ogg or .wav file to transcribe, inside the working directory",
+              "type": "string"
+            },
+            "output_path": {
+              "description": "Optional path of a .json file inside the working directory to save the transcript with its segment and word timestamps to",
+              "type": "string"
+            },
+            "words": {
+              "description": "Optional: true to time each word as well as each segment",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "audio"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    {
+      "function": {
         "description": "Display directory structure in a tree format, similar to the Unix tree command. Use format \"compact\" for a token-efficient one-directory-per-line listing (root-first, git-tracked non-ignored files only) when you just need to see where files live.",
         "name": "Tree",
         "parameters": {
@@ -1925,6 +1953,7 @@
       "TextToSpeech",
       "TextToVideo",
       "TodoWrite",
+      "Transcribe",
       "Tree",
       "VideoToSFX",
       "Wait",
@@ -1980,6 +2009,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": false,
       "VideoToSFX": false,
       "Wait": false,
@@ -2033,6 +2063,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": false,
       "VideoToSFX": false,
       "Wait": false,
@@ -2086,6 +2117,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": false,
       "VideoToSFX": false,
       "Wait": false,
@@ -2139,6 +2171,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": false,
       "VideoToSFX": false,
       "Wait": false,
@@ -2192,6 +2225,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": false,
       "VideoToSFX": false,
       "Wait": false,
@@ -2245,6 +2279,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": true,
       "VideoToSFX": false,
       "Wait": false,
@@ -2298,6 +2333,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": false,
       "VideoToSFX": false,
       "Wait": false,
@@ -2351,6 +2387,7 @@
       "TextToSpeech": false,
       "TextToVideo": false,
       "TodoWrite": false,
+      "Transcribe": false,
       "Tree": true,
       "VideoToSFX": false,
       "Wait": false,

@@ -24,8 +24,8 @@ import (
 
 var _ binariesdomain.Store = (*Store)(nil)
 
-// binariesBase is the release hosting the prebuilt tools (whisper-cli, ffmpeg,
-// llama-tts), published as <base>/<name>-<GOOS>-<GOARCH>[.exe] plus a
+// binariesBase is the release hosting the prebuilt tools (ffmpeg, llama-tts),
+// published as <base>/<name>-<GOOS>-<GOARCH>[.exe] plus a
 // checksums.txt with sha256 sums. It tracks the latest release, matching the
 // gateway's own downloader so both fill the same ~/.infer/bin/tools cache.
 const binariesBase = "https://github.com/inference-gateway/binaries/releases/latest/download"

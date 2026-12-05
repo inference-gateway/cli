@@ -12,7 +12,7 @@ import (
 func NewCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:   "binaries",
-		Short: "Manage the prebuilt tools (whisper-cli, ffmpeg, llama-tts) in ~/.infer/bin/tools",
+		Short: "Manage the prebuilt tools (ffmpeg, llama-tts) in ~/.infer/bin/tools",
 		Long: `Install, upgrade and inspect the prebuilt tools published by
 github.com/inference-gateway/binaries. The CLI is the single owner of these
 binaries on a local machine: install.sh picks the host's asset, verifies it

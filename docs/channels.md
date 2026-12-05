@@ -35,8 +35,8 @@ Key features:
 - **Text and image support**: Forward text messages and images to the agent
 - **Media uploads**: Save inbound photos and videos to a local directory so the
   agent can use them as assets - see [Media Uploads](#media-uploads-telegram)
-- **Voice transcription**: Inbound voice messages are transcribed to text with Whisper when
-  `speech_to_text.enabled` is set - see [Speech-to-Text](speech-to-text.md)
+- **Voice transcription**: Inbound voice messages are transcribed to text through the gateway
+  when `speech_to_text.enabled` is set - see [Speech-to-Text](speech-to-text.md)
 
 ## Architecture
 
