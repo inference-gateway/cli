@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.270.2](https://github.com/inference-gateway/cli/compare/v0.270.1...v0.270.2) (2026-12-06)
+
+### ♻️ Code Refactoring
+
+* **agent:** extract one helper for the reasoning field fallback ([#2018](https://github.com/inference-gateway/cli/issues/2018)) ([9778003](https://github.com/inference-gateway/cli/commit/97780032f7d8f331f48cc468c980db7cb8aea188)), closes [#2015](https://github.com/inference-gateway/cli/issues/2015)
+* **sandbox:** share one quote walker across bash predicates ([#2019](https://github.com/inference-gateway/cli/issues/2019)) ([9e0e49c](https://github.com/inference-gateway/cli/commit/9e0e49c64db0a70458939b731af801f875c8951a)), closes [#2014](https://github.com/inference-gateway/cli/issues/2014)
+
+### 👷 CI/CD
+
+* **release:** bump Task to 3.55.0 in the release job ([#2017](https://github.com/inference-gateway/cli/issues/2017)) ([13feded](https://github.com/inference-gateway/cli/commit/13fededa4940faf5e199bd80d4af16ef3b43955e)), closes [#2016](https://github.com/inference-gateway/cli/issues/2016), references [#2013](https://github.com/inference-gateway/cli/issues/2013)
+
+### 🧹 Maintenance
+
+* **deps:** bump flox dependencies to latest ([#2013](https://github.com/inference-gateway/cli/issues/2013)) ([90c857a](https://github.com/inference-gateway/cli/commit/90c857a204a08c3252b12d932692e461c68f287e))
+
 ## [0.270.1](https://github.com/inference-gateway/cli/compare/v0.270.0...v0.270.1) (2026-12-05)
 
 ### 🐛 Bug Fixes
