@@ -2,6 +2,7 @@ package sandbox
 
 import (
 	"fmt"
+	"iter"
 	"regexp"
 	"strings"
 
@@ -203,56 +204,46 @@ var outputCommandRe = regexp.MustCompile(
 	`^(echo|printf)( |$)|^gh (issue|pr) (create|comment|edit)( |$)`,
 )
 
+// unescapedRunes yields the index of each rune in runes the shell may still
+// interpret, skipping single-quoted spans, quote delimiters and backslash
+// escapes. The bool reports whether the rune sits inside double quotes. It is
+// the one place the quote-aware predicates below learn the quoting rules.
+func unescapedRunes(runes []rune) iter.Seq2[int, bool] {
+	return func(yield func(int, bool) bool) {
+		var inSingle, inDouble bool
+		for i := 0; i < len(runes); i++ {
+			switch ch := runes[i]; {
+			case inSingle:
+				inSingle = ch != '\''
+			case ch == '\\':
+				i++
+			case ch == '"':
+				inDouble = !inDouble
+			case ch == '\'' && !inDouble:
+				inSingle = true
+			default:
+				if !yield(i, inDouble) {
+					return
+				}
+			}
+		}
+	}
+}
+
 // containsCommandSubstitution reports whether command runs a nested command
 // through $(...), backticks or <(...) and >(...). Single-quoted spans are
 // ignored. $(...) and backticks count inside double quotes, while process
 // substitution counts only unquoted.
 func containsCommandSubstitution(command string) bool {
-	var inSingle, inDouble bool
 	runes := []rune(command)
-
-	for i := 0; i < len(runes); i++ {
+	for i, inDouble := range unescapedRunes(runes) {
 		ch := runes[i]
-		switch {
-		case inSingle:
-			if ch == '\'' {
-				inSingle = false
-			}
-		case inDouble:
-			switch ch {
-			case '\\':
-				i++
-			case '"':
-				inDouble = false
-			case '`':
-				return true
-			case '$':
-				if i+1 < len(runes) && runes[i+1] == '(' {
-					return true
-				}
-			}
-		default:
-			switch ch {
-			case '\\':
-				i++
-			case '\'':
-				inSingle = true
-			case '"':
-				inDouble = true
-			case '`':
-				return true
-			case '$':
-				if i+1 < len(runes) && runes[i+1] == '(' {
-					return true
-				}
-			case '<', '>':
-				if i+1 < len(runes) && runes[i+1] == '(' {
-					return true
-				}
-			}
+		opensParen := i+1 < len(runes) && runes[i+1] == '('
+		processSubstitution := !inDouble && (ch == '<' || ch == '>')
+		if ch == '`' || (opensParen && (ch == '$' || processSubstitution)) {
+			return true
 		}
 	}
-
 	return false
 }
 
@@ -261,43 +252,12 @@ func containsCommandSubstitution(command string) bool {
 // otherwise read-only command. Escaped '$' is ignored, and '$(' is left to
 // containsCommandSubstitution.
 func containsVariableExpansion(command string) bool {
-	var inSingle, inDouble bool
 	runes := []rune(command)
-
-	for i := 0; i < len(runes); i++ {
-		ch := runes[i]
-		switch {
-		case inSingle:
-			if ch == '\'' {
-				inSingle = false
-			}
-		case inDouble:
-			switch ch {
-			case '\\':
-				i++
-			case '"':
-				inDouble = false
-			case '$':
-				if isVariableExpansionStart(runes, i) {
-					return true
-				}
-			}
-		default:
-			switch ch {
-			case '\\':
-				i++
-			case '\'':
-				inSingle = true
-			case '"':
-				inDouble = true
-			case '$':
-				if isVariableExpansionStart(runes, i) {
-					return true
-				}
-			}
+	for i := range unescapedRunes(runes) {
+		if runes[i] == '$' && isVariableExpansionStart(runes, i) {
+			return true
 		}
 	}
-
 	return false
 }
 
@@ -337,37 +297,12 @@ func isNameRune(r rune) bool {
 // to the filesystem rather than a benign /dev/null or fd-duplication suffix. A
 // '>' inside single or double quotes is a literal argument and is ignored.
 func containsFileRedirect(seg string) bool {
-	var inSingle, inDouble bool
 	runes := []rune(seg)
-
-	for i := 0; i < len(runes); i++ {
-		ch := runes[i]
-		switch {
-		case inSingle:
-			if ch == '\'' {
-				inSingle = false
-			}
-		case inDouble:
-			switch ch {
-			case '\\':
-				i++
-			case '"':
-				inDouble = false
-			}
-		default:
-			switch ch {
-			case '\\':
-				i++
-			case '\'':
-				inSingle = true
-			case '"':
-				inDouble = true
-			case '>':
-				return true
-			}
+	for i, inDouble := range unescapedRunes(runes) {
+		if runes[i] == '>' && !inDouble {
+			return true
 		}
 	}
-
 	return false
 }
 
