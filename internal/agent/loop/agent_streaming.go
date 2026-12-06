@@ -302,14 +302,7 @@ func (a *eventDrivenAgent) persistPartialAssistantMessage(partial sdk.Message) {
 		content = ""
 	}
 
-	reasoning := ""
-	switch {
-	case partial.Reasoning != nil && *partial.Reasoning != "":
-		reasoning = *partial.Reasoning
-	case partial.ReasoningContent != nil && *partial.ReasoningContent != "":
-		reasoning = *partial.ReasoningContent
-	}
-
+	reasoning := messageReasoning(partial)
 	if content == "" && reasoning == "" {
 		return
 	}
@@ -440,15 +433,22 @@ func (a *eventDrivenAgent) accumulateContent(
 	return deltaContent
 }
 
-// extractReasoningForEvent extracts reasoning content from a delta for event publishing
-func extractReasoningForEvent(delta sdk.ChatCompletionStreamResponseDelta) string {
-	if delta.Reasoning != nil && *delta.Reasoning != "" {
-		return *delta.Reasoning
+// messageReasoning returns the reasoning text of a provider reply. Providers
+// disagree on the field: some send `reasoning`, some `reasoning_content`, some
+// both, so a non-empty Reasoning wins and ReasoningContent is the fallback.
+func messageReasoning(msg sdk.Message) string {
+	if msg.Reasoning != nil && *msg.Reasoning != "" {
+		return *msg.Reasoning
 	}
-	if delta.ReasoningContent != nil && *delta.ReasoningContent != "" {
-		return *delta.ReasoningContent
+	if msg.ReasoningContent != nil {
+		return *msg.ReasoningContent
 	}
 	return ""
+}
+
+// extractReasoningForEvent applies the messageReasoning rule to a stream delta.
+func extractReasoningForEvent(delta sdk.ChatCompletionStreamResponseDelta) string {
+	return messageReasoning(sdk.Message{Reasoning: delta.Reasoning, ReasoningContent: delta.ReasoningContent})
 }
 
 // buildAssistantMessage constructs the assistant sdk.Message for a finalized
@@ -499,13 +499,7 @@ func (a *eventDrivenAgent) finalizeStream(
 		assistantContent = sdk.NewMessageContent("")
 	}
 
-	reasoning := ""
-	if message.Reasoning != nil && *message.Reasoning != "" {
-		reasoning = *message.Reasoning
-	} else if message.ReasoningContent != nil && *message.ReasoningContent != "" {
-		reasoning = *message.ReasoningContent
-	}
-
+	reasoning := messageReasoning(message)
 	assistantMessage := buildAssistantMessage(assistantContent, reasoning, toolCalls)
 
 	inputMessages := a.outboundConversation()
