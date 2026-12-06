@@ -152,6 +152,32 @@ func TestPersistPartialAssistantMessage_SkipsEmpty(t *testing.T) {
 	assert.Equal(t, 0, repo.AddMessageCallCount())
 }
 
+func TestMessageReasoning(t *testing.T) {
+	tests := []struct {
+		name             string
+		reasoning        *string
+		reasoningContent *string
+		want             string
+	}{
+		{name: "only Reasoning set", reasoning: new("think"), want: "think"},
+		{name: "only ReasoningContent set", reasoningContent: new("ponder"), want: "ponder"},
+		{name: "both set prefers Reasoning", reasoning: new("think"), reasoningContent: new("ponder"), want: "think"},
+		{name: "empty Reasoning falls back", reasoning: new(""), reasoningContent: new("ponder"), want: "ponder"},
+		{name: "both empty", reasoning: new(""), reasoningContent: new(""), want: ""},
+		{name: "both nil", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			msg := sdk.Message{Reasoning: tt.reasoning, ReasoningContent: tt.reasoningContent}
+			delta := sdk.ChatCompletionStreamResponseDelta{Reasoning: tt.reasoning, ReasoningContent: tt.reasoningContent}
+
+			assert.Equal(t, tt.want, messageReasoning(msg))
+			assert.Equal(t, tt.want, extractReasoningForEvent(delta))
+		})
+	}
+}
+
 // tailAgent builds an eventDrivenAgent whose service produces a minimal
 // volatile tail (system prompt set, defaults off → just the Current date line).
 func tailAgent(conv *[]sdk.Message, systemPrompt string) *eventDrivenAgent {

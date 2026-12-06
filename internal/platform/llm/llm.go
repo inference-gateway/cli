@@ -166,12 +166,14 @@ func collect(events <-chan sdk.SSEvent, progress io.Writer) (Response, sdk.Finis
 	return Response{Content: content.String(), Reasoning: reasoning.String(), Usage: usage}, finish, nil
 }
 
+// reasoningOf prefers a non-empty Reasoning over ReasoningContent, the same
+// rule the agent loop applies, because providers fill either field or both.
 func reasoningOf(delta sdk.ChatCompletionStreamResponseDelta) string {
+	if delta.Reasoning != nil && *delta.Reasoning != "" {
+		return *delta.Reasoning
+	}
 	if delta.ReasoningContent != nil {
 		return *delta.ReasoningContent
-	}
-	if delta.Reasoning != nil {
-		return *delta.Reasoning
 	}
 	return ""
 }
