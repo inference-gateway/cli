@@ -111,7 +111,7 @@ type toolAgg struct {
 
 // resourceMetrics is a minimal decode of one stdout-exporter line.
 type resourceMetrics struct {
-	Resource     []otlpAttr `json:"Resource"`
+	Resource     json.RawMessage `json:"Resource"`
 	ScopeMetrics []struct {
 		Metrics []struct {
 			Name string `json:"Name"`
@@ -125,29 +125,11 @@ type resourceMetrics struct {
 // dataPoint is one exported metric datapoint. Counters fill Value and
 // histograms fill Sum and Count.
 type dataPoint struct {
-	Attributes []otlpAttr `json:"Attributes"`
-	Time       time.Time  `json:"Time"`
-	Value      float64    `json:"Value"`
-	Sum        float64    `json:"Sum"`
-	Count      uint64     `json:"Count"`
-}
-
-type otlpAttr struct {
-	Key   string `json:"Key"`
-	Value struct {
-		Value any `json:"Value"`
-	} `json:"Value"`
-}
-
-func attrOf(attrs []otlpAttr, key string) string {
-	for _, a := range attrs {
-		if a.Key == key {
-			if s, ok := a.Value.Value.(string); ok {
-				return s
-			}
-		}
-	}
-	return ""
+	Attributes json.RawMessage `json:"Attributes"`
+	Time       time.Time       `json:"Time"`
+	Value      float64         `json:"Value"`
+	Sum        float64         `json:"Sum"`
+	Count      uint64          `json:"Count"`
 }
 
 func foldFile(path string, since time.Time, conversationID string, tools map[string]*toolAgg, models map[string]*ModelStat, sessions map[string]*SessionStat, seen *bool) error {
@@ -164,17 +146,18 @@ func foldFile(path string, since time.Time, conversationID string, tools map[str
 		if json.Unmarshal(scanner.Bytes(), &rm) != nil {
 			continue
 		}
-		execMode := attrOf(rm.Resource, "infer.execution.mode")
+		execMode := attrOf(exportedAttrs(rm.Resource), "infer.execution.mode")
 		for _, sm := range rm.ScopeMetrics {
 			for _, m := range sm.Metrics {
 				for _, dp := range m.Data.DataPoints {
 					if !since.IsZero() && dp.Time.Before(since) {
 						continue
 					}
-					if conversationID != "" && attrOf(dp.Attributes, "gen_ai.conversation.id") != conversationID {
+					attrs := exportedAttrs(dp.Attributes)
+					if conversationID != "" && attrOf(attrs, "gen_ai.conversation.id") != conversationID {
 						continue
 					}
-					foldPoint(m.Name, execMode, dp, tools, models, sessions, seen)
+					foldPoint(m.Name, execMode, attrs, dp, tools, models, sessions, seen)
 				}
 			}
 		}
@@ -182,24 +165,24 @@ func foldFile(path string, since time.Time, conversationID string, tools map[str
 	return scanner.Err()
 }
 
-func foldPoint(name, execMode string, dp dataPoint, tools map[string]*toolAgg, models map[string]*ModelStat, sessions map[string]*SessionStat, seen *bool) {
+func foldPoint(name, execMode string, attrs map[string]any, dp dataPoint, tools map[string]*toolAgg, models map[string]*ModelStat, sessions map[string]*SessionStat, seen *bool) {
 	switch name {
 	case "infer.agent.tool.calls":
 		*seen = true
-		t := getTool(tools, attrOf(dp.Attributes, "gen_ai.tool.name"))
+		t := getTool(tools, attrOf(attrs, "gen_ai.tool.name"))
 		t.calls += int(dp.Value)
-		if attrOf(dp.Attributes, "infer.tool.outcome") == ToolError {
+		if attrOf(attrs, "infer.tool.outcome") == ToolError {
 			t.failures += int(dp.Value)
 		}
 	case "gen_ai.execute_tool.duration":
 		*seen = true
-		t := getTool(tools, attrOf(dp.Attributes, "gen_ai.tool.name"))
+		t := getTool(tools, attrOf(attrs, "gen_ai.tool.name"))
 		t.durSum += dp.Sum
 		t.durCount += dp.Count
 	case "gen_ai.client.token.usage":
 		*seen = true
-		m := getModel(models, attrOf(dp.Attributes, "gen_ai.request.model"))
-		switch attrOf(dp.Attributes, "gen_ai.token.type") {
+		m := getModel(models, attrOf(attrs, "gen_ai.request.model"))
+		switch attrOf(attrs, "gen_ai.token.type") {
 		case "input":
 			m.Prompt += int(dp.Sum)
 		case "output":
@@ -209,10 +192,10 @@ func foldPoint(name, execMode string, dp dataPoint, tools map[string]*toolAgg, m
 		}
 	case "infer.client.cost":
 		*seen = true
-		getModel(models, attrOf(dp.Attributes, "gen_ai.request.model")).Cost += dp.Value
+		getModel(models, attrOf(attrs, "gen_ai.request.model")).Cost += dp.Value
 	case "infer.agent.runs":
 		*seen = true
-		mode := attrOf(dp.Attributes, "infer.agent.mode")
+		mode := attrOf(attrs, "infer.agent.mode")
 		key := execMode + "\x00" + mode
 		s := sessions[key]
 		if s == nil {

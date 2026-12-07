@@ -61,7 +61,7 @@ type traceLine struct {
 	EndTime     time.Time
 	SpanContext struct{ SpanID string }
 	Parent      struct{ SpanID string }
-	Attributes  []otlpAttr
+	Attributes  json.RawMessage
 	Status      struct {
 		Code        string
 		Description string
@@ -183,13 +183,14 @@ func sortSpans(spans []*TraceSpan) {
 	}
 }
 
-func attrMap(attrs []otlpAttr) map[string]string {
+func attrMap(raw json.RawMessage) map[string]string {
+	attrs := exportedAttrs(raw)
 	if len(attrs) == 0 {
 		return nil
 	}
 	m := make(map[string]string, len(attrs))
-	for _, a := range attrs {
-		m[a.Key] = fmt.Sprintf("%v", a.Value.Value)
+	for k, v := range attrs {
+		m[k] = fmt.Sprintf("%v", v)
 	}
 	return m
 }
