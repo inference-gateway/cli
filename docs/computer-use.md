@@ -67,9 +67,10 @@ extension preloaded. At every boot the entrypoint mints a bridge token, writes i
 policy for the extension and hands it to the daemon as `INFER_BROWSER_USE_EXTENSION_TOKEN`, with the browser
 tools on and their backend set to `extension`. The pairing listens on port 52790, since a pod's daemon has its own
 binding on 52789. So the browser tools work out of the box through the same
-Chromium the agent sees on its screen, and an extension that opens connects without a click. A workspace that
-wants its own pairing sets `INFER_BROWSER_USE_EXTENSION_TOKEN` or `INFER_BROWSER_USE_EXTENSION_PORT` in its
-`env`, and the policy follows.
+Chromium the agent sees on its screen. Chromium stays closed until a browser command needs it: the entrypoint
+sets `INFER_BROWSER_USE_EXTENSION_OPEN=chromium`, so the first `BrowserNavigate` opens it, the extension
+connects without a click, and the command runs. A workspace that wants its own pairing sets
+`INFER_BROWSER_USE_EXTENSION_TOKEN` or `INFER_BROWSER_USE_EXTENSION_PORT` in its `env`, and the policy follows.
 Chromium keeps its sandbox where the pod allows unprivileged namespaces, as a pod in a user namespace does. Where
 they are denied, as under a plain `docker run`, the entrypoint says so on the console and starts Chromium without it.
 

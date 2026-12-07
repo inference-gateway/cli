@@ -1232,8 +1232,9 @@ duplicate the guide that owns it, so the keys are listed once and the guide carr
   `plugins`. See [Plugins](plugins.md).
 - **`computer_use.yaml`** - `enabled`, `screenshot`, `rate_limit`, `approval`, `recording`. See
   [Computer Use](computer-use.md).
-- **`browser_use.yaml`** - `enabled`, `backend`, `browser`, `extension`, `rate_limit`, `tools`. See
-  [Daemon Binding Protocol](browser-extension-protocol.md).
+- **`browser_use.yaml`** - `enabled`, `backend`, `browser`, `extension` (`port`, `token`, and `open`, the
+  command that starts the browser when a browser command finds no extension attached), `rate_limit`, `tools`.
+  See [Daemon Binding Protocol](browser-extension-protocol.md).
 - **`mcp.yaml`** - `enabled`, `connection_timeout`, `discovery_timeout`, `liveness_probe_enabled`,
   `liveness_probe_interval`, `max_retries`, `servers`. See [MCP Integration](mcp-integration.md).
 - **`compute.yaml`** - read from home only: `clusters` (`name`, `kubeconfig`, `context`, `namespace`, `mode`,

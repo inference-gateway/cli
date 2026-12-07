@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -36,7 +38,11 @@ func relayConfig() *config.BrowserUseConfig {
 // relay claims the browser frames, and rest gets every other frame.
 func startRelay(t *testing.T) (relay *ExtensionRelay, rest *aguimocks.FakeHandler, binding *agui.Binding) {
 	t.Helper()
-	cfg := relayConfig()
+	return startRelayWith(t, relayConfig())
+}
+
+func startRelayWith(t *testing.T, cfg *config.BrowserUseConfig) (relay *ExtensionRelay, rest *aguimocks.FakeHandler, binding *agui.Binding) {
+	t.Helper()
 	relay = NewExtensionRelay(cfg.Extension, nil)
 	rest = &aguimocks.FakeHandler{}
 	host := &aguimocks.FakeHandler{}
@@ -234,6 +240,60 @@ func TestExtensionRelayDisconnectFailsPendingRequest(t *testing.T) {
 	_, err := relay.relay(ctx, json.RawMessage(`{"type":"browser_command","id":"cmd-1","action":"tabs"}`))
 	if !errors.Is(err, errBrowserExtensionDisconnected) {
 		t.Fatalf("expected disconnect error, got %v", err)
+	}
+}
+
+// openScript is an open command that records each run in a file, standing in
+// for the chromium the computer image pairs with the extension.
+func openScript(t *testing.T) (command, marker string) {
+	t.Helper()
+	dir := t.TempDir()
+	marker = filepath.Join(dir, "opened")
+	command = filepath.Join(dir, "open.sh")
+	script := "#!/bin/sh\necho opened >> " + marker + "\n"
+	if err := os.WriteFile(command, []byte(script), 0o755); err != nil {
+		t.Fatalf("writing the open script: %v", err)
+	}
+	return command, marker
+}
+
+func TestExtensionRelayOpensTheBrowserAndWaitsForTheExtension(t *testing.T) {
+	cfg := relayConfig()
+	command, marker := openScript(t)
+	cfg.Extension.Open = command
+	relay, _, binding := startRelayWith(t, cfg)
+	go func() {
+		eventually(t, "the open script to run", func() bool { _, err := os.Stat(marker); return err == nil })
+		connectExtension(t, relay, binding).answer()
+	}()
+
+	result, err := relay.relay(t.Context(), json.RawMessage(navigateCommand))
+	if err != nil {
+		t.Fatalf("relay: %v", err)
+	}
+	if !strings.Contains(string(result), `"title":"Example Domain"`) {
+		t.Fatalf("unexpected result: %s", result)
+	}
+
+	if _, err := relay.relay(t.Context(), json.RawMessage(navigateCommand)); err != nil {
+		t.Fatalf("second relay: %v", err)
+	}
+	opened, _ := os.ReadFile(marker)
+	if got := strings.Count(string(opened), "opened"); got != 1 {
+		t.Fatalf("the browser was opened %d times, want once", got)
+	}
+}
+
+func TestExtensionRelayFailsWhenTheOpenedBrowserNeverConnects(t *testing.T) {
+	cfg := relayConfig()
+	cfg.Extension.Open, _ = openScript(t)
+	relay, _, _ := startRelayWith(t, cfg)
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+
+	_, err := relay.relay(ctx, json.RawMessage(navigateCommand))
+	if err == nil || !strings.Contains(err.Error(), noExtensionConnected) {
+		t.Fatalf("expected no-extension error, got %v", err)
 	}
 }
 
