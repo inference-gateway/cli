@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.270.3](https://github.com/inference-gateway/cli/compare/v0.270.2...v0.270.3) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **browser:** open the paired browser when a command finds no extension ([#2023](https://github.com/inference-gateway/cli/issues/2023)) ([63f1bb6](https://github.com/inference-gateway/cli/commit/63f1bb66bea22c69c3a2892857100db1d23ea3a0)), closes [#2022](https://github.com/inference-gateway/cli/issues/2022)
+* **ci:** restore id-token write on the release version job ([#2027](https://github.com/inference-gateway/cli/issues/2027)) ([dd91a50](https://github.com/inference-gateway/cli/commit/dd91a50de08b926dee68ad5385f0d9cb51b1bf4f)), references [#2021](https://github.com/inference-gateway/cli/issues/2021)
+
+### 🔧 Build System
+
+* **deps:** bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group ([#2025](https://github.com/inference-gateway/cli/issues/2025)) ([35f8af9](https://github.com/inference-gateway/cli/commit/35f8af9200c5af68f2ba5680cc8c5b74c358af32))
+* **deps:** bump the gomod group with 17 updates ([#2024](https://github.com/inference-gateway/cli/issues/2024)) ([0c983c7](https://github.com/inference-gateway/cli/commit/0c983c7876f47ee1a305a2f10ea79f100989079c))
+
+### 👷 CI/CD
+
+* **release:** bump semantic-release to 26.0.1 on node 26 ([#2026](https://github.com/inference-gateway/cli/issues/2026)) ([5efef5d](https://github.com/inference-gateway/cli/commit/5efef5d73652bdb581efcf9eefbf72cdb20f6eef)), references [inference-gateway/.github#268](https://github.com/inference-gateway/.github/issues/268)
+* **release:** harden checkouts and version job token permissions ([#2021](https://github.com/inference-gateway/cli/issues/2021)) ([0d84f6b](https://github.com/inference-gateway/cli/commit/0d84f6b3141a199e8a97d55f5a0f3e7b4a7f3bed)), closes [#2020](https://github.com/inference-gateway/cli/issues/2020)
+
 ## [0.270.2](https://github.com/inference-gateway/cli/compare/v0.270.1...v0.270.2) (2026-12-06)
 
 ### ♻️ Code Refactoring
