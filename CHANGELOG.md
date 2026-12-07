@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.271.0](https://github.com/inference-gateway/cli/compare/v0.270.3...v0.271.0) (2026-12-07)
+
+### 🚀 Features
+
+* **tools:** add SendEmail tool with SMTP and HTTP providers ([#2029](https://github.com/inference-gateway/cli/issues/2029)) ([ad00a72](https://github.com/inference-gateway/cli/commit/ad00a723fdff0b7a97f04ff698de1345c8ecef7f))
+
 ## [0.270.3](https://github.com/inference-gateway/cli/compare/v0.270.2...v0.270.3) (2026-12-07)
 
 ### 🐛 Bug Fixes
