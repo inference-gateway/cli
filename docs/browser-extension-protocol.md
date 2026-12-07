@@ -123,6 +123,13 @@ continues with a new run on the thread.
 One shape, six actions. Only the fields relevant to the action are set.
 `timeout_ms` is the per-action budget the extension must enforce.
 
+A command that finds no extension attached fails with
+`no browser extension connected on port <port>`, unless `extension.open` in
+`browser_use.yaml` names a command: then the daemon runs it detached, waits
+for the extension's hello until the command's deadline, and relays. The
+computer image sets it to `chromium`, so the first browser command opens the
+browser the extension is preloaded in.
+
 Every action except `tabs` acts only on the **controlled tab**, the one the
 extension opened for the agent: the first `navigate` creates it and the
 others stick to it. There is deliberately no fallback to the user's focused

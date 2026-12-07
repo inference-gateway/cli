@@ -51,6 +51,10 @@ type ExtensionConfig struct {
 	// Token is the shared secret the extension must present in its hello
 	// message. Required when backend is "extension".
 	Token string `yaml:"token" mapstructure:"token"`
+	// Open is the command that starts the browser the extension is preloaded
+	// in, run when a browser command finds no extension attached. Empty leaves
+	// the browser to the user. The computer image sets it to chromium.
+	Open string `yaml:"open" mapstructure:"open"`
 }
 
 // BrowserConfig contains settings for launching or attaching to the browser.
@@ -98,6 +102,7 @@ func DefaultBrowserUseConfig() *BrowserUseConfig {
 		Extension: ExtensionConfig{
 			Port:  DefaultExtensionPort,
 			Token: "",
+			Open:  "",
 		},
 		RateLimit: RateLimitConfig{
 			Enabled:             true,
