@@ -24,21 +24,11 @@ type exportedSpan struct {
 		TraceID string
 		SpanID  string
 	}
-	Attributes []struct {
-		Key   string
-		Value struct {
-			Value any
-		}
-	}
+	Attributes json.RawMessage
 }
 
 func (s exportedSpan) attr(key string) any {
-	for _, a := range s.Attributes {
-		if a.Key == key {
-			return a.Value.Value
-		}
-	}
-	return nil
+	return exportedAttrs(s.Attributes)[key]
 }
 
 const zeroSpanID = "0000000000000000"
