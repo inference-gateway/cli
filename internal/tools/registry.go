@@ -54,6 +54,7 @@ type RegistryDeps struct {
 	Video             agentdomain.VideoService
 	VideoSoundEffects agentdomain.VideoSoundEffectService
 	Transcription     agentdomain.TranscriptionService
+	Email             agentdomain.EmailSender
 	BackgroundShells  scheddomain.BackgroundShellService
 	ImageAnnotator    agentdomain.ImageAnnotator
 	BackgroundTasks   scheddomain.BackgroundTaskRegistry
@@ -176,6 +177,10 @@ func (r *Registry) registerTools() { // nolint:gocyclo,cyclop
 
 	if cfg.Tools.Schedule.Enabled {
 		r.register(NewScheduleTool(cfg, jobStore))
+	}
+
+	if cfg.Tools.SendEmail.Enabled {
+		r.register(NewSendEmailTool(cfg, r.deps.Email))
 	}
 
 	if cfg.Tools.Wait.Enabled {

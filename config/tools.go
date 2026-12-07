@@ -115,6 +115,15 @@ func DefaultToolsConfig() *ToolsConfig {
 			RequireApproval: &[]bool{true}[0],
 			MaxJobs:         100,
 		},
+		SendEmail: SendEmailToolConfig{
+			Enabled:         false,
+			RequireApproval: &[]bool{true}[0],
+			Provider:        EmailProviderSMTP,
+			SMTP: SMTPEmailConfig{
+				Port: 587,
+				TLS:  SMTPTLSStartTLS,
+			},
+		},
 		AskUserQuestion: AskUserQuestionToolConfig{
 			Enabled: true,
 		},

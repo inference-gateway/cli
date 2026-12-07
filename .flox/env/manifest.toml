@@ -46,6 +46,7 @@ kubectl.pkg-path = "kubectl"
 kubernetes-helm.pkg-path = "kubernetes-helm"
 ctlptl.pkg-path = "ctlptl"
 ctlptl.version = "^0.9.6"
+mailpit.pkg-path = "mailpit"
 
 [hook]
 on-activate = '''

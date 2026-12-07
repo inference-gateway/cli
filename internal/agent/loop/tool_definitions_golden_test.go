@@ -27,7 +27,7 @@ import (
 
 var updateGolden = flag.Bool("update", false, "rewrite the golden files in testdata/")
 
-const builtinToolCount = 52
+const builtinToolCount = 53
 
 // toolDefinitionsSnapshot is what the built-in tools expose: the definitions
 // sent to the model, the tools offered per agent mode, and whether a call
@@ -94,6 +94,7 @@ func goldenConfig() *config.Config {
 	cfg := config.DefaultConfig()
 	cfg.Prompts = *config.DefaultPromptsConfig()
 	cfg.Tools.Schedule.Enabled = true
+	cfg.Tools.SendEmail.Enabled = true
 	cfg.TextToSpeech.Enabled = true
 	cfg.TextToMusic.Enabled = true
 	cfg.TextToSFX.Enabled = true
@@ -130,6 +131,7 @@ func withoutToolApprovalOverrides(cfg *config.Config) *config.Config {
 		&clone.Tools.Edit.RequireApproval, &clone.Tools.MultiEdit.RequireApproval, &clone.Tools.Delete.RequireApproval,
 		&clone.Tools.Grep.RequireApproval, &clone.Tools.Tree.RequireApproval, &clone.Tools.WebFetch.RequireApproval,
 		&clone.Tools.WebSearch.RequireApproval, &clone.Tools.TodoWrite.RequireApproval, &clone.Tools.Schedule.RequireApproval,
+		&clone.Tools.SendEmail.RequireApproval,
 		&clone.Tools.Agent.RequireApproval, &clone.Tools.ImageGeneration.RequireApproval, &clone.Tools.ImageEdit.RequireApproval,
 		&clone.Tools.ImageVariation.RequireApproval, &clone.A2A.Tools.QueryAgent.RequireApproval,
 		&clone.A2A.Tools.QueryTask.RequireApproval, &clone.A2A.Tools.SubmitTask.RequireApproval,

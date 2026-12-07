@@ -91,6 +91,7 @@ func getConfigValue(state *runtime.State, cmd *cobra.Command, args []string) err
 	if err := injectComposer(root, cfg.Composer); err != nil {
 		return err
 	}
+	maskSecrets(root)
 
 	var value any = root
 	if len(args) == 1 {
@@ -102,6 +103,37 @@ func getConfigValue(state *runtime.State, cmd *cobra.Command, args []string) err
 	}
 
 	return printConfigValue(cmd.OutOrStdout(), value, format)
+}
+
+const (
+	secretMask        = "***"
+	secretKeyPassword = "password"
+	secretKeyAPIKey   = "api_key"
+	secretKeyHeaders  = "headers"
+)
+
+// maskSecrets hides credentials in the get dump: any password or api_key
+// value, and every value of a headers map, where the SendEmail http provider
+// keeps its bearer token. Empty values stay empty so a missing secret is visible.
+func maskSecrets(section map[string]any) {
+	for key, value := range section {
+		switch nested := value.(type) {
+		case map[string]any:
+			if key == secretKeyHeaders {
+				for name, header := range nested {
+					if header != "" && header != nil {
+						nested[name] = secretMask
+					}
+				}
+				continue
+			}
+			maskSecrets(nested)
+		default:
+			if (key == secretKeyPassword || key == secretKeyAPIKey) && value != "" && value != nil {
+				section[key] = secretMask
+			}
+		}
+	}
 }
 
 // injectTools merges the tools policy into the get dump under the names the

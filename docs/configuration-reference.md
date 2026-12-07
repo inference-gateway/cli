@@ -388,6 +388,22 @@ tools:
       enabled: true
       ttl: 3600 # 1 hour
       max_size: 52428800 # 50MB
+  send_email:
+    enabled: false
+    require_approval: true
+    provider: smtp # smtp or http
+    from: ""
+    default_recipient: ""
+    allowed_recipients: []
+    smtp:
+      host: ""
+      port: 587
+      tls: starttls # starttls, tls or none
+      username: ""
+      password: "" # prefer ${SMTP_PASSWORD}
+    http:
+      url: ""
+      headers: {}
   web_search:
     enabled: true
     default_engine: duckduckgo
@@ -447,6 +463,15 @@ tools:
 - **tools.schedule**: Enable/disable the Schedule tool (default: `false`), plus `require_approval` (default: `true`)
   and `max_jobs` (default: `100`), the cap on persisted recurring jobs. Env: `INFER_TOOLS_SCHEDULE_ENABLED`,
   `INFER_TOOLS_SCHEDULE_REQUIRE_APPROVAL`, `INFER_TOOLS_SCHEDULE_MAX_JOBS`.
+- **tools.send_email**: Enable/disable the SendEmail tool (default: `false`), plus `require_approval`
+  (default: `true`), `provider` (`smtp` or `http`), `from`, `default_recipient` (always allowed),
+  `allowed_recipients` (addresses or domains the agent may mail), `smtp.{host,port,tls,username,password}` and
+  `http.{url,headers}`. Keep secrets in env vars or `${VAR}` references. Env: `INFER_TOOLS_SEND_EMAIL_ENABLED`,
+  `INFER_TOOLS_SEND_EMAIL_REQUIRE_APPROVAL`, `INFER_TOOLS_SEND_EMAIL_PROVIDER`, `INFER_TOOLS_SEND_EMAIL_FROM`,
+  `INFER_TOOLS_SEND_EMAIL_DEFAULT_RECIPIENT`, `INFER_TOOLS_SEND_EMAIL_ALLOWED_RECIPIENTS` (comma-separated),
+  `INFER_TOOLS_SEND_EMAIL_SMTP_HOST`, `INFER_TOOLS_SEND_EMAIL_SMTP_PORT`, `INFER_TOOLS_SEND_EMAIL_SMTP_TLS`,
+  `INFER_TOOLS_SEND_EMAIL_SMTP_USERNAME`, `INFER_TOOLS_SEND_EMAIL_SMTP_PASSWORD`, `INFER_TOOLS_SEND_EMAIL_HTTP_URL`.
+  See the [SendEmail tool](tools-reference.md#sendemail-tool) for the AgentMail example.
 - **tools.wait**: Enable/disable the Wait tool (default: `true`), plus `max_timeout_seconds` (default: `600`)
   and `command_poll_interval_ms` (default: `2000`). Env: `INFER_TOOLS_WAIT_ENABLED`,
   `INFER_TOOLS_WAIT_MAX_TIMEOUT_SECONDS`, `INFER_TOOLS_WAIT_COMMAND_POLL_INTERVAL_MS`.
@@ -1376,6 +1401,7 @@ Reminders live in their own `reminders.yaml` (see [System Reminders](#system-rem
 - `INFER_TOOLS_WEB_FETCH_ENABLED`: Enable/disable WebFetch tool (default: `true`)
 - `INFER_TOOLS_WEB_SEARCH_ENABLED`: Enable/disable WebSearch tool (default: `true`)
 - `INFER_TOOLS_TODO_WRITE_ENABLED`: Enable/disable TodoWrite tool (default: `true`)
+- `INFER_TOOLS_SEND_EMAIL_ENABLED`: Enable/disable SendEmail tool (default: `false`)
 - `INFER_TOOLS_AGENT_WAIT`: Block the Agent tool call until every headless subagent finishes instead of
   returning at dispatch (default: `false`)
 - `INFER_TOOLS_AGENT_MAX_PARALLEL`: Most subagents one Agent call may dispatch, tasks past the cap are

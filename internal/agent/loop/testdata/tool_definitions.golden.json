@@ -1386,6 +1386,46 @@
     },
     {
       "function": {
+        "description": "Send an email to the user through the configured mail provider. Use it to deliver a report, summary or file the user asked to receive by email. Only recipients the user allow-listed in tools.send_email can be mailed. Attachments must be files in the current session's artifacts directory, such as files saved by WebFetch or Write.",
+        "name": "SendEmail",
+        "parameters": {
+          "properties": {
+            "attachments": {
+              "description": "Paths of files inside the session artifacts directory to attach.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "body": {
+              "description": "Message body, plain text unless html is true.",
+              "type": "string"
+            },
+            "html": {
+              "default": false,
+              "description": "Set to true when body is HTML.",
+              "type": "boolean"
+            },
+            "subject": {
+              "description": "Subject line.",
+              "type": "string"
+            },
+            "to": {
+              "description": "Recipient address. Omit to use the configured default recipient.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "subject",
+            "body"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    {
+      "function": {
         "description": "Loads a skill's full instructions (its SKILL.md) into the conversation by name. Use it when the task matches a skill's description in AVAILABLE SKILLS, or when the user invokes a skill explicitly. A SKILL.md is only ever loaded with this tool, never with Read - Read is for the skill's other resource files.\nA skill that is already loaded in this conversation is not sent again - the result says so, and the earlier instructions stay in effect.",
         "name": "Skill",
         "parameters": {
@@ -1947,6 +1987,7 @@
       "RecordStop",
       "RequestApproval",
       "Schedule",
+      "SendEmail",
       "Skill",
       "TextToMusic",
       "TextToSFX",
@@ -2003,6 +2044,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": false,
+      "SendEmail": false,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,
@@ -2057,6 +2099,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": false,
+      "SendEmail": false,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,
@@ -2111,6 +2154,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": true,
+      "SendEmail": true,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,
@@ -2165,6 +2209,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": true,
+      "SendEmail": true,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,
@@ -2219,6 +2264,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": false,
+      "SendEmail": false,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,
@@ -2273,6 +2319,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": false,
+      "SendEmail": false,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,
@@ -2327,6 +2374,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": false,
+      "SendEmail": false,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,
@@ -2381,6 +2429,7 @@
       "RequestApproval": false,
       "RequestPlanApproval": false,
       "Schedule": true,
+      "SendEmail": true,
       "Skill": false,
       "TextToMusic": false,
       "TextToSFX": false,

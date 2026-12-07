@@ -458,6 +458,7 @@ type ToolsConfig struct {
 	WebSearch       WebSearchToolConfig       `yaml:"web_search" mapstructure:"web_search"`
 	TodoWrite       TodoWriteToolConfig       `yaml:"todo_write" mapstructure:"todo_write"`
 	Schedule        ScheduleToolConfig        `yaml:"schedule" mapstructure:"schedule"`
+	SendEmail       SendEmailToolConfig       `yaml:"send_email" mapstructure:"send_email"`
 	Agent           AgentToolConfig           `yaml:"agent" mapstructure:"agent"`
 	AskUserQuestion AskUserQuestionToolConfig `yaml:"ask_user_question" mapstructure:"ask_user_question"`
 	Wait            WaitToolConfig            `yaml:"wait" mapstructure:"wait"`
@@ -575,6 +576,52 @@ type ScheduleToolConfig struct {
 	Enabled         bool  `yaml:"enabled" mapstructure:"enabled"`
 	RequireApproval *bool `yaml:"require_approval,omitempty" mapstructure:"require_approval,omitempty"`
 	MaxJobs         int   `yaml:"max_jobs,omitempty" mapstructure:"max_jobs,omitempty"`
+}
+
+// Email providers and SMTP TLS modes the SendEmail tool accepts.
+const (
+	EmailProviderSMTP = "smtp"
+	EmailProviderHTTP = "http"
+
+	SMTPTLSStartTLS = "starttls"
+	SMTPTLSImplicit = "tls"
+	SMTPTLSNone     = "none"
+)
+
+// SendEmailToolConfig configures the SendEmail tool: the delivery provider,
+// the sender address, the recipients the agent may mail (default_recipient
+// is always allowed, every other address must match allowed_recipients by
+// exact address or domain) and the provider settings. Secrets belong in env
+// vars or ${VAR} references, never as literals.
+type SendEmailToolConfig struct {
+	Enabled           bool            `yaml:"enabled" mapstructure:"enabled"`
+	RequireApproval   *bool           `yaml:"require_approval,omitempty" mapstructure:"require_approval,omitempty"`
+	Provider          string          `yaml:"provider" mapstructure:"provider"`
+	From              string          `yaml:"from" mapstructure:"from"`
+	DefaultRecipient  string          `yaml:"default_recipient" mapstructure:"default_recipient"`
+	AllowedRecipients []string        `yaml:"allowed_recipients" mapstructure:"allowed_recipients"`
+	SMTP              SMTPEmailConfig `yaml:"smtp" mapstructure:"smtp"`
+	HTTP              HTTPEmailConfig `yaml:"http" mapstructure:"http"`
+}
+
+// SMTPEmailConfig is the SMTP relay the SendEmail tool submits through.
+// TLS is starttls, tls (implicit on connect) or none. Auth is PLAIN and only
+// used when Username is set.
+type SMTPEmailConfig struct {
+	Host     string `yaml:"host" mapstructure:"host"`
+	Port     int    `yaml:"port" mapstructure:"port"`
+	TLS      string `yaml:"tls" mapstructure:"tls"`
+	Username string `yaml:"username" mapstructure:"username"`
+	Password string `yaml:"password" mapstructure:"password"`
+}
+
+// HTTPEmailConfig is a JSON mail API the SendEmail tool posts to. The body is
+// {to, subject, text, html, attachments: [{filename, content_type, content}]}
+// with base64 content, which matches AgentMail's send endpoint. Headers carry
+// the credential, such as Authorization: Bearer ${API_KEY}.
+type HTTPEmailConfig struct {
+	URL     string            `yaml:"url" mapstructure:"url"`
+	Headers map[string]string `yaml:"headers" mapstructure:"headers"`
 }
 
 // ImageGenerationToolConfig contains settings for the ImageGeneration tool,

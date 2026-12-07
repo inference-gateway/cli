@@ -82,6 +82,8 @@ func TestToolApprovalSettings(t *testing.T) {
 		{name: "TextToSpeech opt in via config", global: false, setup: func(c *config.Config) { c.TextToSpeech.RequireApproval = &yes }, tool: textToSpeech, want: true},
 		{name: "ApproveSubagent always needs approval", global: false, tool: approveSubagent, want: true},
 		{name: "KillShell stops the session's own shell without approval even with global on", global: true, tool: killShell, want: false},
+		{name: "SendEmail needs approval by default even with global off", global: false, tool: sendEmail, want: true},
+		{name: "SendEmail setting false beats its default", global: false, setup: func(c *config.Config) { c.Tools.SendEmail.RequireApproval = &no }, tool: sendEmail, want: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -100,6 +102,7 @@ func TestToolApprovalSettings(t *testing.T) {
 func webSearch(cfg *config.Config) agentdomain.ManifestTool { return NewWebSearchTool(cfg) }
 func killShell(cfg *config.Config) agentdomain.ManifestTool { return NewKillShellTool(cfg, nil) }
 func todoWrite(cfg *config.Config) agentdomain.ManifestTool { return NewTodoWriteTool(cfg) }
+func sendEmail(cfg *config.Config) agentdomain.ManifestTool { return NewSendEmailTool(cfg, nil) }
 func createAvatar(cfg *config.Config) agentdomain.ManifestTool {
 	return NewCreateAvatarTool(cfg, nil)
 }
