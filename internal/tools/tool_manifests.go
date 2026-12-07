@@ -34,6 +34,7 @@ const (
 	ToolRequestApproval     = "RequestApproval"
 	ToolRequestPlanApproval = "RequestPlanApproval"
 	ToolSchedule            = "Schedule"
+	ToolSendEmail           = "SendEmail"
 	ToolSkill               = "Skill"
 	ToolTextToMusic         = "TextToMusic"
 	ToolTextToSFX           = "TextToSFX"

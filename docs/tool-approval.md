@@ -5,7 +5,8 @@
 **What** - the gate that asks you before a sensitive tool (writing files, running commands, scheduling jobs) actually runs.
 **Why** - the agent can change your filesystem and run processes, so side-effecting tools stay behind an explicit decision by default.
 **How** - a tool takes `require_approval` from its config section, then its manifest, then the global
-`tools.safety.require_approval: true` default. Computer-use tools and Bash have their own gates. The per-tool
+`tools.safety.require_approval: true` default. Write, Edit, MultiEdit, Delete, Schedule and SendEmail ask even when
+the global flag is off. Computer-use tools and Bash have their own gates. The per-tool
 defaults and the full resolution order are in the [Tools Reference](tools-reference.md#tool-overview).
 These settings live in `~/.infer/tools.yaml`, not `config.yaml` - edit that file directly, since
 `infer config set tools.*` is rejected.

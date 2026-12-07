@@ -122,3 +122,37 @@ func TestLookupConfigKey(t *testing.T) {
 		t.Error("expected error descending into a scalar")
 	}
 }
+
+func TestMaskSecrets(t *testing.T) {
+	root := map[string]any{
+		"gateway": map[string]any{"api_key": "gw-key", "url": "http://x"},
+		"tools": map[string]any{
+			"send_email": map[string]any{
+				"smtp":  map[string]any{"password": "pw", "username": "u"},
+				"http":  map[string]any{"headers": map[string]any{"Authorization": "Bearer k", "X-Empty": ""}},
+				"empty": map[string]any{"password": ""},
+			},
+		},
+	}
+	maskSecrets(root)
+
+	sendEmail := root["tools"].(map[string]any)["send_email"].(map[string]any)
+	cases := []struct {
+		name string
+		got  any
+		want any
+	}{
+		{"gateway api_key", root["gateway"].(map[string]any)["api_key"], "***"},
+		{"url untouched", root["gateway"].(map[string]any)["url"], "http://x"},
+		{"smtp password", sendEmail["smtp"].(map[string]any)["password"], "***"},
+		{"username untouched", sendEmail["smtp"].(map[string]any)["username"], "u"},
+		{"header value", sendEmail["http"].(map[string]any)["headers"].(map[string]any)["Authorization"], "***"},
+		{"empty header stays empty", sendEmail["http"].(map[string]any)["headers"].(map[string]any)["X-Empty"], ""},
+		{"empty password stays empty", sendEmail["empty"].(map[string]any)["password"], ""},
+	}
+	for _, c := range cases {
+		if c.got != c.want {
+			t.Errorf("%s = %#v, want %#v", c.name, c.got, c.want)
+		}
+	}
+}

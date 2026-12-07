@@ -231,6 +231,10 @@ servers:
       x-api-key: ${AGENTMAIL_API_KEY}
 ```
 
+To only send mail, the built-in [SendEmail tool](tools-reference.md#sendemail-tool) with its `http`
+provider posts to the same inbox with a recipient allow-list and an approval gate. The MCP server stays the way to
+read the inbox.
+
 The variable comes from the environment of the process that loads the file. A daemon's
 session workers inherit the daemon's environment, so the key belongs to the machine the
 agent runs on, not to the client that opens the thread.

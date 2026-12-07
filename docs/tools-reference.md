@@ -32,6 +32,7 @@ is enabled in the Inference Gateway CLI.
   - [RequestPlanApproval Tool](#requestplanapproval-tool)
   - [RequestApproval Tool](#requestapproval-tool)
   - [Schedule Tool](#schedule-tool)
+  - [SendEmail Tool](#sendemail-tool)
 - [Agent-to-Agent Communication](#agent-to-agent-communication)
   - [A2A_SubmitTask Tool](#a2a_submittask-tool)
   - [A2A_QueryAgent Tool](#a2a_queryagent-tool)
@@ -153,6 +154,7 @@ exactly the same modes.
 | ------ | --------- | ---------- | ------------ |
 | **Memory** | Persistent, cross-session fact storage | No | `memory.enabled` (default on) |
 | **Schedule** | Cron-driven recurring/one-off tasks via the originating channel | Yes | `tools.schedule.enabled` |
+| **SendEmail** | Email a report or file to an allow-listed recipient | Yes | `tools.send_email.enabled` |
 | **A2A_SubmitTask** | Submit a task to an A2A agent | Yes | A2A enabled |
 | **A2A_QueryAgent** | Query an A2A agent's capabilities | No | A2A enabled |
 | **A2A_QueryTask** | Check an A2A task's status | No | A2A enabled |
@@ -1426,6 +1428,88 @@ tools:
 - **Channel must be configured for delivery** - a channel-driven session that references a channel not enabled in
   `channels.<name>.enabled` errors out instead of silently skipping delivery.
 - **Daemon-bound execution** - jobs only fire while `infer daemon` is running.
+
+---
+
+### SendEmail Tool
+
+Send an email to the user through a configured mail provider. It closes the loop for headless, scheduled and
+channel-driven runs that end with "deliver this report to me": the agent writes the report, then mails it.
+
+**Disabled by default.** Enable in config under `tools.send_email.enabled: true` and configure a provider.
+
+**Parameters:**
+
+- `to` (optional): Recipient address. Omitted, the configured `default_recipient` is used.
+- `subject` (required), `body` (required): Subject line and body. Set `html: true` when the body is HTML.
+- `attachments` (optional): Paths of files inside the current session's artifacts directory
+  (`~/.infer/projects/<slug>/artifacts/<session>`), where WebFetch downloads and Write-saved reports land.
+
+**Example - shopping report:**
+
+> Compare the three laptops in my shortlist, save the comparison as `laptops.html` in the artifacts directory,
+> and email it to me with a two-line summary.
+
+The agent writes the file, then calls:
+
+```json
+{
+  "subject": "Laptop shortlist comparison",
+  "body": "<p>The X1 wins on battery, the Zephyrus on GPU. Full table attached.</p>",
+  "html": true,
+  "attachments": ["/Users/me/.infer/projects/my-project/artifacts/session-123/laptops.html"]
+}
+```
+
+**Configuration:**
+
+```yaml
+# ~/.infer/tools.yaml
+tools:
+  send_email:
+    enabled: false              # disabled by default
+    require_approval: true      # require approval by default
+    provider: smtp              # smtp or http
+    from: agent@example.com
+    default_recipient: me@example.com
+    allowed_recipients:         # full addresses or bare domains
+      - team@example.com
+      - example.org
+    smtp:
+      host: smtp.example.com
+      port: 587
+      tls: starttls             # starttls, tls or none
+      username: agent@example.com
+      password: ${SMTP_PASSWORD}
+```
+
+The `http` provider posts `{to, subject, text, html, attachments: [{filename, content_type, content}]}` with
+base64 content to a JSON mail API. The shape matches AgentMail's send endpoint, so an agent inbox works by config
+alone:
+
+```yaml
+tools:
+  send_email:
+    enabled: true
+    provider: http
+    default_recipient: me@example.com
+    http:
+      url: https://api.agentmail.to/v0/inboxes/${AGENTMAIL_INBOX_ID}/messages/send
+      headers:
+        Authorization: Bearer ${AGENTMAIL_API_KEY}
+```
+
+**Security:**
+
+- **Approval required by default** - sending is an external publish action, like Write and Schedule.
+- **Recipient allow-list** - `default_recipient` is always allowed. Any other address must match an entry of
+  `allowed_recipients` exactly or by domain. An unlisted address fails the call without prompting, and the list can
+  only be widened by editing the userspace `tools.yaml`.
+- **Attachments stay in the session artifacts directory** - a path that resolves outside it, symlinks included,
+  is rejected.
+- **Credentials never reach the model** - keep them in env vars or `${VAR}` references. Tool results carry only
+  the recipient, subject, attachment count and provider, and `infer config get` masks `password`, `api_key` and
+  header values.
 
 ---
 

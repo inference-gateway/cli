@@ -110,6 +110,7 @@ type ServiceContainer struct {
 	approvalPolicy         agentdomain.ApprovalPolicy
 	fileService            agentdomain.FileService
 	imageService           agentdomain.ImageService
+	emailSender            agentdomain.EmailSender
 	speechService          agentdomain.SpeechService
 	musicService           agentdomain.MusicService
 	sfxService             agentdomain.SoundEffectService
@@ -487,6 +488,7 @@ func (c *ServiceContainer) openDaemonThread(stores *storage.Stores) {
 func (c *ServiceContainer) initializeDomainServices() { // nolint:funlen
 	c.fileService = agentinfra.NewFileService()
 	c.imageService = agentinfra.NewImageService(c.config, c.createRawSDKClient())
+	c.emailSender = agentinfra.NewEmailSender(c.config)
 	c.speechService = agentinfra.NewSpeechService(c.config, c.createRawSDKClient())
 	c.musicService = agentinfra.NewMusicService(c.config, c.createRawSDKClient())
 	c.sfxService = agentinfra.NewSFXService(c.config, c.createRawSDKClient())
@@ -524,6 +526,7 @@ func (c *ServiceContainer) initializeDomainServices() { // nolint:funlen
 		Video:             c.videoService,
 		VideoSoundEffects: c.videoSfxService,
 		Transcription:     c.transcriptionService,
+		Email:             c.emailSender,
 		BackgroundShells:  c.BackgroundShellService(),
 		ImageAnnotator:    c.imageAnnotator,
 		BackgroundTasks:   c.backgroundTaskRegistry,

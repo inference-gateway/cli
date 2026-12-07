@@ -278,6 +278,14 @@ flox activate -- go test ./internal/tools -run TestYourTool
 flox activate -- task test:verbose
 ```
 
+To verify the SendEmail tool end to end, the flox env ships Mailpit, a catch-all SMTP server with an inspection API:
+
+```bash
+flox activate -- mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025
+# tools.yaml: send_email.provider: smtp, smtp.host: 127.0.0.1, smtp.port: 1025, smtp.tls: none
+curl -s 127.0.0.1:8025/api/v1/messages
+```
+
 #### 7. Update Documentation
 
 Consider adding usage examples to the main README.md if your tool adds significant functionality.

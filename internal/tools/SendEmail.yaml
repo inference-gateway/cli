@@ -1,0 +1,30 @@
+name: SendEmail
+description: Send an email to the user through the configured mail provider. Use it to deliver a report, summary or file the user asked to receive by email. Only recipients the user allow-listed in tools.send_email can be mailed. Attachments must be files in the current session's artifacts directory, such as files saved by WebFetch or Write.
+parameters:
+  type: object
+  properties:
+    to:
+      type: string
+      description: Recipient address. Omit to use the configured default recipient.
+    subject:
+      type: string
+      description: Subject line.
+    body:
+      type: string
+      description: Message body, plain text unless html is true.
+    html:
+      type: boolean
+      description: Set to true when body is HTML.
+      default: false
+    attachments:
+      type: array
+      description: Paths of files inside the session artifacts directory to attach.
+      items:
+        type: string
+  required:
+    - subject
+    - body
+modes:
+  - standard
+  - auto
+  - auto-with-judge
