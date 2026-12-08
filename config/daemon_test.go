@@ -175,6 +175,28 @@ func TestDaemonConfigMaxArtifactBytes(t *testing.T) {
 	}
 }
 
+func TestDaemonConfigMaxDownloadBytes(t *testing.T) {
+	tests := []struct {
+		name string
+		mb   int
+		want int64
+	}{
+		{"unset takes the default", 0, 10 << 20},
+		{"negative takes the default", -1, 10 << 20},
+		{"configured", 25, 25 << 20},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := (DaemonConfig{MaxDownloadMB: tt.mb}).MaxDownloadBytes(); got != tt.want {
+				t.Fatalf("MaxDownloadBytes() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+	if got := DefaultDaemonConfig().MaxDownloadMB; got != 10 {
+		t.Fatalf("default max_download_mb = %d, want 10", got)
+	}
+}
+
 func TestDaemonConfigIdentityAndTTLs(t *testing.T) {
 	if got := (DaemonConfig{Workspace: "laptop"}).Identity(); got != "laptop" {
 		t.Fatalf("Identity() = %q, want laptop", got)

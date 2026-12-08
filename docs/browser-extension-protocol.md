@@ -453,6 +453,45 @@ CLI → client:
 - `error` replaces the payload when the dir cannot be read or the file is
   missing.
 
+Files cross the binding in both directions through two folders the CLI owns on
+the computer the session runs on, both created on first use and kept apart from
+the person's own downloads:
+
+- `~/.infer/artifacts/downloads/`: files a client pushed onto the computer with
+  `write_download` below.
+- `~/.infer/artifacts/uploads/`: files the agent, or a person at the computer,
+  stages for clients to pull. `list_artifacts` lists them next to the session's
+  own artifacts and `read_artifact` reads one by name when the session's
+  artifacts dir has no file of that name, so an agent hands a file over without
+  saving it as a session artifact.
+
+Client → CLI, write a file into the computer's downloads folder, which is what
+the desktop app sends when a file is dropped onto an agent's computer tile:
+
+```json
+{"type": "write_download", "project_dir": "/abs/path/to/project", "id": "<conversation id>", "name": "report.pdf", "data": "<base64>"}
+```
+
+CLI → client:
+
+```json
+{"type": "download_written", "id": "<conversation id>", "name": "report.pdf", "path": "/home/agent/.infer/artifacts/downloads/report.pdf", "size": 60416}
+```
+
+- Runs on the worker of the workspace that owns the session, relayed by the
+  daemon like `read_artifact`, so a teleported session receives the file in its
+  pod and an unreachable owner answers a `RUN_ERROR` without a `runId`.
+- `name` is one file name, so a path, `..` or an empty name is refused. A name
+  already present gets a `-2`, `-3`, ... suffix before its extension instead of
+  overwriting, and the reply's `name` and `path` say where the file landed.
+- `data` carries the whole file base64 encoded in one frame, capped at
+  `max_download_mb` (default 10 MB). The daemon a client talks to refuses a
+  larger file with `error` naming its size and the cap before relaying it
+  anywhere, and the owning worker checks its own cap again. Every inbound frame
+  is also capped at 64 MB, so a `max_download_mb` above 48 is cut by that limit.
+- `error` replaces `path` and `size` when the name is refused, the file is over
+  the cap or the folder cannot be written.
+
 ## Session screen
 
 Client → CLI, the latest frame of the screen a session's worker streams
@@ -532,7 +571,7 @@ A refusal carries its `error` and, when a caller matches the refusal itself, its
 `list_conversations`, `list_history`, `list_skills`, `list_shortcuts`,
 `list_issues`, `list_files`, `list_tasks`, `cancel_task`, `list_models`,
 `select_model`, `set_mode`, `select_agent`, `tool_request`, `completion_request`,
-`list_artifacts`, `read_artifact` and `read_frame` carry an optional `project_dir`.
+`list_artifacts`, `read_artifact`, `write_download` and `read_frame` carry an optional `project_dir`.
 They run on the connection's thread when it is in that project, else on the
 live thread of the session `id` names, else on any running worker there, else
 on a fresh worker started in that project, except `read_frame` (see

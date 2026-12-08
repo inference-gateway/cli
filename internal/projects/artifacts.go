@@ -3,9 +3,11 @@ package projects
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -38,10 +40,16 @@ func ListArtifacts(dir string) ([]Artifact, error) {
 		}
 		artifacts = append(artifacts, Artifact{Name: entry.Name(), Size: info.Size(), ModifiedAt: info.ModTime()})
 	}
+	SortNewestFirst(artifacts)
+	return artifacts, nil
+}
+
+// SortNewestFirst orders artifacts by modification time, newest first, and
+// by name among equals.
+func SortNewestFirst(artifacts []Artifact) {
 	slices.SortFunc(artifacts, func(a, b Artifact) int {
 		return cmp.Or(b.ModifiedAt.Compare(a.ModifiedAt), cmp.Compare(a.Name, b.Name))
 	})
-	return artifacts, nil
 }
 
 // ArtifactPath is the path of the artifact name under dir, refusing a name
@@ -51,4 +59,33 @@ func ArtifactPath(dir, name string) (string, error) {
 		return "", ErrArtifactName
 	}
 	return filepath.Join(dir, name), nil
+}
+
+// WriteArtifact writes data as the file name directly under dir, creating the
+// dir, and never overwrites: a taken name gets a -2, -3, ... suffix before its
+// extension. It returns the path the file landed at.
+func WriteArtifact(dir, name string, data []byte) (string, error) {
+	path, err := ArtifactPath(dir, name)
+	if err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return "", err
+	}
+	ext := filepath.Ext(name)
+	stem := strings.TrimSuffix(name, ext)
+	for attempt := 1; ; attempt++ {
+		if attempt > 1 {
+			path = filepath.Join(dir, fmt.Sprintf("%s-%d%s", stem, attempt, ext))
+		}
+		file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		_, err = file.Write(data)
+		return path, errors.Join(err, file.Close())
+	}
 }

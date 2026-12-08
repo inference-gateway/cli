@@ -399,6 +399,7 @@ func startThreads(ctx context.Context, cfg *config.Config, cm *telegram.ChannelM
 	}
 	registry := sessions.NewRegistry(teleports.LaunchWorker, workerIdleTimeout)
 	registry.ResolveAgents(tools.ResolveThreadAgent)
+	registry.LimitDownloads(cfg.Daemon.MaxDownloadBytes())
 	teleports.AttachRegistry(registry)
 	if relay != nil {
 		registry.RouteBrowser(relay.Relay)
@@ -792,10 +793,7 @@ func startArtifactPoller(ctx context.Context, cfg *config.Config) (*githubschedu
 	if home, err := os.UserHomeDir(); err == nil {
 		statePath = filepath.Join(home, config.ConfigDirName, "schedules", "github-artifacts-state.json")
 	}
-	artifactsDir := ""
-	if home, err := os.UserHomeDir(); err == nil {
-		artifactsDir = filepath.Join(home, config.ConfigDirName, config.ArtifactsDirName)
-	}
+	artifactsDir := config.UserArtifactsDir()
 
 	svc, err := githubscheduler.NewArtifactPoller(githubscheduler.ArtifactPollerOptions{
 		Runner:           runner,

@@ -9,7 +9,10 @@ import (
 	"time"
 )
 
-const testMaxArtifact = 1 << 20
+const (
+	testMaxArtifact = 1 << 20
+	testMaxDownload = 1 << 10
+)
 
 func artifactsPanel(t *testing.T) (*Panel, lineSink, string) {
 	t.Helper()
@@ -17,7 +20,9 @@ func artifactsPanel(t *testing.T) (*Panel, lineSink, string) {
 	deps := panelDeps()
 	deps.ArtifactsDir = func(sessionID string) string { return filepath.Join(root, sessionID) }
 	deps.MediaDir = func() string { return filepath.Join(root, "media") }
+	deps.TransfersDir = func() string { return filepath.Join(root, "transfers") }
 	deps.MaxArtifact = testMaxArtifact
+	deps.MaxDownload = testMaxDownload
 	p, sink := startPanel(deps)
 	return p, sink, root
 }
@@ -111,5 +116,66 @@ func TestPanelRefusesAnArtifactOverTheFrameLimit(t *testing.T) {
 	}
 	if msg, _ := frame["error"].(string); !strings.Contains(msg, "daemon.max_artifact_mb") {
 		t.Fatalf("the refusal must name the setting that raises the cap, got %q", msg)
+	}
+}
+
+func TestPanelListsAndReadsTheUploadsFolder(t *testing.T) {
+	p, sink, root := artifactsPanel(t)
+	uploads := filepath.Join(root, "transfers", "uploads")
+	_ = os.MkdirAll(uploads, 0o750)
+	_ = os.WriteFile(filepath.Join(uploads, "handoff.csv"), []byte("a,b"), 0o600)
+
+	handle(t, p, map[string]any{"type": "list_artifacts", "id": "s1"})
+	listed := readFrame(t, sink, "artifacts")["artifacts"].([]any)
+	if len(listed) != 1 || listed[0].(map[string]any)["name"] != "handoff.csv" {
+		t.Fatalf("the uploads folder must be listed with the session's artifacts, got %v", listed)
+	}
+
+	handle(t, p, map[string]any{"type": "read_artifact", "id": "s1", "name": "handoff.csv"})
+	frame := readFrame(t, sink, "artifact")
+	if frame["data"] != base64.StdEncoding.EncodeToString([]byte("a,b")) {
+		t.Fatalf("a staged upload must be readable by name, got %v", frame)
+	}
+}
+
+func TestPanelWritesADownloadWithoutOverwriting(t *testing.T) {
+	p, sink, root := artifactsPanel(t)
+	data := base64.StdEncoding.EncodeToString([]byte("pdf-bytes"))
+	if !handle(t, p, map[string]any{"type": "write_download", "id": "s1", "name": "report.pdf", "data": data}) {
+		t.Fatal("write_download must be consumed")
+	}
+	frame := readFrame(t, sink, "download_written")
+	want := filepath.Join(root, "transfers", "downloads", "report.pdf")
+	if frame["id"] != "s1" || frame["name"] != "report.pdf" || frame["path"] != want || frame["size"] != float64(9) || frame["error"] != nil {
+		t.Fatalf("unexpected reply %v", frame)
+	}
+	if got, _ := os.ReadFile(want); string(got) != "pdf-bytes" {
+		t.Fatalf("the file must land in downloads/, got %q", got)
+	}
+
+	handle(t, p, map[string]any{"type": "write_download", "id": "s1", "name": "report.pdf", "data": data})
+	frame = readFrame(t, sink, "download_written")
+	if frame["name"] != "report-2.pdf" || frame["path"] != filepath.Join(root, "transfers", "downloads", "report-2.pdf") {
+		t.Fatalf("a taken name must get a suffix, got %v", frame)
+	}
+}
+
+func TestPanelRefusesADownloadOutsideTheFolderOrOverTheCap(t *testing.T) {
+	p, sink, _ := artifactsPanel(t)
+	small := base64.StdEncoding.EncodeToString([]byte("x"))
+	for _, name := range []string{"../escape", "", "a/b", "/tmp/abs"} {
+		handle(t, p, map[string]any{"type": "write_download", "id": "s1", "name": name, "data": small})
+		frame := readFrame(t, sink, "download_written")
+		if frame["error"] == nil || frame["path"] != nil {
+			t.Fatalf("%q must be refused, got %v", name, frame)
+		}
+	}
+
+	big := base64.StdEncoding.EncodeToString(make([]byte, testMaxDownload+1))
+	handle(t, p, map[string]any{"type": "write_download", "id": "s1", "name": "big.bin", "data": big})
+	frame := readFrame(t, sink, "download_written")
+	msg, _ := frame["error"].(string)
+	if !strings.Contains(msg, "daemon.max_download_mb") || !strings.Contains(msg, "1.025kB") {
+		t.Fatalf("the refusal must name the size and the setting that raises the cap, got %v", frame)
 	}
 }

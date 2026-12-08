@@ -42,3 +42,33 @@ func TestArtifactPathRefusesTraversal(t *testing.T) {
 		t.Fatalf("got %q, %v", p, err)
 	}
 }
+
+func TestWriteArtifactSuffixesATakenName(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "downloads")
+	paths := make([]string, 0, 3)
+	for _, data := range []string{"one", "two", "three"} {
+		path, err := WriteArtifact(dir, "report.pdf", []byte(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		paths = append(paths, filepath.Base(path))
+	}
+	want := []string{"report.pdf", "report-2.pdf", "report-3.pdf"}
+	for i, name := range want {
+		if paths[i] != name {
+			t.Fatalf("writes landed as %v, want %v", paths, want)
+		}
+	}
+	if data, _ := os.ReadFile(filepath.Join(dir, "report.pdf")); string(data) != "one" {
+		t.Fatalf("the first file must never be overwritten, got %q", data)
+	}
+}
+
+func TestWriteArtifactRefusesAPath(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"", "..", "../x", "a/b"} {
+		if _, err := WriteArtifact(dir, name, []byte("x")); err == nil {
+			t.Errorf("%q must be refused", name)
+		}
+	}
+}

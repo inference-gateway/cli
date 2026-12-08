@@ -3,6 +3,7 @@ package sessions
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	uuid "github.com/google/uuid"
 
 	constants "github.com/inference-gateway/cli/internal/platform/constants"
+	formatting "github.com/inference-gateway/cli/internal/platform/formatting"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
 	agui "github.com/inference-gateway/cli/internal/protocols/agui"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
@@ -38,6 +40,8 @@ const (
 	frameScreenControl      = "screen_control"
 	frameScreenResult       = "screen_result"
 	frameRewindConversation = "rewind_conversation"
+	frameWriteDownload      = "write_download"
+	frameDownloadWritten    = "download_written"
 
 	outboundBrowserCommand = "browser_command"
 )
@@ -78,6 +82,7 @@ var replyTypes = map[string][]string{
 	frameRewindConversation: {"conversation_rewound"},
 	"list_artifacts":        {"artifacts"},
 	"read_artifact":         {"artifact"},
+	frameWriteDownload:      {frameDownloadWritten},
 	"list_tasks":            {"tasks"},
 	"cancel_task":           {"task_cancelled"},
 	frameReadFrame:          {"frame"},
@@ -99,6 +104,8 @@ type clientFrame struct {
 	ID         string `json:"id"`
 	ProjectDir string `json:"project_dir"`
 	ToolCallID string `json:"tool_call_id"`
+	Name       string `json:"name"`
+	Data       string `json:"data"`
 	Resolved   bool   `json:"resolved"`
 	Input      struct {
 		RunID string `json:"runId"`
@@ -157,20 +164,21 @@ type workerInterrupt struct {
 // AgentsDone, and draining holds threads whose reaped worker has not exited, so
 // no second worker writes the same conversation.
 type Registry struct {
-	launch     sessionsdomain.LaunchWorker
-	idle       time.Duration
-	browser    sessionsdomain.BrowserRelay
-	agents     sessionsdomain.ResolveAgent
-	mu         sync.Mutex
-	closed     bool
-	threads    map[sessionsdomain.ThreadKey]*thread
-	subs       map[sessionsdomain.Client]*thread
-	approvals  map[string]*thread
-	all        map[sessionsdomain.Client]struct{}
-	lastActive time.Time
-	finished   map[sessionsdomain.ThreadKey]bool
-	away       map[sessionsdomain.ThreadKey]bool
-	draining   map[sessionsdomain.ThreadKey]struct{}
+	launch      sessionsdomain.LaunchWorker
+	idle        time.Duration
+	browser     sessionsdomain.BrowserRelay
+	agents      sessionsdomain.ResolveAgent
+	maxDownload int64
+	mu          sync.Mutex
+	closed      bool
+	threads     map[sessionsdomain.ThreadKey]*thread
+	subs        map[sessionsdomain.Client]*thread
+	approvals   map[string]*thread
+	all         map[sessionsdomain.Client]struct{}
+	lastActive  time.Time
+	finished    map[sessionsdomain.ThreadKey]bool
+	away        map[sessionsdomain.ThreadKey]bool
+	draining    map[sessionsdomain.ThreadKey]struct{}
 }
 
 // thread is one project dir plus conversation id and the worker running it,
@@ -223,6 +231,12 @@ func (r *Registry) ResolveAgents(resolve sessionsdomain.ResolveAgent) {
 	r.agents = resolve
 }
 
+// LimitDownloads caps the file a write_download carries, refused here before
+// it is relayed anywhere. Call it once before the first frame, like RouteBrowser.
+func (r *Registry) LimitDownloads(maxBytes int64) {
+	r.maxDownload = maxBytes
+}
+
 // Attach registers a connected client so thread_activity frames reach it even
 // before it follows any thread, and answers with what streams right now - a
 // client that attaches mid-run learns nothing else until the next run state
@@ -252,6 +266,12 @@ func (r *Registry) Handle(c sessionsdomain.Client, frame []byte) {
 	if f.Type == frameStopThread {
 		r.stopThread(f)
 		return
+	}
+	if f.Type == frameWriteDownload && r.maxDownload > 0 {
+		if size := base64Size(f.Data); size > r.maxDownload {
+			c.Deliver(downloadRefusal(f, fmt.Sprintf("%s is %s, over the %s a download may be - raise daemon.max_download_mb to take it", f.Name, formatting.FormatBytes(size), formatting.FormatBytes(r.maxDownload))))
+			return
+		}
 	}
 	if f.Type == frameSelectAgent {
 		resolved, err := r.resolveSelectAgent(c, f)
@@ -1013,6 +1033,17 @@ func approvalToolCallID(value json.RawMessage) string {
 	}
 	_ = json.Unmarshal(value, &v)
 	return v.ToolCallID
+}
+
+// base64Size is the byte count a standard base64 string decodes to, without
+// decoding it.
+func base64Size(data string) int64 {
+	return int64(base64.StdEncoding.DecodedLen(len(data)) - strings.Count(data, "="))
+}
+
+func downloadRefusal(f clientFrame, message string) []byte {
+	data, _ := json.Marshal(map[string]string{"type": frameDownloadWritten, "id": f.ID, "name": f.Name, "error": message})
+	return data
 }
 
 func runError(runID, message string) []byte {

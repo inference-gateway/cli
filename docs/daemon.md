@@ -66,7 +66,7 @@ Env overrides follow the usual scheme: `INFER_DAEMON_BINDING_ENABLED`, `INFER_DA
 `INFER_DAEMON_BINDING_PORT`, `INFER_DAEMON_BINDING_TOKEN`, `INFER_DAEMON_BINDING_TLS_MODE`. The wire
 contract is the [Daemon Binding Protocol](browser-extension-protocol.md), and the events on it are the
 [AG-UI output](ag-ui-output.md). The same listener serves generated images read-only at
-`GET /artifacts/<project-slug>/<relative-path>`, and the socket answers `list_artifacts` and
+`GET /artifacts/<project-slug>/<relative-path>`, and the socket answers `list_artifacts`, `write_download` and
 `read_artifact` for a session's artifacts wherever the session runs. It also serves the
 [web terminal](web-terminal.md) at `/terminal/`, where every browser tab runs an `infer chat --daemon` of this
 daemon in a PTY, and a session's latest screen frame at `/screen/`, both authorized by the same token or client
@@ -108,6 +108,7 @@ projects_root: ~/.infer/projects
 idle_exit: 0s
 away_exit: 1m
 max_artifact_mb: 1024
+max_download_mb: 10
 workspaces:
   - name: laptop
     kind: local
@@ -361,6 +362,10 @@ workspaces:
   **Artifacts** menu or the chat TUI. The file goes out whole in one frame, base64 encoded, so a client
   must accept frames a third larger. A larger file answers an error naming its size. The daemon of the
   workspace that owns the session decides, so for a pod set `INFER_DAEMON_MAX_ARTIFACT_MB` in its `env`.
+- `max_download_mb` (default `10`) caps a file a client writes into a session computer's
+  `~/.infer/artifacts/downloads/` with `write_download`, such as a file dropped onto the desktop app's
+  computer tile. The daemon the client talks to refuses a larger file before relaying it, and the owning
+  workspace checks its own cap again, so for a pod set `INFER_DAEMON_MAX_DOWNLOAD_MB` in its `env` too.
 
 A teleport sends a session to another workspace between turns: the source daemon interrupts an open run, stops the worker so
 storage is flushed, exports the conversation unless both daemons share a storage backend, bundles the
