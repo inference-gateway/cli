@@ -34,13 +34,12 @@ func TestPlanExecutionPrompt(t *testing.T) {
 
 func TestStartPlanExecutionOpensAFreshSessionWithAHiddenPrompt(t *testing.T) {
 	repo := &convmocks.FakeConversationRepository{}
-	repo.GetCurrentConversationTitleReturns("Original")
 
 	if err := StartPlanExecution(repo, "plan-1"); err != nil {
 		t.Fatalf("StartPlanExecution: %v", err)
 	}
-	if repo.StartNewConversationCallCount() != 1 || repo.StartNewConversationArgsForCall(0) != "Continued from Original" {
-		t.Fatalf("new conversation = %d calls, want one titled after the planning one", repo.StartNewConversationCallCount())
+	if repo.ContinueConversationCallCount() != 1 {
+		t.Fatalf("continued conversations = %d, want one continued from the planning one", repo.ContinueConversationCallCount())
 	}
 	if repo.AddMessageCallCount() != 1 || !repo.AddMessageArgsForCall(0).Hidden {
 		t.Fatalf("messages added = %d, want one hidden plan prompt", repo.AddMessageCallCount())

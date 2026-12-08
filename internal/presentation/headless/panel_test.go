@@ -176,10 +176,9 @@ func TestPanelSnapshotsTheWorkersConversation(t *testing.T) {
 func TestPanelSnapshotCarriesTheSessionsUsageAndStats(t *testing.T) {
 	repo := newPanelRepo()
 	seedConversation(t, repo, "Current", "resume me please")
-	if err := repo.AddTokenUsage("openai/gpt-4o", 4821, 310, 5131, 0, 0); err != nil {
+	if err := repo.AddTokenUsage("openai/gpt-4o", 4821, 310, 5131, 3100, 0); err != nil {
 		t.Fatal(err)
 	}
-	repo.AddCachedTokens(3100)
 	deps := panelDeps()
 	deps.Conversations = repo
 	deps.DefaultModel = "openai/gpt-4o"

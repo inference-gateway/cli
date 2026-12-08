@@ -610,7 +610,8 @@ Environment overrides: `INFER_COMPUTER_USE_RECORDING_ENABLED`,
   entries it needs from there with `infer conversations show <id> --grep <substring>` - the message tells
   it to never load the whole session. Env: `INFER_COMPACT_STRATEGY`.
 - **compact.rollover_on_idle_minutes**: Minutes a session may sit idle before a rollover starts a fresh one
-  (default: `30`). Env: `INFER_COMPACT_ROLLOVER_ON_IDLE_MINUTES`.
+  (default: `30`). The continued conversation keeps the session's token and cost totals.
+  Env: `INFER_COMPACT_ROLLOVER_ON_IDLE_MINUTES`.
 - **compact.summary_max_tokens**: Token budget for the compaction summary (default: `1024`).
   Env: `INFER_COMPACT_SUMMARY_MAX_TOKENS`.
 

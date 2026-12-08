@@ -9,7 +9,6 @@ import (
 func TestNewSessionAfterPlanApproval(t *testing.T) {
 	t.Run("starts a new empty session and adds a hidden continue message", func(t *testing.T) {
 		repo := &convmocks.FakeConversationRepository{}
-		repo.GetCurrentConversationTitleReturns("Original")
 
 		h := &ChatHandler{
 			conversationRepo: repo,
@@ -17,8 +16,8 @@ func TestNewSessionAfterPlanApproval(t *testing.T) {
 
 		h.newSessionAfterPlanApproval("2026-06-28-090000-plan")
 
-		if repo.StartNewConversationCallCount() != 1 {
-			t.Fatalf("expected StartNewConversation once, got %d", repo.StartNewConversationCallCount())
+		if repo.ContinueConversationCallCount() != 1 {
+			t.Fatalf("expected ContinueConversation once, got %d", repo.ContinueConversationCallCount())
 		}
 		if repo.AddMessageCallCount() != 1 {
 			t.Errorf("expected one hidden continue message, got %d adds", repo.AddMessageCallCount())
@@ -27,7 +26,6 @@ func TestNewSessionAfterPlanApproval(t *testing.T) {
 
 	t.Run("starts a new session even without a plan ID", func(t *testing.T) {
 		repo := &convmocks.FakeConversationRepository{}
-		repo.GetCurrentConversationTitleReturns("Original")
 
 		h := &ChatHandler{
 			conversationRepo: repo,
@@ -35,8 +33,8 @@ func TestNewSessionAfterPlanApproval(t *testing.T) {
 
 		h.newSessionAfterPlanApproval("")
 
-		if repo.StartNewConversationCallCount() != 1 {
-			t.Fatalf("expected StartNewConversation once, got %d", repo.StartNewConversationCallCount())
+		if repo.ContinueConversationCallCount() != 1 {
+			t.Fatalf("expected ContinueConversation once, got %d", repo.ContinueConversationCallCount())
 		}
 		if repo.AddMessageCallCount() != 1 {
 			t.Errorf("expected one hidden continue message, got %d adds", repo.AddMessageCallCount())

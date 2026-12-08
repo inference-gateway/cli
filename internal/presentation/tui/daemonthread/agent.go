@@ -398,7 +398,6 @@ func (a *Agent) mirrorUsage(usage runview.SessionUsageEvent) {
 	}
 	output := max(usage.OutputTokens-mirrored.TotalOutputTokens, 0)
 	cached := max(usage.CachedTokens-mirrored.TotalCachedTokens, 0)
-	a.repo.AddCachedTokens(cached)
 	if err := a.repo.AddTokenUsage(usage.Model, input, output, input+output, cached, 0); err != nil {
 		logger.Warn("daemon chat could not mirror the session's usage", "error", err)
 	}

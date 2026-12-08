@@ -285,7 +285,6 @@ func TestAgentMirrorsUsageOnlyWhenTheInputGrew(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			agent, repo := agentOver(thread)
-			repo.AddCachedTokens(seeded.TotalCachedTokens)
 			if err := repo.AddTokenUsage("m1", seeded.TotalInputTokens, seeded.TotalOutputTokens, seeded.TotalTokens, seeded.TotalCachedTokens, 0); err != nil {
 				t.Fatal(err)
 			}

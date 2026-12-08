@@ -12,13 +12,10 @@ import (
 )
 
 type FakeConversationRepository struct {
-	AddCachedTokensStub        func(int)
-	addCachedTokensMutex       sync.RWMutex
-	addCachedTokensArgsForCall []FakeConversationRepositoryAddCachedTokensArgs
-	AddMessageStub             func(domain.ConversationEntry) error
-	addMessageMutex            sync.RWMutex
-	addMessageArgsForCall      []FakeConversationRepositoryAddMessageArgs
-	addMessageReturns          struct {
+	AddMessageStub        func(domain.ConversationEntry) error
+	addMessageMutex       sync.RWMutex
+	addMessageArgsForCall []FakeConversationRepositoryAddMessageArgs
+	addMessageReturns     struct {
 		result1 error
 	}
 	addMessageReturnsOnCall map[int]struct {
@@ -49,6 +46,15 @@ type FakeConversationRepository struct {
 		result1 error
 	}
 	clearExceptFirstUserMessageReturnsOnCall map[int]struct {
+		result1 error
+	}
+	ContinueConversationStub        func() error
+	continueConversationMutex       sync.RWMutex
+	continueConversationArgsForCall []struct{}
+	continueConversationReturns     struct {
+		result1 error
+	}
+	continueConversationReturnsOnCall map[int]struct {
 		result1 error
 	}
 	DeleteMessagesAfterIndexStub        func(int) error
@@ -220,11 +226,6 @@ type FakeConversationRepository struct {
 	invocationsMutex sync.RWMutex
 }
 
-// FakeConversationRepositoryAddCachedTokensArgs holds the arguments of one call to AddCachedTokens.
-type FakeConversationRepositoryAddCachedTokensArgs struct {
-	Arg1 int
-}
-
 // FakeConversationRepositoryAddMessageArgs holds the arguments of one call to AddMessage.
 type FakeConversationRepositoryAddMessageArgs struct {
 	Arg1 domain.ConversationEntry
@@ -296,44 +297,6 @@ type FakeConversationRepositoryUpdateLastMessageArgs struct {
 // FakeConversationRepositoryUpdateLastMessageToolCallsArgs holds the arguments of one call to UpdateLastMessageToolCalls.
 type FakeConversationRepositoryUpdateLastMessageToolCallsArgs struct {
 	Arg1 *[]sdk.ChatCompletionMessageToolCall
-}
-
-func (fake *FakeConversationRepository) AddCachedTokens(arg1 int) {
-	fake.addCachedTokensMutex.Lock()
-	fake.addCachedTokensArgsForCall = append(fake.addCachedTokensArgsForCall, FakeConversationRepositoryAddCachedTokensArgs{arg1})
-	stub := fake.AddCachedTokensStub
-	fake.recordInvocation("AddCachedTokens", []interface{}{arg1})
-	fake.addCachedTokensMutex.Unlock()
-	if stub != nil {
-		stub(arg1)
-	}
-}
-
-func (fake *FakeConversationRepository) AddCachedTokensCallCount() int {
-	fake.addCachedTokensMutex.RLock()
-	defer fake.addCachedTokensMutex.RUnlock()
-	return len(fake.addCachedTokensArgsForCall)
-}
-
-func (fake *FakeConversationRepository) AddCachedTokensCalls(stub func(int)) {
-	fake.addCachedTokensMutex.Lock()
-	defer fake.addCachedTokensMutex.Unlock()
-	fake.AddCachedTokensStub = stub
-}
-
-func (fake *FakeConversationRepository) AddCachedTokensArgsForCall(i int) int {
-	fake.addCachedTokensMutex.RLock()
-	defer fake.addCachedTokensMutex.RUnlock()
-	argsForCall := fake.addCachedTokensArgsForCall[i]
-	return argsForCall.Arg1
-}
-
-func (fake *FakeConversationRepository) AddCachedTokensArgs() []FakeConversationRepositoryAddCachedTokensArgs {
-	fake.addCachedTokensMutex.RLock()
-	defer fake.addCachedTokensMutex.RUnlock()
-	args := make([]FakeConversationRepositoryAddCachedTokensArgs, len(fake.addCachedTokensArgsForCall))
-	copy(args, fake.addCachedTokensArgsForCall)
-	return args
 }
 
 func (fake *FakeConversationRepository) AddMessage(arg1 domain.ConversationEntry) error {
@@ -570,6 +533,58 @@ func (fake *FakeConversationRepository) ClearExceptFirstUserMessageReturnsOnCall
 		})
 	}
 	fake.clearExceptFirstUserMessageReturnsOnCall[i] = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeConversationRepository) ContinueConversation() error {
+	fake.continueConversationMutex.Lock()
+	ret, specificReturn := fake.continueConversationReturnsOnCall[len(fake.continueConversationArgsForCall)]
+	fake.continueConversationArgsForCall = append(fake.continueConversationArgsForCall, struct{}{})
+	stub := fake.ContinueConversationStub
+	fakeReturns := fake.continueConversationReturns
+	fake.recordInvocation("ContinueConversation", []interface{}{})
+	fake.continueConversationMutex.Unlock()
+	if stub != nil {
+		return stub()
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *FakeConversationRepository) ContinueConversationCallCount() int {
+	fake.continueConversationMutex.RLock()
+	defer fake.continueConversationMutex.RUnlock()
+	return len(fake.continueConversationArgsForCall)
+}
+
+func (fake *FakeConversationRepository) ContinueConversationCalls(stub func() error) {
+	fake.continueConversationMutex.Lock()
+	defer fake.continueConversationMutex.Unlock()
+	fake.ContinueConversationStub = stub
+}
+
+func (fake *FakeConversationRepository) ContinueConversationReturns(result1 error) {
+	fake.continueConversationMutex.Lock()
+	defer fake.continueConversationMutex.Unlock()
+	fake.ContinueConversationStub = nil
+	fake.continueConversationReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeConversationRepository) ContinueConversationReturnsOnCall(i int, result1 error) {
+	fake.continueConversationMutex.Lock()
+	defer fake.continueConversationMutex.Unlock()
+	fake.ContinueConversationStub = nil
+	if fake.continueConversationReturnsOnCall == nil {
+		fake.continueConversationReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.continueConversationReturnsOnCall[i] = struct {
 		result1 error
 	}{result1}
 }
