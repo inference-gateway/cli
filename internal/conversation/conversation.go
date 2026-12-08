@@ -436,6 +436,7 @@ func (r *InMemoryConversationRepository) AddTokenUsage(model string, inputTokens
 	r.sessionStats.TotalTokens += totalTokens
 	r.sessionStats.RequestCount++
 	r.sessionStats.LastInputTokens = inputTokens
+	r.sessionStats.TotalCachedTokens += max(cachedTokens, 0)
 	r.sessionStats.TotalCacheWriteTokens += max(cacheWriteTokens, 0)
 
 	if r.pricingService == nil || model == "" {
@@ -469,13 +470,25 @@ func (r *InMemoryConversationRepository) AddTokenUsage(model string, inputTokens
 	return nil
 }
 
-// AddCachedTokens accumulates provider-reported cached prompt tokens
-// (usage.prompt_tokens_details.cached_tokens) into the session totals.
-func (r *InMemoryConversationRepository) AddCachedTokens(tokens int) {
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
+// ContinueConversation starts the conversation that carries on from the
+// current one, titled after it, keeping the session's token and cost totals
+// with the last input reset since the new context starts afresh.
+func (r *InMemoryConversationRepository) ContinueConversation() error {
+	tokens, cost := r.GetSessionTokens(), r.GetSessionCostStats()
+	if err := r.StartNewConversation(continuedTitle(r.GetCurrentConversationTitle())); err != nil {
+		return err
+	}
+	r.carrySessionStats(tokens, cost)
+	return nil
+}
 
-	r.sessionStats.TotalCachedTokens += tokens
+func continuedTitle(title string) string {
+	return "Continued from " + title
+}
+
+func (r *InMemoryConversationRepository) carrySessionStats(tokens convdomain.SessionTokenStats, cost convdomain.SessionCostStats) {
+	tokens.LastInputTokens = 0
+	r.SetSessionStats(tokens, cost)
 }
 
 // GetSessionTokens returns the accumulated token statistics for the session

@@ -76,6 +76,17 @@ func (r *PersistentConversationRepository) SetOrigin(origin convdomain.Origin) {
 	r.origin = origin
 }
 
+// ContinueConversation is StartNewConversation titled after the current
+// conversation, keeping the session's token and cost totals.
+func (r *PersistentConversationRepository) ContinueConversation() error {
+	tokens, cost := r.GetSessionTokens(), r.GetSessionCostStats()
+	if err := r.StartNewConversation(continuedTitle(r.GetCurrentConversationTitle())); err != nil {
+		return err
+	}
+	r.carrySessionStats(tokens, cost)
+	return nil
+}
+
 // StartNewConversation saves the current conversation (if any), then begins a new conversation with a unique ID
 func (r *PersistentConversationRepository) StartNewConversation(title string) error {
 	r.metadataMutex.RLock()

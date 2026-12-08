@@ -813,10 +813,9 @@ func TestPerformRollover_CarriesTheSessionsTokenAndCostTotals(t *testing.T) {
 	for i := 0; i < 5; i++ {
 		addUserMessage(t, repo, "msg", time.Now())
 	}
-	if err := repo.AddTokenUsage("openai/gpt-4", 4821, 310, 5131, 0, 0); err != nil {
+	if err := repo.AddTokenUsage("openai/gpt-4", 4821, 310, 5131, 3100, 0); err != nil {
 		t.Fatalf("AddTokenUsage: %v", err)
 	}
-	repo.AddCachedTokens(3100)
 	before := repo.GetSessionTokens()
 
 	if _, err := mgr.PerformRollover(context.Background(), "openai/gpt-4", "channel-telegram-12345"); err != nil {

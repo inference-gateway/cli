@@ -830,7 +830,6 @@ func (s *Agent) storeIterationMetrics(
 	cached := 0
 	if details := effectiveUsage.PromptTokensDetails; details != nil && details.CachedTokens != nil && *details.CachedTokens > 0 {
 		cached = int(*details.CachedTokens)
-		s.conversationRepo.AddCachedTokens(cached)
 	}
 
 	cacheWrite := 0

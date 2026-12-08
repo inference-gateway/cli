@@ -67,11 +67,11 @@ func TestSessionTokenTracking(t *testing.T) {
 	}
 }
 
-func TestAddCachedTokens(t *testing.T) {
+func TestAddTokenUsageAccumulatesCachedTokens(t *testing.T) {
 	repo := NewInMemoryConversationRepository(nil, nil)
 
-	repo.AddCachedTokens(64)
-	repo.AddCachedTokens(1920)
+	_ = repo.AddTokenUsage("m", 100, 10, 110, 64, 0)
+	_ = repo.AddTokenUsage("m", 2000, 10, 2010, 1920, 0)
 
 	if got := repo.GetSessionTokens().TotalCachedTokens; got != 1984 {
 		t.Errorf("Expected 1984 cached tokens, got %d", got)

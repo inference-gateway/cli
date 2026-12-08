@@ -126,10 +126,8 @@ type ConversationRepository interface {
 	RewindToPrompt(prompt PromptRef) error
 
 	AddTokenUsage(model string, inputTokens, outputTokens, totalTokens, cachedTokens, cacheWriteTokens int) error
-	AddCachedTokens(tokens int)
 	GetSessionTokens() SessionTokenStats
 	GetSessionCostStats() SessionCostStats
-	SetSessionStats(tokenStats SessionTokenStats, costStats SessionCostStats)
 	StartWorking()
 	StopWorking()
 	GetActiveDuration() time.Duration
@@ -141,6 +139,7 @@ type ConversationRepository interface {
 	RemovePendingToolCallByID(toolCallID string)
 
 	StartNewConversation(title string) error
+	ContinueConversation() error
 	LoadConversation(ctx context.Context, conversationID string) error
 	GetCurrentConversationTitle() string
 	GetCurrentConversationID() string

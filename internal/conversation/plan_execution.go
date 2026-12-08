@@ -25,12 +25,12 @@ func PlanExecutionPrompt(planID string) string {
 	)
 }
 
-// StartPlanExecution starts the session an approved plan runs in: a fresh
-// conversation titled after the planning one, opened by a hidden message that
-// points the agent at the stored plan. The planning conversation stays stored.
+// StartPlanExecution starts the session an approved plan runs in: the
+// conversation continued from the planning one, opened by a hidden message
+// that points the agent at the stored plan. The planning conversation stays
+// stored.
 func StartPlanExecution(repo convdomain.ConversationRepository, planID string) error {
-	title := fmt.Sprintf("Continued from %s", repo.GetCurrentConversationTitle())
-	if err := repo.StartNewConversation(title); err != nil {
+	if err := repo.ContinueConversation(); err != nil {
 		return fmt.Errorf("starting the plan's session: %w", err)
 	}
 	return repo.AddMessage(convdomain.ConversationEntry{

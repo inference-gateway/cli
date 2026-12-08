@@ -406,7 +406,7 @@ func TestPersistentConversationRepository_TokenTracking(t *testing.T) {
 		assert.Equal(t, 200, stats.TotalTokens)
 		assert.Equal(t, 2, stats.RequestCount)
 
-		repo.AddCachedTokens(60)
+		assert.NoError(t, repo.AddTokenUsage("test-model", 0, 0, 0, 60, 0))
 
 		stats = repo.GetSessionTokens()
 		assert.Equal(t, 60, stats.TotalCachedTokens)
