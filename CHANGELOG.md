@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.272.0](https://github.com/inference-gateway/cli/compare/v0.271.0...v0.272.0) (2026-12-08)
+
+### 🚀 Features
+
+* **cli:** add infer artifacts list, pull and push commands ([#2033](https://github.com/inference-gateway/cli/issues/2033)) ([7c2cef0](https://github.com/inference-gateway/cli/commit/7c2cef07df45714682ee923e050c17827f2caa02)), references [#2032](https://github.com/inference-gateway/cli/issues/2032) [inference-gateway/docs#1406](https://github.com/inference-gateway/docs/issues/1406) [#2032](https://github.com/inference-gateway/cli/issues/2032)
+* **daemon:** add write_download to push a file onto a session's computer ([#2032](https://github.com/inference-gateway/cli/issues/2032)) ([b4c0bde](https://github.com/inference-gateway/cli/commit/b4c0bde63eb46142065c280c544066307960c704)), references [inference-gateway/desktop#805](https://github.com/inference-gateway/desktop/issues/805)
+
+### 🐛 Bug Fixes
+
+* **daemon:** carry the session's usage and stats on resume ([#2034](https://github.com/inference-gateway/cli/issues/2034)) ([5a35f9c](https://github.com/inference-gateway/cli/commit/5a35f9c378de2ed18527f5a0c5cd68b8c3bc65ba)), references [desktop#808](https://github.com/desktop/issues/808) [desktop#808](https://github.com/desktop/issues/808)
+
 ## [0.271.0](https://github.com/inference-gateway/cli/compare/v0.270.3...v0.271.0) (2026-12-07)
 
 ### 🚀 Features
