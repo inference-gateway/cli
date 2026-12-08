@@ -208,11 +208,15 @@ func VisibleMessages(entries []convdomain.ConversationEntry) []sdk.Message {
 
 // ReseedConversation starts a fresh conversation titled "Continued from <old
 // title>" and seeds it with the given messages. The old conversation is
-// preserved in storage. Per-message save failures are logged, not returned.
+// preserved in storage, and the session's token and cost totals carry on, so
+// a continued chat keeps what it spent. Per-message save failures are logged.
 func ReseedConversation(repo convdomain.ConversationRepository, messages []sdk.Message, model string) error {
+	tokens, cost := repo.GetSessionTokens(), repo.GetSessionCostStats()
 	if err := repo.StartNewConversation(fmt.Sprintf("Continued from %s", repo.GetCurrentConversationTitle())); err != nil {
 		return err
 	}
+	tokens.LastInputTokens = 0
+	repo.SetSessionStats(tokens, cost)
 	for _, msg := range messages {
 		entry := convdomain.ConversationEntry{
 			Message: msg,

@@ -182,6 +182,9 @@ type FakeConversationRepository struct {
 	rewindToPromptReturnsOnCall map[int]struct {
 		result1 error
 	}
+	SetSessionStatsStub             func(domain.SessionTokenStats, domain.SessionCostStats)
+	setSessionStatsMutex            sync.RWMutex
+	setSessionStatsArgsForCall      []FakeConversationRepositorySetSessionStatsArgs
 	StartNewConversationStub        func(string) error
 	startNewConversationMutex       sync.RWMutex
 	startNewConversationArgsForCall []FakeConversationRepositoryStartNewConversationArgs
@@ -281,6 +284,12 @@ type FakeConversationRepositoryRemovePendingToolCallByIDArgs struct {
 // FakeConversationRepositoryRewindToPromptArgs holds the arguments of one call to RewindToPrompt.
 type FakeConversationRepositoryRewindToPromptArgs struct {
 	Arg1 domain.PromptRef
+}
+
+// FakeConversationRepositorySetSessionStatsArgs holds the arguments of one call to SetSessionStats.
+type FakeConversationRepositorySetSessionStatsArgs struct {
+	Arg1 domain.SessionTokenStats
+	Arg2 domain.SessionCostStats
 }
 
 // FakeConversationRepositoryStartNewConversationArgs holds the arguments of one call to StartNewConversation.
@@ -1446,6 +1455,44 @@ func (fake *FakeConversationRepository) RewindToPromptReturnsOnCall(i int, resul
 	fake.rewindToPromptReturnsOnCall[i] = struct {
 		result1 error
 	}{result1}
+}
+
+func (fake *FakeConversationRepository) SetSessionStats(arg1 domain.SessionTokenStats, arg2 domain.SessionCostStats) {
+	fake.setSessionStatsMutex.Lock()
+	fake.setSessionStatsArgsForCall = append(fake.setSessionStatsArgsForCall, FakeConversationRepositorySetSessionStatsArgs{arg1, arg2})
+	stub := fake.SetSessionStatsStub
+	fake.recordInvocation("SetSessionStats", []interface{}{arg1, arg2})
+	fake.setSessionStatsMutex.Unlock()
+	if stub != nil {
+		stub(arg1, arg2)
+	}
+}
+
+func (fake *FakeConversationRepository) SetSessionStatsCallCount() int {
+	fake.setSessionStatsMutex.RLock()
+	defer fake.setSessionStatsMutex.RUnlock()
+	return len(fake.setSessionStatsArgsForCall)
+}
+
+func (fake *FakeConversationRepository) SetSessionStatsCalls(stub func(domain.SessionTokenStats, domain.SessionCostStats)) {
+	fake.setSessionStatsMutex.Lock()
+	defer fake.setSessionStatsMutex.Unlock()
+	fake.SetSessionStatsStub = stub
+}
+
+func (fake *FakeConversationRepository) SetSessionStatsArgsForCall(i int) (domain.SessionTokenStats, domain.SessionCostStats) {
+	fake.setSessionStatsMutex.RLock()
+	defer fake.setSessionStatsMutex.RUnlock()
+	argsForCall := fake.setSessionStatsArgsForCall[i]
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeConversationRepository) SetSessionStatsArgs() []FakeConversationRepositorySetSessionStatsArgs {
+	fake.setSessionStatsMutex.RLock()
+	defer fake.setSessionStatsMutex.RUnlock()
+	args := make([]FakeConversationRepositorySetSessionStatsArgs, len(fake.setSessionStatsArgsForCall))
+	copy(args, fake.setSessionStatsArgsForCall)
+	return args
 }
 
 func (fake *FakeConversationRepository) StartNewConversation(arg1 string) error {

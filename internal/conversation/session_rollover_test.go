@@ -800,3 +800,36 @@ func TestMaybeRollover_PointerStrategyIdleTrigger(t *testing.T) {
 	}
 	assertPointerCheckpoint(t, pointerText, originalID)
 }
+
+func TestPerformRollover_CarriesTheSessionsTokenAndCostTotals(t *testing.T) {
+	mgr, repo, _, _, cleanup := newRolloverManagerForTest(t, 80, 30)
+	defer cleanup()
+	if _, _, err := mgr.ResolveSessionID("channel-telegram-12345"); err != nil {
+		t.Fatalf("resolve: %v", err)
+	}
+	if err := repo.StartNewConversation("Initial"); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	for i := 0; i < 5; i++ {
+		addUserMessage(t, repo, "msg", time.Now())
+	}
+	if err := repo.AddTokenUsage("openai/gpt-4", 4821, 310, 5131, 0, 0); err != nil {
+		t.Fatalf("AddTokenUsage: %v", err)
+	}
+	repo.AddCachedTokens(3100)
+	before := repo.GetSessionTokens()
+
+	if _, err := mgr.PerformRollover(context.Background(), "openai/gpt-4", "channel-telegram-12345"); err != nil {
+		t.Fatalf("PerformRollover: %v", err)
+	}
+	after := repo.GetSessionTokens()
+	if after.TotalInputTokens != before.TotalInputTokens || after.TotalOutputTokens != before.TotalOutputTokens || after.TotalCachedTokens != 3100 || after.RequestCount != before.RequestCount {
+		t.Fatalf("the continued session must keep the totals: before %+v, after %+v", before, after)
+	}
+	if after.LastInputTokens != 0 {
+		t.Fatalf("the continued session starts with an empty context, got last input %d", after.LastInputTokens)
+	}
+	if got := repo.GetCurrentConversationMetadata().TokenStats; got.TotalInputTokens != before.TotalInputTokens {
+		t.Fatalf("the continued conversation's metadata must carry the totals, got %+v", got)
+	}
+}

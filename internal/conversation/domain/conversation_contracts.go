@@ -129,6 +129,7 @@ type ConversationRepository interface {
 	AddCachedTokens(tokens int)
 	GetSessionTokens() SessionTokenStats
 	GetSessionCostStats() SessionCostStats
+	SetSessionStats(tokenStats SessionTokenStats, costStats SessionCostStats)
 	StartWorking()
 	StopWorking()
 	GetActiveDuration() time.Duration
