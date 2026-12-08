@@ -61,6 +61,7 @@ func TestOptimizeMessages_EmitsStartedAndCompletedEvents_OnForce(t *testing.T) {
 	t.Cleanup(func() { models.SetGatewayContextWindows(nil) })
 	mockClient := createMockSDKClient(t, "compact summary")
 	optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           true,
 		AutoAt:            80,
 		BufferSize:        2,
@@ -107,6 +108,7 @@ func TestOptimizeMessages_FailedSummaryEmitsFailedAndBacksOff(t *testing.T) {
 	mockClient := createMockSDKClient(t, "unused")
 	mockClient.GenerateContentReturns(nil, errors.New("provider unavailable"))
 	optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           true,
 		AutoAt:            80,
 		BufferSize:        2,
@@ -142,6 +144,7 @@ func TestOptimizeMessages_FailedSummaryEmitsFailedAndBacksOff(t *testing.T) {
 func TestOptimizeMessages_NoEventsWhenBelowThreshold(t *testing.T) {
 	mockClient := createMockSDKClient(t, "should not be called")
 	optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           true,
 		AutoAt:            80,
 		BufferSize:        2,
@@ -162,6 +165,7 @@ func TestOptimizeMessages_NoEventsWhenBelowThreshold(t *testing.T) {
 func TestOptimizeMessages_NoEventsWhenOptimizerDisabled(t *testing.T) {
 	mockClient := createMockSDKClient(t, "ignored")
 	optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           false,
 		AutoAt:            80,
 		BufferSize:        2,
@@ -181,6 +185,7 @@ func TestOptimizeMessages_NoEventsWhenOptimizerDisabled(t *testing.T) {
 func TestOptimizeMessages_DebugGateOff_NoStreamEvents(t *testing.T) {
 	mockClient := createMockSDKClient(t, "compact summary")
 	optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           true,
 		AutoAt:            80,
 		BufferSize:        2,

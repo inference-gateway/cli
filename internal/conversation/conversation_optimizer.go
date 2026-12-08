@@ -63,11 +63,11 @@ func NewConversationOptimizer(cfg OptimizerConfig) convdomain.ConversationOptimi
 		cfg.KeepFirstMessages = 2
 	}
 	if cfg.Strategy == "" {
-		cfg.Strategy = config.CompactStrategySummary
+		cfg.Strategy = config.CompactStrategyPointer
 	}
 	if cfg.Strategy != config.CompactStrategySummary && cfg.Strategy != config.CompactStrategyPointer {
-		logger.Warn("unknown compact.strategy, falling back to summary", "provided", cfg.Strategy)
-		cfg.Strategy = config.CompactStrategySummary
+		logger.Warn("unknown compact.strategy, falling back to pointer", "provided", cfg.Strategy)
+		cfg.Strategy = config.CompactStrategyPointer
 	}
 
 	tokenizer := cfg.Tokenizer
