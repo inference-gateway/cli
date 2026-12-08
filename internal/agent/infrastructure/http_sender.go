@@ -62,6 +62,9 @@ func (s *HTTPEmailSender) SendEmail(ctx context.Context, email agentdomain.Email
 		return fmt.Errorf("building email request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if s.cfg.BearerToken != "" {
+		req.Header.Set("Authorization", "Bearer "+s.cfg.BearerToken)
+	}
 	for name, value := range s.cfg.Headers {
 		req.Header.Set(name, value)
 	}

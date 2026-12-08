@@ -1485,7 +1485,8 @@ tools:
 
 The `http` provider posts `{to, subject, text, html, attachments: [{filename, content_type, content}]}` with
 base64 content to a JSON mail API. The shape matches AgentMail's send endpoint, so an agent inbox works by config
-alone:
+alone. `bearer_token` becomes the `Authorization: Bearer` header, and `headers` carries any other credential and
+wins over it:
 
 ```yaml
 tools:
@@ -1495,8 +1496,17 @@ tools:
     default_recipient: me@example.com
     http:
       url: https://api.agentmail.to/v0/inboxes/${AGENTMAIL_INBOX_ID}/messages/send
-      headers:
-        Authorization: Bearer ${AGENTMAIL_API_KEY}
+      bearer_token: ${AGENTMAIL_API_KEY}
+```
+
+The same inbox by environment alone, which is how a workspace pod without a `tools.yaml` gets it:
+
+```bash
+INFER_TOOLS_SEND_EMAIL_ENABLED=true
+INFER_TOOLS_SEND_EMAIL_PROVIDER=http
+INFER_TOOLS_SEND_EMAIL_HTTP_URL=https://api.agentmail.to/v0/inboxes/agent@agentmail.to/messages/send
+INFER_TOOLS_SEND_EMAIL_HTTP_BEARER_TOKEN=am_...
+INFER_TOOLS_SEND_EMAIL_DEFAULT_RECIPIENT=me@example.com
 ```
 
 **Security:**

@@ -129,7 +129,7 @@ func TestMaskSecrets(t *testing.T) {
 		"tools": map[string]any{
 			"send_email": map[string]any{
 				"smtp":  map[string]any{"password": "pw", "username": "u"},
-				"http":  map[string]any{"headers": map[string]any{"Authorization": "Bearer k", "X-Empty": ""}},
+				"http":  map[string]any{"bearer_token": "tok", "headers": map[string]any{"Authorization": "Bearer k", "X-Empty": ""}},
 				"empty": map[string]any{"password": ""},
 			},
 		},
@@ -146,6 +146,7 @@ func TestMaskSecrets(t *testing.T) {
 		{"url untouched", root["gateway"].(map[string]any)["url"], "http://x"},
 		{"smtp password", sendEmail["smtp"].(map[string]any)["password"], "***"},
 		{"username untouched", sendEmail["smtp"].(map[string]any)["username"], "u"},
+		{"bearer token", sendEmail["http"].(map[string]any)["bearer_token"], "***"},
 		{"header value", sendEmail["http"].(map[string]any)["headers"].(map[string]any)["Authorization"], "***"},
 		{"empty header stays empty", sendEmail["http"].(map[string]any)["headers"].(map[string]any)["X-Empty"], ""},
 		{"empty password stays empty", sendEmail["empty"].(map[string]any)["password"], ""},

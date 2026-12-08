@@ -617,11 +617,13 @@ type SMTPEmailConfig struct {
 
 // HTTPEmailConfig is a JSON mail API the SendEmail tool posts to. The body is
 // {to, subject, text, html, attachments: [{filename, content_type, content}]}
-// with base64 content, which matches AgentMail's send endpoint. Headers carry
-// the credential, such as Authorization: Bearer ${API_KEY}.
+// with base64 content, which matches AgentMail's send endpoint. BearerToken
+// becomes an Authorization: Bearer header, so one env var carries the
+// credential. Headers carry any other credential and win over it.
 type HTTPEmailConfig struct {
-	URL     string            `yaml:"url" mapstructure:"url"`
-	Headers map[string]string `yaml:"headers" mapstructure:"headers"`
+	URL         string            `yaml:"url" mapstructure:"url"`
+	BearerToken string            `yaml:"bearer_token" mapstructure:"bearer_token"`
+	Headers     map[string]string `yaml:"headers" mapstructure:"headers"`
 }
 
 // ImageGenerationToolConfig contains settings for the ImageGeneration tool,
