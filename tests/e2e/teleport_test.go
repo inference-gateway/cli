@@ -11,12 +11,14 @@ import (
 	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"math/big"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -341,4 +343,68 @@ func TestTeleportKeepsTheAgentsOfTheHomeASessionLeft(t *testing.T) {
 	reply := relay.next("agent")
 	require.Empty(t, reply["error"], "the switch must not be resolved again on daemon B, which has no agent files\ndaemon A output:\n%s\ndaemon B output:\n%s", a.output, b.output)
 	require.Equal(t, "mia", reply["agent"])
+}
+
+// inferArtifacts runs one `infer artifacts` command against daemon d, as a
+// shell on d's machine would, and returns its output and exit code.
+func inferArtifacts(t *testing.T, d *daemonProc, home, project string, args ...string) (string, int) {
+	t.Helper()
+	cmd := exec.Command(binPath, append([]string{"artifacts", "--project-dir", project}, args...)...)
+	cmd.Dir = t.TempDir()
+	cmd.Env = append(os.Environ(),
+		"HOME="+home,
+		"INFER_BROWSER_USE_ENABLED=true",
+		"INFER_BROWSER_USE_BACKEND=extension",
+		"INFER_BROWSER_USE_EXTENSION_PORT="+strconv.Itoa(d.port),
+		"INFER_BROWSER_USE_EXTENSION_TOKEN="+daemonToken,
+	)
+	out, err := cmd.CombinedOutput()
+	code := 0
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		code = exit.ExitCode()
+	} else {
+		require.NoError(t, err, "output:\n%s", out)
+	}
+	return string(out), code
+}
+
+// TestArtifactsCommandsReachATeleportedSession pushes a file to a teleported
+// session's computer from a shell at home, lists it back next to a staged
+// upload there, and pulls the upload home.
+func TestArtifactsCommandsReachATeleportedSession(t *testing.T) {
+	homeA, homeB := t.TempDir(), t.TempDir()
+	a, b, _ := peersIn(t, homeA, homeB, "")
+	project := gitProject(t)
+	desktop := dialDaemon(t, a, "desktop")
+	threadID := openThread(desktop, project, "auto")
+	stages := teleport(desktop, project, threadID, "b", uuid.NewString())
+	require.Equal(t, []string{"provisioning", "checkpointing", "restoring", "ready"}, stages, "daemon A output:\n%s\ndaemon B output:\n%s", a.output, b.output)
+
+	report := filepath.Join(t.TempDir(), "report.pdf")
+	require.NoError(t, os.WriteFile(report, []byte("pdf-bytes"), 0644))
+	out, code := inferArtifacts(t, a, homeA, project, "push", threadID, report)
+	require.Equal(t, 0, code, out)
+	landed := filepath.Join(homeB, ".infer", "artifacts", "downloads", "report.pdf")
+	require.Contains(t, out, landed)
+	require.FileExists(t, landed)
+
+	uploads := filepath.Join(homeB, ".infer", "artifacts", "uploads")
+	require.NoError(t, os.MkdirAll(uploads, 0755))
+	require.NoError(t, os.WriteFile(filepath.Join(uploads, "handoff.csv"), []byte("a,b"), 0644))
+	out, code = inferArtifacts(t, a, homeA, project, "list", threadID, "--format", "json")
+	require.Equal(t, 0, code, out)
+	require.Contains(t, out, `"name": "handoff.csv"`)
+
+	out, code = inferArtifacts(t, a, homeA, project, "pull", threadID, "handoff.csv")
+	require.Equal(t, 0, code, out)
+	pulled := filepath.Join(homeA, ".infer", "artifacts", "downloads", "handoff.csv")
+	require.Contains(t, out, pulled)
+	data, err := os.ReadFile(pulled)
+	require.NoError(t, err)
+	require.Equal(t, "a,b", string(data))
+
+	out, code = inferArtifacts(t, a, homeA, project, "push", threadID, report)
+	require.Equal(t, 0, code, out)
+	require.FileExists(t, filepath.Join(homeB, ".infer", "artifacts", "downloads", "report-2.pdf"), "a second push must not overwrite")
 }

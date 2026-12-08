@@ -698,6 +698,27 @@ infer sessions stop <session-id>                              # stop the agent, 
 
 See [Workspaces and teleports](daemon.md#workspaces-and-teleports) for the workspaces and the lease model.
 
+### `infer artifacts`
+
+Move files between this shell and the computer a session runs on. Like `infer sessions`, these commands dial the
+local daemon's binding, which relays them to the workspace that owns the session, so they reach a teleported
+session's pod:
+
+```bash
+infer artifacts list <session-id>                        # the session's artifacts and the uploads/ staged on its computer
+infer artifacts list <session-id> --format json          # the artifacts array as the daemon answers it
+infer artifacts pull <session-id> <name>                 # save one on this machine under ~/.infer/artifacts/downloads/
+infer artifacts pull <session-id> <name> --out ./report.pdf
+infer artifacts push <session-id> ./report.pdf           # send it to ~/.infer/artifacts/downloads/ on the session's computer
+```
+
+- `--project-dir` names the conversation's project, the current directory by default.
+- `pull` saves to `~/.infer/artifacts/downloads/` by default, the same folder a pushed file lands in on a computer, so
+  `downloads/` is what arrived from another machine and `uploads/` is what is staged to leave it. `--out` names a
+  folder or a file path. An existing name gets a `-2` style suffix, never an overwrite, and the command prints the path.
+- `push` refuses a file over `daemon.max_download_mb` (default 10 MB) before sending it, naming the size and the cap,
+  and prints where the file landed.
+
 ### `infer workspaces`
 
 List the workspaces sessions can run in and be teleported to, the ones `daemon.yaml` names, and whether each is

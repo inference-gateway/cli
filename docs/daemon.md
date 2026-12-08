@@ -407,6 +407,14 @@ infer sessions run <session-id> "continue please"      # one turn through the da
 infer sessions stop <session-id>                       # stop the agent and delete its remote runtime, also one it left
 ```
 
+`infer artifacts` moves files to and from the computer a session runs on, through the same binding:
+
+```bash
+infer artifacts list <session-id>                      # the session's artifacts and its computer's uploads/
+infer artifacts pull <session-id> report.pdf           # save it under ~/.infer/artifacts/downloads/ here
+infer artifacts push <session-id> ./report.pdf         # send it to ~/.infer/artifacts/downloads/ on the computer
+```
+
 A teleport starts on the daemon that owns the session. A daemon that only relays a session refuses to
 teleport it with `session <id> is owned by workspace <name>`, with one exception: it brings back a session
 that left it. `infer sessions teleport <session-id> --to <this daemon>` asks the owner to quiesce the

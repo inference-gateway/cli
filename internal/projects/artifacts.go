@@ -15,6 +15,14 @@ import (
 // session's artifacts dir.
 var ErrArtifactName = errors.New("an artifact name is one file name under the session's artifacts dir")
 
+// The folders under a computer's ~/.infer/artifacts that files cross the
+// daemon binding through: downloads for what arrived from another machine,
+// uploads for what is staged to leave it.
+const (
+	DownloadsDirName = "downloads"
+	UploadsDirName   = "uploads"
+)
+
 // Artifact is one file a session saved under its artifacts dir.
 type Artifact struct {
 	Name       string    `json:"name"`

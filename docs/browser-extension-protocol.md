@@ -573,8 +573,9 @@ A refusal carries its `error` and, when a caller matches the refusal itself, its
 `select_model`, `set_mode`, `select_agent`, `tool_request`, `completion_request`,
 `list_artifacts`, `read_artifact`, `write_download` and `read_frame` carry an optional `project_dir`.
 They run on the connection's thread when it is in that project, else on the
-live thread of the session `id` names, else on any running worker there, else
-on a fresh worker started in that project, except `read_frame` (see
+thread of the session `id` names when the daemon knows it, relaunching its
+worker where the session lives, else on any running worker there, else on a
+fresh worker started in that project, except `read_frame` (see
 [Session screen](#session-screen)). Without `project_dir` they run on the
 connection's thread. Their replies go to the requesting connection only.
 

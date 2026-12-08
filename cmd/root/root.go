@@ -12,6 +12,7 @@ import (
 	cobra "github.com/spf13/cobra"
 
 	agents "github.com/inference-gateway/cli/cmd/agents"
+	artifactscmd "github.com/inference-gateway/cli/cmd/artifacts"
 	avatarscmd "github.com/inference-gateway/cli/cmd/avatars"
 	binaries "github.com/inference-gateway/cli/cmd/binaries"
 	chat "github.com/inference-gateway/cli/cmd/chat"
@@ -120,6 +121,7 @@ deployment, monitoring, and management of inference services.`,
 		resetcmd.NewCommand(state),
 		roomscmd.NewCommand(state, renderer),
 		sessionscmd.NewCommand(state),
+		artifactscmd.NewCommand(state),
 		shortcutscmd.NewCommand(state),
 		skills.NewCommand(state, renderer),
 		stats.NewCommand(state, renderer),

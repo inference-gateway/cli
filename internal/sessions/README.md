@@ -41,7 +41,8 @@ go to the worker's stdin, and worker stdout lines go to the thread's clients, on
   back to that worker's stdin, so the worker's Browser tools resolve without binding a port. Commands serialize
   across threads, because one browser serves them, and the thread's clients never see the frames.
 - **Panel requests** - `list_*`, `read_artifact`, `write_download`, `select_model`, `set_mode`, `tool_request` and `completion_request` run on the
-  client's thread when it is in the frame's `project_dir`, else on any live worker there, else on a fresh idle
+  client's thread when it is in the frame's `project_dir`, else on the thread of the session `id` names when the
+  registry knows it, relaunched where the session lives, else on any live worker there, else on a fresh idle
   one. A `write_download` over `daemon.max_download_mb` is refused by the registry before any relay. The reply
   (`conversations`, `models`, `artifacts`, `artifact`, `download_written`, `tool_result`, `completion_result`, ...) goes back to the requester
   only. A `tool_result` and a `completion_result` reach the request with the same `id`, so concurrent ones never cross.
