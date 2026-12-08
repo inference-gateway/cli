@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.273.0](https://github.com/inference-gateway/cli/compare/v0.272.0...v0.273.0) (2026-12-08)
+
+### 🚀 Features
+
+* **compact:** default the strategy to pointer ([#2036](https://github.com/inference-gateway/cli/issues/2036)) ([92f3998](https://github.com/inference-gateway/cli/commit/92f3998af6f09eff56f6b067d439ffbe2fb7118a)), references [inference-gateway/docs#1406](https://github.com/inference-gateway/docs/issues/1406)
+
+### 🐛 Bug Fixes
+
+* **conversation:** keep the session's token and cost totals across a rollover ([#2035](https://github.com/inference-gateway/cli/issues/2035)) ([0126fc3](https://github.com/inference-gateway/cli/commit/0126fc378944a493be1c52293140b83af0817c3a)), references [#2034](https://github.com/inference-gateway/cli/issues/2034) [#2034](https://github.com/inference-gateway/cli/issues/2034)
+
 ## [0.272.0](https://github.com/inference-gateway/cli/compare/v0.271.0...v0.272.0) (2026-12-08)
 
 ### 🚀 Features
