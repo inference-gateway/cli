@@ -23,14 +23,6 @@ const (
 	outboundDownloadWritten = "download_written"
 )
 
-// The folders under this computer's ~/.infer/artifacts that files cross the
-// binding through: downloads for what clients push here, uploads for what
-// the agent or a person here stages for clients to pull.
-const (
-	downloadsDirName = "downloads"
-	uploadsDirName   = "uploads"
-)
-
 // artifactsFrame answers list_artifacts with the session's files, newest first.
 type artifactsFrame struct {
 	Type      string              `json:"type"`
@@ -87,7 +79,7 @@ func (a *artifacts) list(id string) {
 }
 
 func (a *artifacts) uploadsDir() string {
-	return filepath.Join(a.transfersDir(), uploadsDirName)
+	return filepath.Join(a.transfersDir(), projects.UploadsDirName)
 }
 
 // writeDownload lands one base64 file in this computer's downloads folder,
@@ -110,7 +102,7 @@ func (a *artifacts) store(name, data string) (string, int64, error) {
 	if size > a.maxDownload {
 		return "", 0, fmt.Errorf("%s is %s, over the %s a download may be - raise daemon.max_download_mb to take it", name, formatting.FormatBytes(size), formatting.FormatBytes(a.maxDownload))
 	}
-	path, err := projects.WriteArtifact(filepath.Join(a.transfersDir(), downloadsDirName), name, content)
+	path, err := projects.WriteArtifact(filepath.Join(a.transfersDir(), projects.DownloadsDirName), name, content)
 	return path, size, err
 }
 

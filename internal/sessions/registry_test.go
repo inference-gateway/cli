@@ -832,3 +832,23 @@ func TestRegistryRefusesAnOversizedDownloadBeforeRelaying(t *testing.T) {
 		t.Fatalf("a download under the cap must reach a worker, launched %d", l.count())
 	}
 }
+
+func TestRegistryPanelRequestsRelaunchTheNamedSessionsWorker(t *testing.T) {
+	l := &launcher{}
+	r := NewRegistry(l.launch, time.Hour)
+	follower, requester := &sessionsmocks.FakeClient{}, &sessionsmocks.FakeClient{}
+	handle(r, follower, `{"type":"new_session","project_dir":"/proj"}`)
+	handle(r, follower, `{"type":"new_session","project_dir":"/proj"}`)
+	id := l.keys[0].ConversationID
+	r.mu.Lock()
+	r.threads[l.keys[0]].worker = nil
+	r.mu.Unlock()
+
+	handle(r, requester, `{"type":"list_artifacts","project_dir":"/proj","id":"`+id+`"}`)
+	if l.count() != 3 || l.keys[2] != l.keys[0] {
+		t.Fatalf("a request naming a known session must relaunch that session's worker, not borrow another, launched %d: %v", l.count(), l.keys)
+	}
+	if relaunched, _ := l.worker(2); relaunched.SendCallCount() != 1 {
+		t.Fatalf("the relaunched worker must take the frame, got %d sends", relaunched.SendCallCount())
+	}
+}

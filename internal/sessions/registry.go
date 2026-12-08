@@ -459,10 +459,11 @@ func (r *Registry) resolveAgent(dir string, opts sessionsdomain.ThreadOptions) (
 }
 
 // pickLocked picks the thread a panel request runs on: the client's own when
-// it is in the requested project dir, else the live thread of the session the
-// request names, else any live one there, else a fresh thread in that dir that
-// nobody follows. A request in runsOnlyOnItsSession runs on the thread it
-// names or fails.
+// it is in the requested project dir, else the thread of the session the
+// request names unless it is at rest mid-teleport, its worker relaunched where
+// the session lives, else any live one there,
+// else a fresh thread in that dir that nobody follows. A request in
+// runsOnlyOnItsSession runs on the thread it names or fails.
 func (r *Registry) pickLocked(c sessionsdomain.Client, f clientFrame) (*thread, error) {
 	own := r.subs[c]
 	if f.ProjectDir == "" {
@@ -485,7 +486,7 @@ func (r *Registry) pickLocked(c sessionsdomain.Client, f clientFrame) (*thread, 
 	if own != nil && own.key.ProjectDir == dir {
 		return own, nil
 	}
-	if named != nil && named.worker != nil {
+	if named != nil && !named.atRest {
 		return named, nil
 	}
 	for _, t := range r.threads {
