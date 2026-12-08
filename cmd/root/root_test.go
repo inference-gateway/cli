@@ -18,7 +18,7 @@ import (
 func TestCommandTopology(t *testing.T) {
 	command := NewCommand()
 	want := []string{
-		"agents", "avatars", "binaries", "chat", "compute", "config", "conversation-title", "conversations", "daemon", "debug", "env",
+		"agents", "artifacts", "avatars", "binaries", "chat", "compute", "config", "conversation-title", "conversations", "daemon", "debug", "env",
 		"export", "gateway", "gpu", "headless", "init", "insights", "keybindings", "mcp", "migrate", "models", "plans",
 		"plugins", "reset", "rooms", "sessions", "shortcuts", "skills", "stats", "status", "tools", "traces", "version", "workspaces",
 	}
