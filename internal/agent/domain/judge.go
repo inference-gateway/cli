@@ -80,7 +80,7 @@ type JudgeApprover interface {
 // for a single-call batch. Unknown ids or decisions are dropped so the caller
 // fails closed per call. Only unparseable output is an error.
 func ParseJudgeVerdicts(raw string, ids []string) (map[string]JudgeVerdict, error) {
-	payload, err := outermostJSON(strings.TrimSpace(raw))
+	payload, err := OutermostJSON(strings.TrimSpace(raw))
 	if err != nil {
 		return nil, err
 	}
@@ -112,9 +112,9 @@ func ParseJudgeVerdicts(raw string, ids []string) (map[string]JudgeVerdict, erro
 	return byID, nil
 }
 
-// outermostJSON returns the outermost JSON array or object of trimmed,
-// whichever opens first.
-func outermostJSON(trimmed string) (string, error) {
+// OutermostJSON returns the outermost JSON array or object of trimmed,
+// whichever opens first, so a model's prose around its answer is dropped.
+func OutermostJSON(trimmed string) (string, error) {
 	open, closing := byte('['), byte(']')
 	arrayStart, objectStart := strings.IndexByte(trimmed, '['), strings.IndexByte(trimmed, '{')
 	if arrayStart < 0 || (objectStart >= 0 && objectStart < arrayStart) {
@@ -123,7 +123,7 @@ func outermostJSON(trimmed string) (string, error) {
 	start := strings.IndexByte(trimmed, open)
 	end := strings.LastIndexByte(trimmed, closing)
 	if start < 0 || end <= start {
-		return "", fmt.Errorf("judge returned no JSON: %.200s", trimmed)
+		return "", fmt.Errorf("no JSON in model answer: %.200s", trimmed)
 	}
 	return trimmed[start : end+1], nil
 }

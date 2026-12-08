@@ -1338,6 +1338,12 @@ func (c *ServiceContainer) GetGatewaySupervisor() *gateway.Supervisor {
 	return c.gatewayManager
 }
 
+// GetCompleter answers one-shot side calls through the gateway, for a command
+// that has no chat session.
+func (c *ServiceContainer) GetCompleter() llm.Completer {
+	return llm.New(c.createRawSDKClient())
+}
+
 // BackgroundShellService returns the background shell service
 func (c *ServiceContainer) BackgroundShellService() *scheduler.BackgroundShellService {
 	if c.backgroundShellService == nil {

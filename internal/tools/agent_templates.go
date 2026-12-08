@@ -32,15 +32,17 @@ const (
 var ErrAgentExists = errors.New("agent file exists")
 
 // AgentSpec is an agent to write: its name and role, and the frontmatter the
-// user chose. An empty Description takes the role template's.
+// user chose. An empty Description takes the role template's, and empty
+// Instructions take its body.
 type AgentSpec struct {
-	Name        string
-	Role        string
-	Description string
-	Emoji       string
-	Model       string
-	Workspace   string
-	Tools       []string
+	Name         string
+	Role         string
+	Description  string
+	Instructions string
+	Emoji        string
+	Model        string
+	Workspace    string
+	Tools        []string
 }
 
 // AgentTemplateRoles names the roles that have a template of their own.
@@ -81,7 +83,7 @@ func RenderAgent(spec AgentSpec) ([]byte, error) {
 	writeFrontmatterLine(&out, "workspace", strings.TrimSpace(spec.Workspace))
 	writeFrontmatterList(&out, "tools", spec.Tools)
 	out.WriteString("---\n\n")
-	out.WriteString(strings.TrimSpace(body))
+	out.WriteString(strings.TrimSpace(cmp.Or(spec.Instructions, body)))
 	out.WriteString("\n")
 	return out.Bytes(), nil
 }

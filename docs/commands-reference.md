@@ -322,11 +322,15 @@ See [Database Migrations](database-migrations.md) for the migration history and 
 
 ### `infer agents`
 
-Manage A2A (Agent-to-Agent) agent configurations. This command allows you to configure and manage
-connections to specialized A2A agents for task delegation and distributed processing.
+Manage the Markdown agents of `~/.infer/agents` and the A2A (Agent-to-Agent) agent configurations of
+`agents.yaml`, the specialized agents a chat delegates to.
 
 **Subcommands:**
 
+- `create [<name>] --role <role>`: Write a Markdown agent from its role's template, a free name drawn when
+  none is given, and `--suggest` asks the model for its description and instructions
+- `suggest [--role <role>] [--name <name>]`: Propose a name, and with a role a description and
+  instructions, for a new Markdown agent without writing it (`--format json` for scripts)
 - `init`: Initialize agents.yaml configuration file
 - `add <name> [url]`: Add a new A2A agent endpoint
 - `update <name> [flags]`: Update an existing agent's configuration
