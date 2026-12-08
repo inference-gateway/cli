@@ -47,7 +47,13 @@ func (c *command) createAgent(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	spec := tools.AgentSpec{Name: cmp.Or(strings.Join(args, ""), freeName(dir))}
+	name := strings.Join(args, "")
+	if name == "" {
+		if name, err = freeName(dir); err != nil {
+			return err
+		}
+	}
+	spec := tools.AgentSpec{Name: name}
 	spec.Role, _ = cmd.Flags().GetString("role")
 	spec.Description, _ = cmd.Flags().GetString("description")
 	spec.Emoji, _ = cmd.Flags().GetString("emoji")

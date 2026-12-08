@@ -68,4 +68,14 @@ func TestSuggestDrawsAFreeNameAndAsksTheModelForTheRest(t *testing.T) {
 		_, err := runSuggest(t, &llmmocks.FakeCompleter{}, "--role", "tester")
 		require.ErrorContains(t, err, "no model specified")
 	})
+
+	t.Run("a dir holding every name has none left to draw", func(t *testing.T) {
+		full := filepath.Join(t.TempDir(), ".infer", "agents")
+		require.NoError(t, os.MkdirAll(full, 0o755))
+		for _, name := range suggestedNames {
+			require.NoError(t, os.WriteFile(filepath.Join(full, name+".md"), nil, 0o644))
+		}
+		_, err := freeName(full)
+		require.ErrorContains(t, err, "every name on the list is taken")
+	})
 }

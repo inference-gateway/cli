@@ -86,8 +86,9 @@ template carries a description and a body in one shape: who the agent is, its ru
 reports. `--description`, `--model` and `--tools` fill the other frontmatter keys, and an existing file is
 kept unless `--force`. The desktop reads the same file, so an agent created here shows up there.
 
-The name may be left out: `infer agents create --role accountant` draws a free short name that no agent
-file has yet. `--suggest` asks the model (`--model`, else `agent.model`) for a one-line description and
+The name may be left out: `infer agents create --role accountant` draws a short, common first name that no
+agent file has yet, and asks for one only when the whole list is taken. `--suggest` asks the model
+(`--model`, else `agent.model`, else the first model the gateway serves) for a one-line description and
 markdown instructions written for that name and role, and writes them in place of the template's, while an
 explicit `--description` still wins. `infer agents suggest [--role <role>] [--name <name>]` proposes the
 same values without writing a file - alone it only draws a name and asks no model - and `--format json`

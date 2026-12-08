@@ -2,11 +2,11 @@ package agents
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
 	"os"
-	"strconv"
 	"strings"
 
 	cobra "github.com/spf13/cobra"
@@ -20,12 +20,15 @@ import (
 	tools "github.com/inference-gateway/cli/internal/tools"
 )
 
-// suggestedNames are the short first names a new Markdown agent is drawn from
-// when none is given, in the style of the examples.
+// suggestedNames are the short, common first names a new Markdown agent is
+// drawn from when none is given, in the style of the examples.
 var suggestedNames = []string{
-	"anna", "ben", "cleo", "dan", "eli", "finn", "gus", "ida", "jeff", "kim",
-	"leo", "mia", "noah", "omar", "pia", "quinn", "rae", "sara", "tom", "uma",
-	"vik", "wes", "yara", "zoe",
+	"ada", "adam", "alex", "amy", "anna", "ben", "beth", "bob", "carl", "dan",
+	"dave", "eli", "ella", "emma", "eva", "finn", "fred", "gus", "hugo", "ida",
+	"ivan", "jack", "jane", "jeff", "jim", "joe", "john", "jon", "kate", "kim",
+	"leo", "liam", "lily", "lisa", "luke", "mark", "mary", "max", "mia", "mike",
+	"nina", "noah", "omar", "owen", "paul", "pete", "rosa", "ruth", "sam", "sara",
+	"seth", "tess", "tim", "tom", "zoe",
 }
 
 // suggestMaxTokens bounds the description and instructions the model writes.
@@ -66,7 +69,12 @@ func (c *command) suggestAgent(cmd *cobra.Command, _ []string) error {
 	role, _ := cmd.Flags().GetString("role")
 	model, _ := cmd.Flags().GetString("model")
 	format, _ := cmd.Flags().GetString("format")
-	suggested := suggestion{Name: cmp.Or(strings.TrimSpace(name), freeName(dir))}
+	if name = strings.TrimSpace(name); name == "" {
+		if name, err = freeName(dir); err != nil {
+			return err
+		}
+	}
+	suggested := suggestion{Name: name}
 	if strings.TrimSpace(role) != "" {
 		if suggested, err = c.describe(cmd, suggested.Name, role, model); err != nil {
 			return err
@@ -82,9 +90,10 @@ func (c *command) suggestAgent(cmd *cobra.Command, _ []string) error {
 	return nil
 }
 
-// freeName draws a name from suggestedNames that no agent file in dir has yet.
-// Once every one is taken a two-digit suffix keeps the draw going.
-func freeName(dir string) string {
+// freeName draws a name from suggestedNames that no agent file in dir has yet,
+// so every agent is a person of its own. Once every one is taken the caller
+// has to name the agent.
+func freeName(dir string) (string, error) {
 	entries, _ := os.ReadDir(dir)
 	taken := make(map[string]bool, len(entries))
 	for _, entry := range entries {
@@ -97,9 +106,9 @@ func freeName(dir string) string {
 		}
 	}
 	if len(free) == 0 {
-		return suggestedNames[rand.IntN(len(suggestedNames))] + strconv.Itoa(rand.IntN(100))
+		return "", fmt.Errorf("every name on the list is taken in %s - pass a name", dir)
 	}
-	return free[rand.IntN(len(free))]
+	return free[rand.IntN(len(free))], nil
 }
 
 // suggestPrompt asks for a JSON object only. Its opening words are what a
@@ -117,7 +126,7 @@ func (c *command) describe(cmd *cobra.Command, name, role, modelFlag string) (su
 	if strings.TrimSpace(role) == "" {
 		return suggestion{}, fmt.Errorf("a role is needed to write a description and instructions, such as tester")
 	}
-	completer, model, err := c.completerAndModel(modelFlag)
+	completer, model, err := c.completerAndModel(cmd.Context(), modelFlag)
 	if err != nil {
 		return suggestion{}, err
 	}
@@ -142,21 +151,32 @@ func (c *command) describe(cmd *cobra.Command, name, role, modelFlag string) (su
 }
 
 // completerAndModel is the injected completer, or one over the gateway once it
-// runs, with the model of --model or agent.model.
-func (c *command) completerAndModel(modelFlag string) (llm.Completer, string, error) {
+// runs, with the model of --model, agent.model or else the first the gateway
+// serves, so a fresh setup with no model picked still gets an answer.
+func (c *command) completerAndModel(ctx context.Context, modelFlag string) (llm.Completer, string, error) {
 	model := modelFlag
 	if cfg := c.state.Config(); cfg != nil {
 		model = cmp.Or(modelFlag, cfg.Agent.Model)
 	}
-	if model == "" {
-		return nil, "", fmt.Errorf("no model specified; use --model or set agent.model in config")
-	}
 	if c.completer != nil {
+		if model == "" {
+			return nil, "", fmt.Errorf("no model specified; use --model or set agent.model in config")
+		}
 		return c.completer, model, nil
 	}
 	services := container.NewServiceContainer(c.state.Config())
 	if err := services.GetGatewaySupervisor().EnsureStarted(); err != nil {
 		return nil, "", fmt.Errorf("failed to start inference gateway: %w", err)
+	}
+	if model == "" {
+		served, err := services.GetModelService().ListModels(ctx)
+		if err != nil {
+			return nil, "", fmt.Errorf("inference gateway not available: %w", err)
+		}
+		if len(served) == 0 {
+			return nil, "", fmt.Errorf("no model specified and the gateway serves none; use --model or set agent.model in config")
+		}
+		model = served[0]
 	}
 	return services.GetCompleter(), model, nil
 }
