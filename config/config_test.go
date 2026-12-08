@@ -785,3 +785,9 @@ func TestReleasePortLetsTheSamePortBeFoundAgain(t *testing.T) {
 		t.Fatalf("a released port must be found again, got %d want %d", got, port)
 	}
 }
+
+func TestDefaultCompactStrategyIsPointer(t *testing.T) {
+	if got := DefaultConfig().Compact.Strategy; got != CompactStrategyPointer {
+		t.Fatalf("default compact.strategy = %q, want %q", got, CompactStrategyPointer)
+	}
+}

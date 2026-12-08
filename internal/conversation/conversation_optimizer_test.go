@@ -276,6 +276,7 @@ func TestOptimizeMessages_ToolCallIntegrity(t *testing.T) {
 			mockClient := createMockSDKClient(t, "Summary of conversation")
 
 			optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+				Strategy:          config.CompactStrategySummary,
 				Enabled:           true,
 				AutoAt:            80,
 				BufferSize:        2,
@@ -364,6 +365,7 @@ func TestOptimizeMessages_EdgeCases(t *testing.T) {
 			mockClient := createMockSDKClient(t, "Summary")
 
 			optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+				Strategy:          config.CompactStrategySummary,
 				Enabled:           true,
 				AutoAt:            80,
 				BufferSize:        2,
@@ -401,6 +403,7 @@ func TestOptimizeMessages_LastInputTokensTrigger(t *testing.T) {
 
 		mockClient := createMockSDKClient(t, "Summary text")
 		optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+			Strategy:          config.CompactStrategySummary,
 			Enabled:           true,
 			AutoAt:            80,
 			BufferSize:        2,
@@ -433,6 +436,7 @@ func TestOptimizeMessages_LastInputTokensTrigger(t *testing.T) {
 
 		mockClient := createMockSDKClient(t, "Summary text")
 		optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+			Strategy:          config.CompactStrategySummary,
 			Enabled:           true,
 			AutoAt:            80,
 			BufferSize:        2,
@@ -471,6 +475,7 @@ func TestOptimizeMessages_NoAutoCompactForUnknownModel(t *testing.T) {
 
 	mockClient := createMockSDKClient(t, "Summary text")
 	optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           true,
 		AutoAt:            80,
 		BufferSize:        2,
@@ -507,6 +512,7 @@ func TestOptimizeMessages_ForcedCompactWorksForUnknownModel(t *testing.T) {
 
 	mockClient := createMockSDKClient(t, "Summary text")
 	optimizer := conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           true,
 		AutoAt:            80,
 		BufferSize:        2,
@@ -707,6 +713,7 @@ func verifyAllToolCallsHaveResponses(t *testing.T, toolCalls []sdk.ChatCompletio
 func newForcedOptimizer(t *testing.T, client *sdkmocks.FakeClient, restore func([]sdk.Message) []sdk.Message) convdomain.ConversationOptimizer {
 	t.Helper()
 	return conversation.NewConversationOptimizer(conversation.OptimizerConfig{
+		Strategy:          config.CompactStrategySummary,
 		Enabled:           true,
 		AutoAt:            80,
 		KeepFirstMessages: 2,

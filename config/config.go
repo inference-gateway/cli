@@ -1552,7 +1552,7 @@ func DefaultConfig() *Config { //nolint:funlen
 			KeepFirstMessages:     2,
 			RolloverOnIdleMinutes: 30,
 			SummaryMaxTokens:      1024,
-			Strategy:              CompactStrategySummary,
+			Strategy:              CompactStrategyPointer,
 		},
 	}
 }

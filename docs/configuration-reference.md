@@ -604,7 +604,7 @@ Environment overrides: `INFER_COMPUTER_USE_RECORDING_ENABLED`,
 - **compact.auto_at**: Percentage of context window (1-80) at which to automatically trigger compaction (default: 80)
 - **compact.keep_first_messages**: Number of leading messages the compactor always preserves (default: `2`).
   A value at or below zero falls back to `2`. Env: `INFER_COMPACT_KEEP_FIRST_MESSAGES`.
-- **compact.strategy**: How a compaction seeds the continued session (default: `summary`). `summary` has an
+- **compact.strategy**: How a compaction seeds the continued session (default: `pointer`). `summary` has an
   LLM write the checkpoint. `pointer` skips that LLM call entirely and seeds a single message saying the
   full history lives in the previous session (naming its id) so the model cherry-picks only the specific
   entries it needs from there with `infer conversations show <id> --grep <substring>` - the message tells
@@ -1723,7 +1723,7 @@ http://browser-agent:8080
 
 - `INFER_COMPACT_ENABLED`: Enable automatic conversation compaction (default: `true`)
 - `INFER_COMPACT_AUTO_AT`: Percentage of the context window (1-80) at which to auto-compact (default: `80`)
-- `INFER_COMPACT_STRATEGY`: How a compaction seeds the continued session - `summary` (default) or `pointer`
+- `INFER_COMPACT_STRATEGY`: How a compaction seeds the continued session - `pointer` (default) or `summary`
 
 ### Keybinding Environment Variables
 
