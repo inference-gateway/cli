@@ -27,6 +27,13 @@ func VoiceSamplesDir() string {
 	return filepath.Join(UserSpaceConfigDir(), "voice", "samples")
 }
 
+// UserArtifactsDir is this machine's artifacts root under ~/.infer, whose
+// downloads/ holds files clients pushed onto this computer and uploads/ the
+// files staged here for clients to pull.
+func UserArtifactsDir() string {
+	return filepath.Join(UserSpaceConfigDir(), ArtifactsDirName)
+}
+
 // ConfigLookupDirs returns the config dirs that directory-shaped assets such as
 // shortcuts/ are read from, userspace first, then the project, so later entries
 // overlay earlier ones by name. ResolveConfigDir picks a single dir, which

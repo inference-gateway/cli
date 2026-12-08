@@ -1268,6 +1268,7 @@ duplicate the guide that owns it, so the keys are listed once and the guide carr
   See [Compute](daemon.md#compute).
 - **`daemon.yaml`** - `workspace` (this daemon's name in session leases, default the hostname), `projects_root`,
   `idle_exit`, `max_artifact_mb` (the largest session artifact a client reads, default `1024`),
+  `max_download_mb` (the largest file a client writes into a session computer's `~/.infer/artifacts/downloads/`, default `10`),
   `binding.enabled`, `binding.host` (loopback unless TLS is on), `binding.port` (falling back to
   `browser_use.extension.port`), `binding.token` (falling back to `browser_use.extension.token`, optional
   with client certificates), `binding.tls` (`mode` off|files|ca, `cert_file`, `key_file`, `ca_file`,

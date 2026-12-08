@@ -137,6 +137,18 @@ func TestLoadConfigFromViper_DaemonMaxArtifactDefaultsAndEnv(t *testing.T) {
 	require.Equal(t, int64(2<<30), Cfg.Daemon.MaxArtifactBytes())
 }
 
+// TestLoadConfigFromViper_DaemonMaxDownloadDefaultsAndEnv pins the 10 MB
+// download cap without a daemon.yaml and the INFER_DAEMON_MAX_DOWNLOAD_MB override.
+func TestLoadConfigFromViper_DaemonMaxDownloadDefaultsAndEnv(t *testing.T) {
+	withHermeticEnv(t)
+	initConfig()
+	require.Equal(t, int64(10<<20), Cfg.Daemon.MaxDownloadBytes())
+
+	t.Setenv("INFER_DAEMON_MAX_DOWNLOAD_MB", "25")
+	initConfig()
+	require.Equal(t, int64(25<<20), Cfg.Daemon.MaxDownloadBytes())
+}
+
 // TestLoadConfigFromViper_ChatAGUILoopbackFromEnv pins the default and the name
 // that turns it off, which the e2e suite sets to run the direct path.
 func TestLoadConfigFromViper_ChatAGUILoopbackFromEnv(t *testing.T) {

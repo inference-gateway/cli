@@ -20,6 +20,7 @@ const (
 	defaultKubernetesIdleTTL = 2 * time.Hour
 	defaultAwayExit          = time.Minute
 	defaultMaxArtifactMB     = 1024
+	defaultMaxDownloadMB     = 10
 	defaultDaemonLeaseTTL    = 24 * time.Hour
 	remoteLeaseGrace         = 5 * time.Minute
 )
@@ -82,7 +83,11 @@ type DaemonConfig struct {
 	AwayExit time.Duration `yaml:"away_exit,omitempty" mapstructure:"away_exit"`
 	// MaxArtifactMB caps a session artifact a client reads from this daemon's
 	// threads, sent whole in one frame. Zero or less takes the 1024 MB default.
-	MaxArtifactMB int              `yaml:"max_artifact_mb,omitempty" mapstructure:"max_artifact_mb"`
+	MaxArtifactMB int `yaml:"max_artifact_mb,omitempty" mapstructure:"max_artifact_mb"`
+	// MaxDownloadMB caps a file a client writes into a session computer's
+	// downloads folder, sent whole in one frame. Zero or less takes the 10 MB
+	// default.
+	MaxDownloadMB int              `yaml:"max_download_mb,omitempty" mapstructure:"max_download_mb"`
 	Binding       BindingConfig    `yaml:"binding" mapstructure:"binding"`
 	Workspaces    []WorkspaceEntry `yaml:"workspaces" mapstructure:"workspaces"`
 }
@@ -341,6 +346,14 @@ func (d DaemonConfig) MaxArtifactBytes() int64 {
 		return defaultMaxArtifactMB << 20
 	}
 	return int64(d.MaxArtifactMB) << 20
+}
+
+// MaxDownloadBytes is MaxDownloadMB in bytes, the default when it is unset.
+func (d DaemonConfig) MaxDownloadBytes() int64 {
+	if d.MaxDownloadMB <= 0 {
+		return defaultMaxDownloadMB << 20
+	}
+	return int64(d.MaxDownloadMB) << 20
 }
 
 // ProjectsDir is where a receiving daemon restores teleported projects.
@@ -622,6 +635,7 @@ func DefaultDaemonConfig() *DaemonConfig {
 	return &DaemonConfig{
 		AwayExit:      defaultAwayExit,
 		MaxArtifactMB: defaultMaxArtifactMB,
+		MaxDownloadMB: defaultMaxDownloadMB,
 		Binding: BindingConfig{
 			TLS: BindingTLSConfig{Mode: TLSModeOff},
 		},

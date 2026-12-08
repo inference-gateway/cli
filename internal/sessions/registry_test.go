@@ -276,6 +276,7 @@ func TestRegistryPanelRequestsAnswerTheRequester(t *testing.T) {
 	handle(r, requester, `{"type":"list_files","project_dir":"/proj"}`)
 	handle(r, requester, `{"type":"list_artifacts","project_dir":"/proj","id":"c-1"}`)
 	handle(r, requester, `{"type":"read_artifact","project_dir":"/proj","id":"c-1","name":"shot.png"}`)
+	handle(r, requester, `{"type":"write_download","project_dir":"/proj","id":"c-1","name":"report.pdf","data":"cGRm"}`)
 	handle(r, requester, `{"type":"list_tasks","project_dir":"/proj","id":"c-1"}`)
 	handle(r, requester, `{"type":"cancel_task","project_dir":"/proj","id":"c-1","task_id":"shell-1"}`)
 	handle(r, requester, `{"type":"tool_request","project_dir":"/proj","id":"req-1","tool_name":"Bash","tool_args":"{}"}`)
@@ -289,14 +290,15 @@ func TestRegistryPanelRequestsAnswerTheRequester(t *testing.T) {
 	files := `{"type":"files","files":["main.go"]}`
 	artifacts := `{"type":"artifacts","id":"c-1","artifacts":[]}`
 	artifact := `{"type":"artifact","id":"c-1","name":"shot.png","data":"cG5n"}`
+	written := `{"type":"download_written","id":"c-1","name":"report.pdf","path":"/home/agent/.infer/artifacts/downloads/report.pdf","size":3}`
 	tasks := `{"type":"tasks","tasks":[]}`
 	cancelled := `{"type":"task_cancelled","task_id":"shell-1"}`
 	approval := `{"type":"CUSTOM","name":"approval_request","value":{"tool_call_id":"req-1"}}`
 	result := `{"type":"tool_result","id":"req-1","success":true,"output":"","error":""}`
-	for _, line := range []string{conversations, shortcuts, issues, files, artifacts, artifact, tasks, cancelled, approval, result} {
+	for _, line := range []string{conversations, shortcuts, issues, files, artifacts, artifact, written, tasks, cancelled, approval, result} {
 		lines <- []byte(line)
 	}
-	receives(t, requester, conversations, shortcuts, issues, files, artifacts, artifact, tasks, cancelled, approval, result)
+	receives(t, requester, conversations, shortcuts, issues, files, artifacts, artifact, written, tasks, cancelled, approval, result)
 	if follower.DeliverCallCount() != 0 {
 		t.Fatalf("the thread's follower got another client's replies: %q", delivered(follower))
 	}
@@ -809,4 +811,24 @@ func TestRegistryLaunchesNoSecondWorkerWhileAReapedOneDrains(t *testing.T) {
 		handle(r, c, resume)
 		return l.count() == 2
 	})
+}
+
+func TestRegistryRefusesAnOversizedDownloadBeforeRelaying(t *testing.T) {
+	l := &launcher{}
+	r := NewRegistry(l.launch, time.Hour)
+	r.LimitDownloads(4)
+	c := &sessionsmocks.FakeClient{}
+	handle(r, c, `{"type":"write_download","project_dir":"/proj","id":"c-1","name":"big.bin","data":"AAAAAAAA"}`)
+	if l.count() != 0 {
+		t.Fatalf("an oversized download must not reach a worker, launched %d", l.count())
+	}
+	got := delivered(c)
+	if len(got) != 1 || !strings.Contains(got[0], `"type":"download_written"`) || !strings.Contains(got[0], "6B") || !strings.Contains(got[0], "daemon.max_download_mb") {
+		t.Fatalf("the refusal must name the size and the cap, got %q", got)
+	}
+
+	handle(r, c, `{"type":"write_download","project_dir":"/proj","id":"c-1","name":"ok.bin","data":"AAAA"}`)
+	if l.count() != 1 {
+		t.Fatalf("a download under the cap must reach a worker, launched %d", l.count())
+	}
 }

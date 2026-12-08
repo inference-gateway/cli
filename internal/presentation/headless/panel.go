@@ -79,6 +79,7 @@ type panelFrame struct {
 	Prompt     string `json:"prompt"`
 	MaxTokens  int    `json:"max_tokens"`
 	Name       string `json:"name"`
+	Data       string `json:"data"`
 	Content    string `json:"content"`
 	TaskID     string `json:"task_id"`
 	Have       string `json:"have"`
@@ -196,7 +197,9 @@ type PanelDeps struct {
 	DefaultModel  string
 	ArtifactsDir  func(sessionID string) string
 	MediaDir      func() string
+	TransfersDir  func() string
 	MaxArtifact   int64
+	MaxDownload   int64
 	Frames        func(name string) (agentdomain.FrameSource, bool)
 	Screen        computerdomain.ScreenControl
 	Queue         convdomain.MessageQueue
@@ -246,7 +249,7 @@ func NewPanel(deps PanelDeps, out io.Writer) *Panel {
 	p.completions = &completions{write: p.write, completer: deps.Completer, models: deps.Models}
 	p.teleports = &teleports{write: p.write, store: deps.Storage}
 	p.rewinds = &rewinds{write: p.write, repo: deps.Conversations}
-	p.artifacts = &artifacts{write: p.write, dir: deps.ArtifactsDir, mediaDir: deps.MediaDir, maxBytes: deps.MaxArtifact}
+	p.artifacts = &artifacts{write: p.write, dir: deps.ArtifactsDir, mediaDir: deps.MediaDir, transfersDir: deps.TransfersDir, maxBytes: deps.MaxArtifact, maxDownload: deps.MaxDownload}
 	p.frames = &frames{write: p.write, sources: deps.Frames}
 	p.screen = newScreenUnit(p.write, deps)
 	p.tasks = &tasks{write: p.write, jobs: deps.Jobs, a2a: deps.A2ATasks}
@@ -311,6 +314,8 @@ func (p *Panel) Handle(line []byte) bool { //nolint:gocyclo,cyclop // one case p
 		p.artifacts.list(msg.ID)
 	case inboundReadArtifact:
 		p.artifacts.read(msg.ID, msg.Name)
+	case inboundWriteDownload:
+		p.artifacts.writeDownload(msg.ID, msg.Name, msg.Data)
 	case inboundReadFrame:
 		p.frames.read(msg.ID, msg.Have)
 	case inboundListTasks:

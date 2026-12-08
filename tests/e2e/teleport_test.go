@@ -9,6 +9,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/base64"
 	"encoding/pem"
 	"fmt"
 	"math/big"
@@ -206,6 +207,31 @@ func teleportRoundTrip(t *testing.T, protocol string) {
 	direct.say("say hello")
 	events = direct.run()
 	require.Equal(t, "RUN_FINISHED", events[len(events)-1]["type"], "daemon B must keep serving after daemon A is gone: %v", events)
+}
+
+// TestTeleportedSessionTakesADownloadInItsWorkspace teleports a session and
+// writes a file into it through daemon A: the file lands in daemon B's
+// downloads folder, the computer the session now runs on.
+func TestTeleportedSessionTakesADownloadInItsWorkspace(t *testing.T) {
+	homeA, homeB := t.TempDir(), t.TempDir()
+	a, b, _ := peersIn(t, homeA, homeB, "")
+	project := gitProject(t)
+	desktop := dialDaemon(t, a, "desktop")
+	threadID := openThread(desktop, project, "auto")
+	stages := teleport(desktop, project, threadID, "b", uuid.NewString())
+	require.Equal(t, []string{"provisioning", "checkpointing", "restoring", "ready"}, stages, "daemon A output:\n%s\ndaemon B output:\n%s", a.output, b.output)
+
+	data := base64.StdEncoding.EncodeToString([]byte("pdf-bytes"))
+	desktop.send(map[string]any{"type": "write_download", "project_dir": project, "id": threadID, "name": "report.pdf", "data": data})
+	written := desktop.next("download_written")
+	require.Nil(t, written["error"], "daemon A output:\n%s\ndaemon B output:\n%s", a.output, b.output)
+	want := filepath.Join(homeB, ".infer", "artifacts", "downloads", "report.pdf")
+	require.Equal(t, want, written["path"], "the file must land on the computer the session runs on")
+	require.Equal(t, float64(9), written["size"])
+	landed, err := os.ReadFile(want)
+	require.NoError(t, err)
+	require.Equal(t, "pdf-bytes", string(landed))
+	require.NoFileExists(t, filepath.Join(homeA, ".infer", "artifacts", "downloads", "report.pdf"), "the file must not land at home")
 }
 
 // TestTeleportCarriesTheVoiceSamplesToAWorkspaceThatAsksForThem teleports a
