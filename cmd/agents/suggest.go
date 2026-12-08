@@ -31,8 +31,9 @@ var suggestedNames = []string{
 	"seth", "tess", "tim", "tom", "zoe",
 }
 
-// suggestMaxTokens bounds the description and instructions the model writes.
-const suggestMaxTokens = 1000
+// suggestMaxTokens bounds the description and instructions the model writes,
+// with room for a reasoning model to think first.
+const suggestMaxTokens = 4000
 
 // suggestion is what the model proposed for a new Markdown agent.
 type suggestion struct {
