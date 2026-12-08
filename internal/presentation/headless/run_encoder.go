@@ -386,6 +386,7 @@ func (r *RunEncoder) Handle(event agentdomain.ChatEvent) {
 		}
 		if usage := sessionUsage(r.model, r.repo); usage != nil {
 			r.run.PatchState(agui.StateUsage, usage)
+			r.run.PatchState(agui.StateSessionStats, sessionExtras(r.model, r.repo))
 		}
 		if err := render.CompletionErr(ev); err != nil {
 			r.run.Fail(err)

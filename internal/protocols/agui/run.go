@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
+	"slices"
 	"strings"
 
 	aguievents "github.com/ag-ui-protocol/ag-ui/sdks/community/go/pkg/core/events"
@@ -80,6 +82,7 @@ const (
 	StateNextStepSuggestion = "nextStepSuggestion"
 	StateScreenRecording    = "screenRecording"
 	StateScreenControl      = "screenControl"
+	StateSessionStats       = "sessionStats"
 )
 
 // The state's zero values, per key.
@@ -91,6 +94,7 @@ func seedState() map[string]any {
 		StateNextStepSuggestion: "",
 		StateScreenRecording:    map[string]any{"active": false},
 		StateScreenControl:      map[string]any{"held": false},
+		StateSessionStats:       map[string]any{},
 	}
 }
 
@@ -125,6 +129,17 @@ func WriteRunError(w io.Writer, message string) {
 // which arrives between runs. A run's own restore goes through Run.Snapshot.
 func WriteMessagesSnapshot(w io.Writer, messages []Message) {
 	write(w, aguievents.NewMessagesSnapshotEvent(messages))
+}
+
+// WriteStateDelta writes one STATE_DELTA outside any run, an add per key: the
+// session's usage and stats that follow the MESSAGES_SNAPSHOT of a resume, so
+// a client's meters show the totals before the next run.
+func WriteStateDelta(w io.Writer, patches map[string]any) {
+	ops := make([]aguievents.JSONPatchOperation, 0, len(patches))
+	for _, key := range slices.Sorted(maps.Keys(patches)) {
+		ops = append(ops, aguievents.JSONPatchOperation{Op: "add", Path: stateKeyPointer(key), Value: patches[key]})
+	}
+	write(w, aguievents.NewStateDeltaEvent(ops))
 }
 
 func write(w io.Writer, ev aguievents.Event) {

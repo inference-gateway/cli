@@ -370,3 +370,23 @@ func TestDaemonServesTheExtensionOnLoopbackBehindMutualTLS(t *testing.T) {
 	_ = resp.Body.Close()
 	require.Equal(t, http.StatusNotFound, resp.StatusCode, "the loopback listener must not serve the web terminal")
 }
+
+// TestResumeCarriesTheSessionsUsage reopens a conversation that ran a turn and
+// expects the daemon to follow the history with the session's token totals and
+// stats, so a client's meters are not zero until the next run.
+func TestResumeCarriesTheSessionsUsage(t *testing.T) {
+	d := startDaemon(t, t.TempDir())
+	project := t.TempDir()
+	first := dialDaemon(t, d, "desktop")
+	threadID := openThread(first, project, "auto")
+
+	second := dialDaemon(t, d, "desktop")
+	second.send(map[string]any{"type": "resume_conversation", "project_dir": project, "id": threadID})
+	require.True(t, snapshotContains(second.next("MESSAGES_SNAPSHOT"), "say hello"))
+	delta := second.next("STATE_DELTA")
+	paths := map[string]bool{}
+	for _, op := range delta["delta"].([]any) {
+		paths[op.(map[string]any)["path"].(string)] = true
+	}
+	require.True(t, paths["/usage"] && paths["/sessionStats"], "the resume must carry usage and sessionStats, got %v", delta)
+}

@@ -1,6 +1,7 @@
 package headless
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"io"
@@ -208,6 +209,15 @@ type PanelDeps struct {
 	MainAgents    agentdomain.MainAgentSelector
 }
 
+// currentModel is the model the worker runs on now, the configured default
+// before a model service is wired.
+func (d PanelDeps) currentModel() string {
+	if d.Models == nil {
+		return d.DefaultModel
+	}
+	return cmp.Or(d.Models.GetCurrentModel(), d.DefaultModel)
+}
+
 // Panel answers the panel frames a session worker reads on stdin: listings,
 // model and mode switches, direct tool requests and the conversation snapshot.
 // Each reply is one JSON line on out, one Write per line.
@@ -237,7 +247,7 @@ type Panel struct {
 // dependencies it uses.
 func NewPanel(deps PanelDeps, out io.Writer) *Panel {
 	p := &Panel{out: &lineWriter{out: out}}
-	p.conversations = &conversations{write: p.write, out: p.out, repo: deps.Conversations}
+	p.conversations = &conversations{write: p.write, out: p.out, repo: deps.Conversations, model: deps.currentModel}
 	p.history = newHistory(p.write, deps.History)
 	p.skills = &skills{write: p.write, service: deps.Skills}
 	p.shortcuts = &shortcutList{write: p.write, registry: deps.Shortcuts}
@@ -356,6 +366,7 @@ type conversations struct {
 	write frameWriter
 	out   io.Writer
 	repo  convdomain.ConversationRepository
+	model func() string
 }
 
 // addNote keeps a note a client wrote, such as a shortcut's output, as an
@@ -372,10 +383,18 @@ func (c *conversations) addNote(content string) {
 }
 
 // snapshot answers new_session and resume_conversation with the worker's
-// conversation as an AG-UI MESSAGES_SNAPSHOT. The worker was launched for that
-// conversation, so the repository is already on it.
+// conversation as an AG-UI MESSAGES_SNAPSHOT, followed by the session's usage
+// and stats when it made model requests, so a client's meters show the totals
+// before the next run. The worker was launched for that conversation, so the
+// repository is already on it.
 func (c *conversations) snapshot() {
 	agui.WriteMessagesSnapshot(c.out, snapshotMessages(c.repo.GetMessages()))
+	model := c.model()
+	usage := sessionUsage(model, c.repo)
+	if usage == nil {
+		return
+	}
+	agui.WriteStateDelta(c.out, map[string]any{agui.StateUsage: usage, agui.StateSessionStats: sessionExtras(model, c.repo)})
 }
 
 // list answers list_conversations with the stored conversations (newest-first),

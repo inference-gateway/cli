@@ -564,19 +564,25 @@ func TestRender_TokenUsageStreamsPerStep(t *testing.T) {
 		t.Fatalf("renderRun() err = %v", err)
 	}
 	got := out.String()
-	var usage []statePatch
+	var usage, stats []statePatch
 	for _, ev := range decodeEvents(t, got) {
 		if ev.Type != "STATE_DELTA" {
 			continue
 		}
 		for _, p := range patches(t, ev) {
-			if p.Path == "/usage" {
+			switch p.Path {
+			case "/usage":
 				usage = append(usage, p)
+			case "/sessionStats":
+				stats = append(stats, p)
 			}
 		}
 	}
-	if len(usage) != 2 {
-		t.Fatalf("usage patch count = %d, want one per LLM step\n%s", len(usage), got)
+	if len(usage) != 2 || len(stats) != 2 {
+		t.Fatalf("usage patches = %d, sessionStats patches = %d, want one of each per LLM step\n%s", len(usage), len(stats), got)
+	}
+	if extras, _ := stats[0].Value.(map[string]any); extras["totalToolCalls"] != float64(0) || extras["cost"] == nil {
+		t.Errorf("sessionStats patch = %v, want totalToolCalls and cost\n%s", stats[0].Value, got)
 	}
 	step := usageEntry(t, usage[0].Value, got)
 	for key, want := range map[string]any{

@@ -109,6 +109,7 @@ replaces the others:
 | `backgroundTasks` | `{"running": <count>, "jobs": [...]}` |
 | `nextStepSuggestion` | The one-line next-step suggestion of the turn that ended, `""` until a serve run publishes one |
 | `screenRecording` | `active` (bool). While a recording runs also `path`, `region` `{x, y, width, height}`, `frameWidth`, `frameHeight` |
+| `sessionStats` | `{"totalToolCalls", "cost", "contextWindow"}` as in `RUN_FINISHED.result`, `{}` until the first model request |
 
 A disabled, failed or discarded suggestion publishes nothing, so `nextStepSuggestion` stays at its seeded `""`, and the
 suggestion call's tokens land in the same session totals the terminal event carries. A turn with a message already
@@ -229,7 +230,7 @@ lines without translating them.
 | `{"type":"run_agent_input","input":{...}}` | Starts a run with the new messages, queued mid-run. `resume` answers interrupts. Empty input resumes |
 | `{"type":"interrupt"}` | Cancels the running turn, which ends with `RUN_FINISHED` outcome `cancelled` |
 | `{"type":"browser_result","id":"...",...}` | Answers the `browser_command` carrying the same `id` |
-| `new_session`, `resume_conversation` | Answered with a `MESSAGES_SNAPSHOT` of the worker's conversation |
+| `new_session`, `resume_conversation` | A `MESSAGES_SNAPSHOT`, then a `STATE_DELTA` on `usage` and `sessionStats` after any model request |
 | `list_*`, `select_model`, `set_mode`, `select_agent`, `tool_request`, `completion_request` | Answered with the [panel frames](browser-extension-protocol.md) for the worker's dir |
 | `approval_response` | Answers a pending `tool_request`'s CUSTOM `approval_request` |
 | `plan_approval_response` | Decides the plan a `plan_approval` interrupt waits on, like its resume entry |

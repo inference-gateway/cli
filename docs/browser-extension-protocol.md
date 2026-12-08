@@ -240,6 +240,22 @@ session):
 {"type": "MESSAGES_SNAPSHOT", "messages": [{"id": "...", "role": "user", "content": "..."}]}
 ```
 
+When the conversation made model requests, a `STATE_DELTA` follows at once with
+the session's totals, so a client's meters show them before the next run. It
+patches the same two state keys a run patches, `usage` with the cumulative token
+list and `sessionStats` with the tool calls, cost and context window
+`RUN_FINISHED.result` also carries, and a fresh conversation sends none:
+
+```json
+{"type": "STATE_DELTA", "delta": [
+  {"op": "add", "path": "/sessionStats", "value": {"totalToolCalls": 7, "cost": 0.0412, "contextWindow": 128000}},
+  {"op": "add", "path": "/usage", "value": [{"model": "openai/gpt-4o", "inputTokens": 4821, "outputTokens": 310, "cachedInputTokens": 3100}]}
+]}
+```
+
+A client that rebuilds its view from the `MESSAGES_SNAPSHOT` must keep or
+re-apply this state afterwards, since the delta arrives right behind it.
+
 After that the client receives every event the thread's worker writes, one
 bare [AG-UI](https://docs.ag-ui.com/) event per frame, in the same encoding as
 `infer headless --format ag-ui` (see `docs/ag-ui-output.md`). Every client
