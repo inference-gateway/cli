@@ -203,7 +203,7 @@ func TestRunFramesEvents(t *testing.T) {
 			}
 			events := decode(t, w)
 			if sn := events[1]; sn.Type == "STATE_SNAPSHOT" {
-				for _, key := range []string{StateTodos, StateUsage, StateBackgroundTasks, StateNextStepSuggestion, StateScreenRecording, StateScreenControl} {
+				for _, key := range []string{StateTodos, StateUsage, StateBackgroundTasks, StateNextStepSuggestion, StateScreenRecording, StateScreenControl, StateSessionStats} {
 					if _, ok := sn.Snapshot[key]; !ok {
 						t.Errorf("STATE_SNAPSHOT misses the %q key", key)
 					}
@@ -339,7 +339,7 @@ func TestRunContinuationCarriesTheState(t *testing.T) {
 	if snapshot.Type != "STATE_SNAPSHOT" {
 		t.Fatalf("continuation opens with %s, want a seeded STATE_SNAPSHOT", snapshot.Type)
 	}
-	for _, key := range []string{StateTodos, StateUsage, StateBackgroundTasks, StateNextStepSuggestion, StateScreenRecording, StateScreenControl} {
+	for _, key := range []string{StateTodos, StateUsage, StateBackgroundTasks, StateNextStepSuggestion, StateScreenRecording, StateScreenControl, StateSessionStats} {
 		if _, ok := snapshot.Snapshot[key]; !ok {
 			t.Errorf("continuation STATE_SNAPSHOT misses the %q key", key)
 		}
@@ -361,5 +361,24 @@ func TestRunThatNeverStartedFailsWithoutARunID(t *testing.T) {
 	}
 	if !strings.Contains(w.lines[0], "gateway down") {
 		t.Errorf("RUN_ERROR lost its message: %s", w.lines[0])
+	}
+}
+
+func TestWriteStateDeltaPatchesEachKeyOutsideARun(t *testing.T) {
+	w := &writes{}
+	WriteStateDelta(w, map[string]any{StateUsage: []any{"u"}, StateSessionStats: map[string]any{"totalToolCalls": 3}})
+	events := decode(t, w)
+	if len(events) != 1 || events[0].Type != "STATE_DELTA" {
+		t.Fatalf("events = %v, want one STATE_DELTA", types(events))
+	}
+	var ops []struct {
+		Op   string `json:"op"`
+		Path string `json:"path"`
+	}
+	if err := json.Unmarshal(events[0].Delta, &ops); err != nil {
+		t.Fatal(err)
+	}
+	if len(ops) != 2 || ops[0].Op != "add" || ops[0].Path != "/sessionStats" || ops[1].Path != "/usage" {
+		t.Fatalf("unexpected patches %+v", ops)
 	}
 }

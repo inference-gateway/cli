@@ -165,7 +165,41 @@ func TestPanelSnapshotsTheWorkersConversation(t *testing.T) {
 			if content := msgs[0].(map[string]any)["content"]; content != "resume me please" {
 				t.Fatalf("snapshot content = %v, want %q", content, "resume me please")
 			}
+			handle(t, p, map[string]any{"type": "list_models"})
+			if next := readFrame(t, sink, "models"); next["type"] != "models" {
+				t.Fatalf("a conversation without model requests must send no usage, got %v", next)
+			}
 		})
+	}
+}
+
+func TestPanelSnapshotCarriesTheSessionsUsageAndStats(t *testing.T) {
+	repo := newPanelRepo()
+	seedConversation(t, repo, "Current", "resume me please")
+	if err := repo.AddTokenUsage("openai/gpt-4o", 4821, 310, 5131, 0, 0); err != nil {
+		t.Fatal(err)
+	}
+	repo.AddCachedTokens(3100)
+	deps := panelDeps()
+	deps.Conversations = repo
+	deps.DefaultModel = "openai/gpt-4o"
+	p, sink := startPanel(deps)
+
+	handle(t, p, map[string]any{"type": "resume_conversation", "project_dir": "/p", "id": "ignored"})
+	readFrame(t, sink, "MESSAGES_SNAPSHOT")
+	delta := readFrame(t, sink, "STATE_DELTA")
+	byPath := map[string]any{}
+	for _, op := range delta["delta"].([]any) {
+		patch := op.(map[string]any)
+		byPath[patch["path"].(string)] = patch["value"]
+	}
+	usage := byPath["/usage"].([]any)[0].(map[string]any)
+	if usage["model"] != "openai/gpt-4o" || usage["inputTokens"] != float64(4821) || usage["outputTokens"] != float64(310) || usage["cachedInputTokens"] != float64(3100) {
+		t.Fatalf("unexpected usage %v", usage)
+	}
+	stats := byPath["/sessionStats"].(map[string]any)
+	if stats["totalToolCalls"] != float64(0) || stats["cost"] == nil {
+		t.Fatalf("unexpected sessionStats %v", stats)
 	}
 }
 
