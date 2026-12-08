@@ -109,12 +109,14 @@ const (
 	secretMask        = "***"
 	secretKeyPassword = "password"
 	secretKeyAPIKey   = "api_key"
+	secretKeyBearer   = "bearer_token"
 	secretKeyHeaders  = "headers"
 )
 
-// maskSecrets hides credentials in the get dump: any password or api_key
-// value, and every value of a headers map, where the SendEmail http provider
-// keeps its bearer token. Empty values stay empty so a missing secret is visible.
+// maskSecrets hides credentials in the get dump: any password, api_key or
+// bearer_token value, and every value of a headers map, where the SendEmail
+// http provider may keep a credential. Empty values stay empty so a missing
+// secret is visible.
 func maskSecrets(section map[string]any) {
 	for key, value := range section {
 		switch nested := value.(type) {
@@ -129,7 +131,7 @@ func maskSecrets(section map[string]any) {
 			}
 			maskSecrets(nested)
 		default:
-			if (key == secretKeyPassword || key == secretKeyAPIKey) && value != "" && value != nil {
+			if (key == secretKeyPassword || key == secretKeyAPIKey || key == secretKeyBearer) && value != "" && value != nil {
 				section[key] = secretMask
 			}
 		}

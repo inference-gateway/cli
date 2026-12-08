@@ -403,6 +403,7 @@ tools:
       password: "" # prefer ${SMTP_PASSWORD}
     http:
       url: ""
+      bearer_token: "" # prefer ${AGENTMAIL_API_KEY}
       headers: {}
   web_search:
     enabled: true
@@ -466,11 +467,12 @@ tools:
 - **tools.send_email**: Enable/disable the SendEmail tool (default: `false`), plus `require_approval`
   (default: `true`), `provider` (`smtp` or `http`), `from`, `default_recipient` (always allowed),
   `allowed_recipients` (addresses or domains the agent may mail), `smtp.{host,port,tls,username,password}` and
-  `http.{url,headers}`. Keep secrets in env vars or `${VAR}` references. Env: `INFER_TOOLS_SEND_EMAIL_ENABLED`,
+  `http.{url,bearer_token,headers}`. Keep secrets in env vars or `${VAR}` references. Env: `INFER_TOOLS_SEND_EMAIL_ENABLED`,
   `INFER_TOOLS_SEND_EMAIL_REQUIRE_APPROVAL`, `INFER_TOOLS_SEND_EMAIL_PROVIDER`, `INFER_TOOLS_SEND_EMAIL_FROM`,
   `INFER_TOOLS_SEND_EMAIL_DEFAULT_RECIPIENT`, `INFER_TOOLS_SEND_EMAIL_ALLOWED_RECIPIENTS` (comma-separated),
   `INFER_TOOLS_SEND_EMAIL_SMTP_HOST`, `INFER_TOOLS_SEND_EMAIL_SMTP_PORT`, `INFER_TOOLS_SEND_EMAIL_SMTP_TLS`,
-  `INFER_TOOLS_SEND_EMAIL_SMTP_USERNAME`, `INFER_TOOLS_SEND_EMAIL_SMTP_PASSWORD`, `INFER_TOOLS_SEND_EMAIL_HTTP_URL`.
+  `INFER_TOOLS_SEND_EMAIL_SMTP_USERNAME`, `INFER_TOOLS_SEND_EMAIL_SMTP_PASSWORD`, `INFER_TOOLS_SEND_EMAIL_HTTP_URL`,
+  `INFER_TOOLS_SEND_EMAIL_HTTP_BEARER_TOKEN`.
   See the [SendEmail tool](tools-reference.md#sendemail-tool) for the AgentMail example.
 - **tools.wait**: Enable/disable the Wait tool (default: `true`), plus `max_timeout_seconds` (default: `600`)
   and `command_poll_interval_ms` (default: `2000`). Env: `INFER_TOOLS_WAIT_ENABLED`,

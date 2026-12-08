@@ -46,6 +46,35 @@ func TestHTTPEmailSender_SendEmail(t *testing.T) {
 	}
 }
 
+func TestHTTPEmailSender_BearerToken(t *testing.T) {
+	cases := []struct {
+		name string
+		cfg  config.HTTPEmailConfig
+		want string
+	}{
+		{"token becomes the Authorization header", config.HTTPEmailConfig{BearerToken: "key"}, "Bearer key"},
+		{"a configured header wins over the token", config.HTTPEmailConfig{BearerToken: "key", Headers: map[string]string{"Authorization": "Bearer other"}}, "Bearer other"},
+		{"no token sends no header", config.HTTPEmailConfig{}, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var gotAuth string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotAuth = r.Header.Get("Authorization")
+				w.WriteHeader(http.StatusOK)
+			}))
+			defer srv.Close()
+			tc.cfg.URL = srv.URL
+			if err := NewHTTPEmailSender("", tc.cfg).SendEmail(context.Background(), agentdomain.Email{To: "me@example.com"}); err != nil {
+				t.Fatalf("SendEmail: %v", err)
+			}
+			if gotAuth != tc.want {
+				t.Fatalf("Authorization = %q, want %q", gotAuth, tc.want)
+			}
+		})
+	}
+}
+
 func TestHTTPEmailSender_NonSuccessStatus(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, `{"error":"inbox not found"}`, http.StatusNotFound)
