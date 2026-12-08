@@ -62,6 +62,7 @@ func TestSuggestDrawsAFreeNameAndAsksTheModelForTheRest(t *testing.T) {
 		_, req := fake.CompleteArgsForCall(0)
 		require.Equal(t, "mock/m", req.Model)
 		require.Contains(t, req.Prompt, "Propose a Markdown agent named mia whose role is tester")
+		require.Contains(t, req.Prompt, "You are mia, the team's tester.", "the template body is the shape to keep")
 	})
 
 	t.Run("a role without a model is refused", func(t *testing.T) {

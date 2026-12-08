@@ -115,6 +115,13 @@ func writeFrontmatterList(out *bytes.Buffer, key string, values []string) {
 	}
 }
 
+// AgentTemplateBody is the instructions the role's template would give the
+// agent name, the shape a generated system prompt keeps.
+func AgentTemplateBody(name, role string) (string, error) {
+	_, body, err := renderAgentTemplate(AgentSpec{Name: name, Role: role})
+	return strings.TrimSpace(body), err
+}
+
 // WriteAgent writes spec's agent as dir/<name>.md and returns the path. An
 // existing file is kept unless overwrite is set.
 func WriteAgent(dir string, spec AgentSpec, overwrite bool) (string, error) {

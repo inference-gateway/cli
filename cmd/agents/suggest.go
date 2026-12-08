@@ -111,13 +111,17 @@ func freeName(dir string) (string, error) {
 	return free[rand.IntN(len(free))], nil
 }
 
-// suggestPrompt asks for a JSON object only. Its opening words are what a
-// scripted mock gateway matches, so they stay stable.
-func suggestPrompt(name, role string) string {
+// suggestPrompt asks for a JSON object only, with instructions in the shape
+// of the role's template, so a generated agent reads like a written one. Its
+// opening words are what a scripted mock gateway matches, so they stay stable.
+func suggestPrompt(name, role, shape string) string {
 	return fmt.Sprintf(`Propose a Markdown agent named %s whose role is %s. Answer with only a JSON object
 {"description": ..., "instructions": ...}: description is one line saying what the agent does and when
 another agent should hand work to it, instructions are its system prompt in markdown, in the second person,
-under 200 words, covering who it is, its rules, how it works and how it reports.`, name, strings.TrimSpace(role))
+under 250 words, keeping exactly the shape of this template - its opening line, then the sections
+"## Rules", "## How you work" and "## How you report" - with every line rewritten for a %s:
+
+%s`, name, strings.TrimSpace(role), strings.TrimSpace(role), shape)
 }
 
 // describe asks the model for a description and instructions for the agent
@@ -130,8 +134,12 @@ func (c *command) describe(cmd *cobra.Command, name, role, modelFlag string) (su
 	if err != nil {
 		return suggestion{}, err
 	}
+	shape, err := tools.AgentTemplateBody(name, role)
+	if err != nil {
+		return suggestion{}, err
+	}
 	fmt.Fprintf(cmd.ErrOrStderr(), "Asking %s to describe %s the %s...\n", model, name, strings.TrimSpace(role))
-	resp, err := completer.Complete(cmd.Context(), llm.Request{Model: model, Prompt: suggestPrompt(name, role), MaxTokens: suggestMaxTokens})
+	resp, err := completer.Complete(cmd.Context(), llm.Request{Model: model, Prompt: suggestPrompt(name, role, shape), MaxTokens: suggestMaxTokens})
 	if err != nil {
 		return suggestion{}, err
 	}
