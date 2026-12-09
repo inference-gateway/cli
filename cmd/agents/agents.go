@@ -18,13 +18,17 @@ import (
 	container "github.com/inference-gateway/cli/internal/container"
 	gateway "github.com/inference-gateway/cli/internal/gateway"
 	containerruntime "github.com/inference-gateway/cli/internal/platform/container"
+	llm "github.com/inference-gateway/cli/internal/platform/llm"
 	a2a "github.com/inference-gateway/cli/internal/protocols/a2a"
 	a2ainfra "github.com/inference-gateway/cli/internal/protocols/a2a/infrastructure"
 )
 
+// command is the agents command tree. completer, when set, answers suggest
+// and create --suggest in place of the gateway, so tests script the model.
 type command struct {
-	state    *runtime.State
-	renderer *output.Renderer
+	state     *runtime.State
+	renderer  *output.Renderer
+	completer llm.Completer
 }
 
 // NewCommand constructs the agents command tree.
@@ -34,7 +38,8 @@ func NewCommand(state *runtime.State, renderer *output.Renderer) *cobra.Command 
 		Use:   "agents",
 		Short: "Manage your Markdown agents and the A2A agents of agents.yaml",
 		Long: `Manage the agents a chat can delegate to: the Markdown agents of ~/.infer/agents, which create writes
-from a role template, and the Agent-to-Agent (A2A) agents configured in agents.yaml, remote or run locally.`,
+from a role template and suggest proposes a name, description and instructions for, and the Agent-to-Agent
+(A2A) agents configured in agents.yaml, remote or run locally.`,
 	}
 
 	agentsAddCmd := cmd.newAddCommand()
@@ -65,7 +70,7 @@ from a role template, and the Agent-to-Agent (A2A) agents configured in agents.y
 		RunE:  cmd.stopAgents,
 	}
 
-	agentsCmd.AddCommand(cmd.newCreateCommand(), agentsAddCmd, agentsUpdateCmd, agentsListCmd, agentsRemoveCmd, agentsShowCmd, agentsInitCmd, agentsStatusCmd, agentsStartCmd, agentsStopCmd)
+	agentsCmd.AddCommand(cmd.newCreateCommand(), cmd.newSuggestCommand(), agentsAddCmd, agentsUpdateCmd, agentsListCmd, agentsRemoveCmd, agentsShowCmd, agentsInitCmd, agentsStatusCmd, agentsStartCmd, agentsStopCmd)
 
 	agentsAddCmd.Flags().String("oci", "", "OCI image reference for local execution")
 	agentsAddCmd.Flags().String("tag", "", "Image tag for the agent's default image (browser-agent: chromium, firefox, webkit, lightpanda)")

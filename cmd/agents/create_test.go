@@ -9,8 +9,11 @@ import (
 
 	require "github.com/stretchr/testify/require"
 
+	llmmocks "github.com/inference-gateway/cli/tests/mocks/llm"
+
 	output "github.com/inference-gateway/cli/cmd/output"
 	runtime "github.com/inference-gateway/cli/cmd/runtime"
+	llm "github.com/inference-gateway/cli/internal/platform/llm"
 	tools "github.com/inference-gateway/cli/internal/tools"
 )
 
@@ -54,6 +57,25 @@ func TestCreateWritesAnAgentFromItsRolesTemplate(t *testing.T) {
 			require.Contains(t, string(data), "description: "+tt.wantDesc)
 		})
 	}
+
+	t.Run("--suggest takes the model's description and instructions under a drawn name", func(t *testing.T) {
+		fake := &llmmocks.FakeCompleter{}
+		fake.CompleteReturns(llm.Response{Content: fakeSuggestion}, nil)
+		c := &command{state: runtime.NewState(), renderer: output.NewRenderer(), completer: fake}
+		cmd := c.newCreateCommand()
+		out := &bytes.Buffer{}
+		cmd.SetOut(out)
+		cmd.SetErr(&bytes.Buffer{})
+		cmd.SetArgs([]string{"--role", "tester", "--suggest", "--model", "mock/m"})
+		require.NoError(t, cmd.ExecuteContext(t.Context()))
+		name := strings.TrimSuffix(strings.TrimPrefix(strings.Fields(out.String())[1], filepath.Join(home, ".infer", "agents")+"/"), ".md")
+		require.Contains(t, suggestedNames, name)
+		data, err := os.ReadFile(filepath.Join(home, ".infer", "agents", name+".md"))
+		require.NoError(t, err)
+		require.Contains(t, string(data), "description: Tests changes.")
+		require.True(t, strings.HasSuffix(string(data), "---\n\nYou are mia, the tester.\n"), "the suggested instructions are the body:\n%s", data)
+		require.NoError(t, os.Remove(filepath.Join(home, ".infer", "agents", name+".md")))
+	})
 
 	written, err := os.ReadFile(filepath.Join(home, ".infer", "agents", "jeff.md"))
 	require.NoError(t, err)
