@@ -730,10 +730,10 @@ reachable. Like `infer sessions`, `list` asks the running daemon over its bindin
 
 ```bash
 infer workspaces list              # name, compute, kind, protocol, reachable and details of every workspace
-infer workspaces prepull <name>    # pull a kubernetes workspace's image on every node of its cluster
+infer workspaces oci pull <name>   # pull a kubernetes workspace's image on every node of its cluster
 ```
 
-`prepull` runs the workspace's image asleep on every node through a DaemonSet in its namespace, so the first teleport
+`oci pull` runs the workspace's image asleep on every node through a DaemonSet in its namespace, so the first teleport
 to a node no longer waits for the pull, and prints each node as it moves from `scheduling` to `pulling` to `pulled`,
 or to `failed` with the kubelet's reason. The DaemonSet stays: run it again after changing the image to pull the new
 tag everywhere before a session asks for it.

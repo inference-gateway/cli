@@ -29,9 +29,9 @@ const clientKind = "cli"
 // workspace before it answers.
 const clientTimeout = 30 * time.Minute
 
-// prepullTimeout bounds a pre-pull, which a first pull of the computer image
-// on a slow node or link stretches to many minutes.
-const prepullTimeout = time.Hour
+// pullTimeout bounds an OCI pull on every node, which a first pull of the
+// computer image on a slow node or link stretches to many minutes.
+const pullTimeout = time.Hour
 
 // NewCommand groups the commands about workspaces, the places daemon.yaml lists
 // where sessions run and can be teleported to.
@@ -40,13 +40,23 @@ func NewCommand(state *runtime.State) *cobra.Command {
 		Use:   "workspaces",
 		Short: "List the workspaces sessions can run in and be teleported to",
 	}
-	command.AddCommand(newListCommand(state), newPrepullCommand(state))
+	command.AddCommand(newListCommand(state), newOCICommand(state))
 	return command
 }
 
-func newPrepullCommand(state *runtime.State) *cobra.Command {
+// newOCICommand groups what is done with a kubernetes workspace's OCI image.
+func newOCICommand(state *runtime.State) *cobra.Command {
+	command := &cobra.Command{
+		Use:   "oci",
+		Short: "Manage the OCI image a kubernetes workspace's sessions run",
+	}
+	command.AddCommand(newOCIPullCommand(state))
+	return command
+}
+
+func newOCIPullCommand(state *runtime.State) *cobra.Command {
 	return &cobra.Command{
-		Use:          "prepull <name>",
+		Use:          "pull <name>",
 		Short:        "Pull a kubernetes workspace's image on every node of its cluster, so no session waits for it",
 		Args:         cobra.ExactArgs(1),
 		SilenceUsage: true,
@@ -55,10 +65,10 @@ func newPrepullCommand(state *runtime.State) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ctx, cancel := context.WithTimeout(cmd.Context(), prepullTimeout)
+			ctx, cancel := context.WithTimeout(cmd.Context(), pullTimeout)
 			defer cancel()
 			out := cmd.OutOrStdout()
-			return computek8s.Prepull(ctx, entry, func(pull computedomain.NodePull) { printNodePull(out, pull) })
+			return computek8s.PullImage(ctx, entry, func(pull computedomain.NodePull) { printNodePull(out, pull) })
 		},
 	}
 }

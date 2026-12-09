@@ -17,13 +17,13 @@ import (
 	computedomain "github.com/inference-gateway/cli/internal/compute/domain"
 )
 
-// The DaemonSet a pre-pull runs, and how it is told apart from a session's
+// The DaemonSet an OCI pull runs, and how it is told apart from a session's
 // pods: its own label, never the workspace label the session pods carry.
 const (
-	labelPrepull            = "inference-gateway.com/prepull"
-	prepullNamePrefix       = "infer-prepull-"
-	prepullNameHashLength   = 12
-	prepullPoll             = 2 * time.Second
+	labelOCIPull            = "inference-gateway.com/oci-pull"
+	pullerNamePrefix        = "infer-oci-pull-"
+	pullerNameHashLength    = 12
+	pullPoll                = 2 * time.Second
 	reasonContainerCreating = "ContainerCreating"
 )
 
@@ -32,23 +32,23 @@ var (
 	podGVR       = k8sschema.GroupVersionResource{Version: "v1", Resource: "pods"}
 )
 
-// Prepull makes every node of the workspace's cluster hold its image: it runs
+// PullImage makes every node of the workspace's cluster hold its image: it runs
 // the image asleep on each node through a DaemonSet, which stays so a new tag
 // is pulled before a session asks for it, and reports each node's pull as it
 // changes until every node has pulled or failed. It errs when any node failed.
-func Prepull(ctx context.Context, entry config.WorkspaceEntry, report func(computedomain.NodePull)) error {
+func PullImage(ctx context.Context, entry config.WorkspaceEntry, report func(computedomain.NodePull)) error {
 	clients, err := Connect(entry.Kubeconfig, entry.Context, "workspace "+entry.Name)
 	if err != nil {
 		return err
 	}
-	return prepull(ctx, entry, clients.Dynamic, report)
+	return pullImage(ctx, entry, clients.Dynamic, report)
 }
 
-func prepull(ctx context.Context, entry config.WorkspaceEntry, dynamic k8sdynamic.Interface, report func(computedomain.NodePull)) error {
-	if err := applyPrepull(ctx, entry, dynamic); err != nil {
+func pullImage(ctx context.Context, entry config.WorkspaceEntry, dynamic k8sdynamic.Interface, report func(computedomain.NodePull)) error {
+	if err := applyPuller(ctx, entry, dynamic); err != nil {
 		return err
 	}
-	ticker := time.NewTicker(prepullPoll)
+	ticker := time.NewTicker(pullPoll)
 	defer ticker.Stop()
 	reported := map[string]computedomain.NodePull{}
 	for {
@@ -86,31 +86,31 @@ func failedPulls(pulls []computedomain.NodePull) error {
 	return nil
 }
 
-func prepullName(workspace string) string {
+func pullerName(workspace string) string {
 	sum := sha256.Sum256([]byte(workspace))
-	return prepullNamePrefix + hex.EncodeToString(sum[:])[:prepullNameHashLength]
+	return pullerNamePrefix + hex.EncodeToString(sum[:])[:pullerNameHashLength]
 }
 
-// applyPrepull creates the workspace's pre-pull DaemonSet, or rewrites the one
+// applyPuller creates the workspace's image-pull DaemonSet, or rewrites the one
 // there so it carries the workspace's current image.
-func applyPrepull(ctx context.Context, entry config.WorkspaceEntry, dynamic k8sdynamic.Interface) error {
+func applyPuller(ctx context.Context, entry config.WorkspaceEntry, dynamic k8sdynamic.Interface) error {
 	daemonSets := dynamic.Resource(daemonSetGVR).Namespace(entry.Namespace)
-	_, err := daemonSets.Create(ctx, prepullDaemonSet(entry), metav1.CreateOptions{})
+	_, err := daemonSets.Create(ctx, pullerDaemonSet(entry), metav1.CreateOptions{})
 	if k8serrors.IsAlreadyExists(err) {
-		_, err = daemonSets.Update(ctx, prepullDaemonSet(entry), metav1.UpdateOptions{})
+		_, err = daemonSets.Update(ctx, pullerDaemonSet(entry), metav1.UpdateOptions{})
 	}
 	if err != nil {
-		return fmt.Errorf("creating the pre-pull DaemonSet for workspace %s: %w", entry.Name, err)
+		return fmt.Errorf("creating the image-pull DaemonSet for workspace %s: %w", entry.Name, err)
 	}
 	return nil
 }
 
-func prepullDaemonSet(entry config.WorkspaceEntry) *k8sunstructured.Unstructured {
-	labels := map[string]any{labelPrepull: entry.Name}
+func pullerDaemonSet(entry config.WorkspaceEntry) *k8sunstructured.Unstructured {
+	labels := map[string]any{labelOCIPull: entry.Name}
 	return &k8sunstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "apps/v1",
 		"kind":       "DaemonSet",
-		"metadata":   map[string]any{"name": prepullName(entry.Name), "namespace": entry.Namespace, "labels": labels},
+		"metadata":   map[string]any{"name": pullerName(entry.Name), "namespace": entry.Namespace, "labels": labels},
 		"spec": map[string]any{
 			"selector": map[string]any{"matchLabels": labels},
 			"template": map[string]any{
@@ -132,14 +132,14 @@ func prepullDaemonSet(entry config.WorkspaceEntry) *k8sunstructured.Unstructured
 // nodePulls reads how far each node got, and whether every node the DaemonSet
 // schedules has a pod that pulled or failed.
 func nodePulls(ctx context.Context, entry config.WorkspaceEntry, dynamic k8sdynamic.Interface) ([]computedomain.NodePull, bool, error) {
-	daemonSet, err := dynamic.Resource(daemonSetGVR).Namespace(entry.Namespace).Get(ctx, prepullName(entry.Name), metav1.GetOptions{})
+	daemonSet, err := dynamic.Resource(daemonSetGVR).Namespace(entry.Namespace).Get(ctx, pullerName(entry.Name), metav1.GetOptions{})
 	if err != nil {
-		return nil, false, fmt.Errorf("reading the pre-pull DaemonSet of workspace %s: %w", entry.Name, err)
+		return nil, false, fmt.Errorf("reading the image-pull DaemonSet of workspace %s: %w", entry.Name, err)
 	}
 	desired, _, _ := k8sunstructured.NestedInt64(daemonSet.Object, "status", "desiredNumberScheduled")
-	pods, err := dynamic.Resource(podGVR).Namespace(entry.Namespace).List(ctx, metav1.ListOptions{LabelSelector: labelPrepull + "=" + entry.Name})
+	pods, err := dynamic.Resource(podGVR).Namespace(entry.Namespace).List(ctx, metav1.ListOptions{LabelSelector: labelOCIPull + "=" + entry.Name})
 	if err != nil {
-		return nil, false, fmt.Errorf("listing the pre-pull pods of workspace %s: %w", entry.Name, err)
+		return nil, false, fmt.Errorf("listing the image-pull pods of workspace %s: %w", entry.Name, err)
 	}
 	pulls := make([]computedomain.NodePull, 0, len(pods.Items))
 	settled := desired > 0 && int64(len(pods.Items)) >= desired
