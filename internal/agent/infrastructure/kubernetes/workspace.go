@@ -63,11 +63,14 @@ const (
 
 	modeRunning   = "Running"
 	modeSuspended = "Suspended"
+
+	reasonContainerCreating = "ContainerCreating"
 )
 
 var (
 	orchestratorGVR = computek8s.OrchestratorGVR
 	secretGVR       = k8sschema.GroupVersionResource{Version: "v1", Resource: "secrets"}
+	podGVR          = k8sschema.GroupVersionResource{Version: "v1", Resource: "pods"}
 	deploymentGVR   = k8sschema.GroupVersionResource{Group: "apps", Version: "v1", Resource: "deployments"}
 )
 
@@ -378,18 +381,20 @@ func (e *Workspace) setMode(ctx context.Context, name, mode string) error {
 
 // awaitReady polls until the Orchestrator's daemon is ready and returns the pod
 // it runs. It resumes an Orchestrator found suspended, also one the operator
-// parks during the wait, and gives up early on a reason that never recovers.
+// parks during the wait, gives up early on a reason that never recovers, and
+// keeps waiting while the pod still pulls its image, which a slow node or link
+// stretches well past the timeout.
 func (e *Workspace) awaitReady(ctx context.Context, name string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, readyTimeout)
-	defer cancel()
 	ticker := time.NewTicker(readyPoll)
 	defer ticker.Stop()
+	deadline := time.Now().Add(readyTimeout)
 	for {
 		orchestrator, err := e.orchestrators().Get(ctx, name, metav1.GetOptions{})
 		if err != nil {
 			return "", fmt.Errorf("reading Orchestrator %s: %w", name, err)
 		}
 		ready := readyCondition(orchestrator)
+		pulling := e.pullingImage(ctx, orchestrator)
 		switch {
 		case isSuspended(orchestrator):
 			if err := e.setMode(ctx, name, modeRunning); err != nil {
@@ -400,13 +405,49 @@ func (e *Workspace) awaitReady(ctx context.Context, name string) (string, error)
 			return cmp.Or(pod, name), nil
 		case slices.Contains(unrecoverableReasons, ready.reason):
 			return "", fmt.Errorf("orchestrator %s cannot run: %s", name, ready.message)
+		case pulling:
+			deadline = time.Now().Add(readyTimeout)
+		}
+		if time.Now().After(deadline) {
+			return "", notReadyError(name, ready, pulling)
 		}
 		select {
 		case <-ctx.Done():
-			return "", fmt.Errorf("orchestrator %s did not become ready in time: %s", name, cmp.Or(ready.message, "no condition reported"))
+			return "", notReadyError(name, ready, pulling)
 		case <-ticker.C:
 		}
 	}
+}
+
+func notReadyError(name string, ready condition, pulling bool) error {
+	if pulling {
+		return fmt.Errorf("orchestrator %s did not become ready in time: its pod is still pulling the image", name)
+	}
+	return fmt.Errorf("orchestrator %s did not become ready in time: %s", name, cmp.Or(ready.message, "no condition reported"))
+}
+
+// pullingImage reports whether the Orchestrator's pod has a container still
+// being created, which on a fresh node is the image pull.
+func (e *Workspace) pullingImage(ctx context.Context, orchestrator *k8sunstructured.Unstructured) bool {
+	podName, _, _ := k8sunstructured.NestedString(orchestrator.Object, "status", "podName")
+	if podName == "" {
+		return false
+	}
+	pod, err := e.dynamic.Resource(podGVR).Namespace(e.entry.Namespace).Get(ctx, podName, metav1.GetOptions{})
+	if err != nil {
+		return false
+	}
+	statuses, _, _ := k8sunstructured.NestedSlice(pod.Object, "status", "containerStatuses")
+	for _, raw := range statuses {
+		status, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if reason, _, _ := k8sunstructured.NestedString(status, "state", "waiting", "reason"); reason == reasonContainerCreating {
+			return true
+		}
+	}
+	return false
 }
 
 func isSuspended(orchestrator *k8sunstructured.Unstructured) bool {

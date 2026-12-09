@@ -392,6 +392,42 @@ func TestAwaitReady(t *testing.T) {
 	}
 }
 
+func TestAwaitReadyKeepsWaitingWhileThePodPullsItsImage(t *testing.T) {
+	tests := []struct {
+		name    string
+		reason  string
+		wantErr string
+	}{
+		{"pulling", reasonContainerCreating, "its pod is still pulling the image"},
+		{"pulled", "", "the operator says SandboxNotReady"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			starting := testOrchestrator("infer-1", map[string]any{"sandbox": map[string]any{"operatingMode": modeRunning}}, readyStatus(2, "False", "SandboxNotReady"))
+			e, _ := testWorkspace(t, true, starting, testPod("infer-1-pod", tt.reason))
+			ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+			defer cancel()
+			_, err := e.awaitReady(ctx, "infer-1")
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("awaitReady = %v, want %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func testPod(name, waitingReason string) *k8sunstructured.Unstructured {
+	state := map[string]any{"running": map[string]any{}}
+	if waitingReason != "" {
+		state = map[string]any{"waiting": map[string]any{"reason": waitingReason}}
+	}
+	return &k8sunstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "v1",
+		"kind":       "Pod",
+		"metadata":   map[string]any{"name": name, "namespace": "ns"},
+		"status":     map[string]any{"containerStatuses": []any{map[string]any{"name": "daemon", "state": state}}},
+	}}
+}
+
 func TestAwaitReadyResumesASuspendedOrchestrator(t *testing.T) {
 	suspended := testOrchestrator("infer-1", map[string]any{"sandbox": map[string]any{"operatingMode": modeSuspended, "retention": "24h"}}, readyStatus(2, "False", "SandboxSuspended"))
 	e, dynamic := testWorkspace(t, true, suspended)
