@@ -95,6 +95,11 @@ rules, how it works, how it reports), and writes them in place of the template's
 same values without writing a file - alone it only draws a name and asks no model - and `--format json`
 answers `{name, description, instructions}` for a script or the desktop's agent editor.
 
+In the chat, `/agent-creator <context>` does the same as a conversation: the built-in
+[skill](skills.md#built-in-skills) asks where the agent lives, what it does and when to delegate to it, its
+role and name, drafts the description and instructions from your answers and runs `infer agents create`
+once you approve.
+
 ## Locations and Precedence
 
 Agent definitions are looked up in this order - first match wins on a name
@@ -484,9 +489,6 @@ Gemini CLI agent files load as-is:
   treated as unknown and dropped with a warning, because MCP tools register
   after the session starts. A session opened as the agent on `infer daemon`
   keeps them.
-- Markdown agents are created by writing the file yourself - there is no
-  scaffolding command yet (they are listed via `infer agents list` and the
-  `/agents` view).
 
 ---
 

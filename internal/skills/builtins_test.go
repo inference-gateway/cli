@@ -14,7 +14,7 @@ func TestSeedBuiltins_SeedsWhenMissing(t *testing.T) {
 	dest := t.TempDir()
 	require.NoError(t, SeedBuiltins(dest, false))
 
-	for _, name := range []string{"tmux", "bug", "demo", "config"} {
+	for _, name := range []string{"tmux", "bug", "demo", "config", "agent-creator"} {
 		sk, loadErr := LoadSkillMetadata(filepath.Join(dest, name), name, agentdomain.SkillScopeUser, "")
 		require.Nil(t, loadErr, "seeded built-in must validate")
 		require.NotNil(t, sk)
@@ -33,6 +33,10 @@ func TestSeedBuiltins_SeedsWhenMissing(t *testing.T) {
 	cfgSkill, loadErr := LoadSkillMetadata(filepath.Join(dest, "config"), "config", agentdomain.SkillScopeUser, "")
 	require.Nil(t, loadErr)
 	require.Contains(t, cfgSkill.Description, "/config", "description must route /config invocations")
+
+	creator, loadErr := LoadSkillMetadata(filepath.Join(dest, "agent-creator"), "agent-creator", agentdomain.SkillScopeUser, "")
+	require.Nil(t, loadErr)
+	require.Contains(t, creator.Description, "/agent-creator", "description must route /agent-creator invocations")
 }
 
 func TestSeedBuiltins_DoesNotOverwriteUserEdits(t *testing.T) {

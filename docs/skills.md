@@ -167,6 +167,12 @@ skill you authored there yourself. Current built-ins:
   too (`/config add the mock-agent`) through `infer agents`. It refuses tool, sandbox, MCP,
   channel, plugin, hook and judge policy and secrets, and names the file to
   edit by hand instead.
+- **`agent-creator`** - turn `/agent-creator <context>` (e.g. `/agent-creator
+  an agent that triages GitHub issues`) into a Markdown agent: it asks where
+  the agent lives, what it does and when to delegate to it, its role and name
+  (it suggests free first names and a function slug), then drafts the
+  description and instructions and writes the file through `infer agents
+  create` only after your approval. See [Markdown Subagents](subagents.md).
 
 Because they are ordinary user-scope skills, you customise them with the same
 knobs as any other skill - there is no special "built-in" mode:
