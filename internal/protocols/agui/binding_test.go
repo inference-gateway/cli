@@ -235,6 +235,23 @@ func TestBindingDetachesClosedClient(t *testing.T) {
 	}
 }
 
+// TestCloseEndsItsClientsBeforeReturning pins that Close detaches its clients
+// synchronously, so nothing a connection logged runs after its caller moves on.
+func TestCloseEndsItsClientsBeforeReturning(t *testing.T) {
+	binding, handler := testBinding(t)
+	conn := dial(t, binding)
+	helloAs(t, conn, "test-token", "panel")
+	eventually(t, "Attach", func() bool { return handler.AttachCallCount() == 1 })
+
+	binding.Close()
+	if handler.DetachCallCount() == 0 {
+		t.Fatal("Close returned before its client was detached")
+	}
+	if handler.DetachArgsForCall(0) != handler.AttachArgsForCall(0) {
+		t.Fatal("Detach got a different connection than Attach")
+	}
+}
+
 // TestBindingClosesAStalledClientOnOverflow delivers frames past the outbound
 // queue of a client that stopped reading its socket: it is detached fast,
 // instead of parking the delivering goroutine in a write deadline.

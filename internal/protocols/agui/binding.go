@@ -82,13 +82,18 @@ type Conn struct {
 	mu         sync.Mutex
 	done       chan struct{}
 	closeOnce  sync.Once
+	wg         sync.WaitGroup
 }
 
 // newConn wraps one authenticated socket and starts its writer goroutine, so
 // Deliver only queues frames and never waits on the socket.
 func newConn(ws *websocket.Conn, kind string, helloAttrs, ackAttrs map[string]string) *Conn {
 	c := &Conn{ws: ws, kind: kind, helloAttrs: helloAttrs, ackAttrs: ackAttrs, out: make(chan []byte, outboundQueue), done: make(chan struct{})}
-	go c.writeLoop()
+	c.wg.Add(1)
+	go func() {
+		defer c.wg.Done()
+		c.writeLoop()
+	}()
 	return c
 }
 
@@ -159,12 +164,17 @@ func (c *Conn) writeLoop() {
 	}
 }
 
-// Close closes the connection. Its read loop then ends and detaches it.
+// Close closes the connection, which ends its read loop and detaches it.
 func (c *Conn) Close() {
 	c.closeOnce.Do(func() {
 		close(c.done)
 		_ = c.ws.Close()
 	})
+}
+
+// join waits for the goroutines Close (or a failed write) has already ended.
+func (c *Conn) join() {
+	c.wg.Wait()
 }
 
 // serve hands every frame to handler until the socket dies.
@@ -210,6 +220,7 @@ type Binding struct {
 	server *http.Server
 	addr   string
 	mu     sync.Mutex
+	closed bool
 	conns  map[*Conn]struct{}
 }
 
@@ -372,16 +383,26 @@ func (b *Binding) ackFrame() map[string]any {
 
 func (b *Binding) adopt(c *Conn) {
 	b.mu.Lock()
+	if b.closed {
+		b.mu.Unlock()
+		c.Close()
+		return
+	}
 	b.conns[c] = struct{}{}
+	c.wg.Add(2)
 	b.mu.Unlock()
 
 	c.expectPongs()
 	b.handler.Attach(c)
 	go func() {
+		defer c.wg.Done()
 		defer b.drop(c)
 		c.serve(b.handler)
 	}()
-	go c.pingLoop()
+	go func() {
+		defer c.wg.Done()
+		c.pingLoop()
+	}()
 }
 
 // expectPongs ends the read loop of a client that stops answering pings, such
@@ -440,17 +461,22 @@ func declaredHelloAttrs(hello json.RawMessage) map[string]string {
 	return attrs
 }
 
-// Close shuts the server and every connection down. Each read loop then ends
-// and detaches its connection.
+// Close shuts the server and every connection down and joins the goroutines it
+// ends: every connection is closed and detached before Close returns, so
+// nothing a connection logged races whatever runs right after Close.
 func (b *Binding) Close() {
+	b.mu.Lock()
+	b.closed = true
+	conns := slices.Collect(maps.Keys(b.conns))
+	b.mu.Unlock()
 	if b.server != nil {
 		_ = b.server.Close()
 	}
-	b.mu.Lock()
-	conns := slices.Collect(maps.Keys(b.conns))
-	b.mu.Unlock()
 	for _, c := range conns {
 		c.Close()
+	}
+	for _, c := range conns {
+		c.join()
 	}
 }
 
