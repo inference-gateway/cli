@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.274.0](https://github.com/inference-gateway/cli/compare/v0.273.0...v0.274.0) (2026-12-09)
+
+### 🚀 Features
+
+* **skills:** add the built-in agent-creator skill ([#2039](https://github.com/inference-gateway/cli/issues/2039)) ([21a798e](https://github.com/inference-gateway/cli/commit/21a798ec1253176aee117a54180eebbbc515584d))
+* **agents:** draw a free name and let the model describe a new Markdown agent ([#2038](https://github.com/inference-gateway/cli/issues/2038)) ([662c84e](https://github.com/inference-gateway/cli/commit/662c84e811bb0f1e038999c12b988ffebeeff03a))
+* **tools:** take the SendEmail http credential from a bearer_token field ([#2037](https://github.com/inference-gateway/cli/issues/2037)) ([defa53f](https://github.com/inference-gateway/cli/commit/defa53f62ae96f85d9b21e67c35e43500e6cd056))
+
 ## [0.273.0](https://github.com/inference-gateway/cli/compare/v0.272.0...v0.273.0) (2026-12-08)
 
 ### 🚀 Features
