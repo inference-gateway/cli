@@ -49,8 +49,7 @@ const (
 	labelConversation = "inference-gateway.com/conversation"
 
 	bindingPort       = 52789
-	readyTimeout      = 5 * time.Minute
-	readyPoll         = 2 * time.Second
+	readyHardTimeout  = 30 * time.Minute
 	workspaceMount    = "/workspace"
 	tlsSecretSuffix   = "-tls"
 	secretTokenKey    = "token"
@@ -65,6 +64,13 @@ const (
 	modeSuspended = "Suspended"
 
 	reasonContainerCreating = "ContainerCreating"
+)
+
+// readyTimeout is how long awaitReady waits without progress, and readyPoll how
+// often it looks. Both are variables so a test can shorten them.
+var (
+	readyTimeout = 5 * time.Minute
+	readyPoll    = 2 * time.Second
 )
 
 var (
@@ -383,8 +389,10 @@ func (e *Workspace) setMode(ctx context.Context, name, mode string) error {
 // it runs. It resumes an Orchestrator found suspended, also one the operator
 // parks during the wait, gives up early on a reason that never recovers, and
 // keeps waiting while the pod still pulls its image, which a slow node or link
-// stretches well past the timeout.
+// stretches well past the timeout, up to a hard cap a pod stuck creating hits.
 func (e *Workspace) awaitReady(ctx context.Context, name string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, readyHardTimeout)
+	defer cancel()
 	ticker := time.NewTicker(readyPoll)
 	defer ticker.Stop()
 	deadline := time.Now().Add(readyTimeout)
@@ -394,7 +402,6 @@ func (e *Workspace) awaitReady(ctx context.Context, name string) (string, error)
 			return "", fmt.Errorf("reading Orchestrator %s: %w", name, err)
 		}
 		ready := readyCondition(orchestrator)
-		pulling := e.pullingImage(ctx, orchestrator)
 		switch {
 		case isSuspended(orchestrator):
 			if err := e.setMode(ctx, name, modeRunning); err != nil {
@@ -405,7 +412,9 @@ func (e *Workspace) awaitReady(ctx context.Context, name string) (string, error)
 			return cmp.Or(pod, name), nil
 		case slices.Contains(unrecoverableReasons, ready.reason):
 			return "", fmt.Errorf("orchestrator %s cannot run: %s", name, ready.message)
-		case pulling:
+		}
+		pulling := e.pullingImage(ctx, orchestrator)
+		if pulling {
 			deadline = time.Now().Add(readyTimeout)
 		}
 		if time.Now().After(deadline) {

@@ -392,27 +392,44 @@ func TestAwaitReady(t *testing.T) {
 	}
 }
 
+// TestAwaitReadyKeepsWaitingWhileThePodPullsItsImage shortens the wait to
+// milliseconds: a pulling pod keeps the wait going until the context ends, a
+// pod past its pull lets the deadline fire well before that.
 func TestAwaitReadyKeepsWaitingWhileThePodPullsItsImage(t *testing.T) {
+	const contextTimeout = 200 * time.Millisecond
 	tests := []struct {
-		name    string
-		reason  string
-		wantErr string
+		name     string
+		reason   string
+		wantErr  string
+		outlives bool
 	}{
-		{"pulling", reasonContainerCreating, "its pod is still pulling the image"},
-		{"pulled", "", "the operator says SandboxNotReady"},
+		{"pulling", reasonContainerCreating, "its pod is still pulling the image", true},
+		{"pulled", "", "the operator says SandboxNotReady", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			shortenReadyWait(t, 20*time.Millisecond, 2*time.Millisecond)
 			starting := testOrchestrator("infer-1", map[string]any{"sandbox": map[string]any{"operatingMode": modeRunning}}, readyStatus(2, "False", "SandboxNotReady"))
 			e, _ := testWorkspace(t, true, starting, testPod("infer-1-pod", tt.reason))
-			ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+			ctx, cancel := context.WithTimeout(t.Context(), contextTimeout)
 			defer cancel()
+			start := time.Now()
 			_, err := e.awaitReady(ctx, "infer-1")
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("awaitReady = %v, want %q", err, tt.wantErr)
 			}
+			if outlived := time.Since(start) >= contextTimeout/2; outlived != tt.outlives {
+				t.Fatalf("awaitReady returned after %s, want it to outlive the deadline: %v", time.Since(start), tt.outlives)
+			}
 		})
 	}
+}
+
+func shortenReadyWait(t *testing.T, timeout, poll time.Duration) {
+	t.Helper()
+	previousTimeout, previousPoll := readyTimeout, readyPoll
+	readyTimeout, readyPoll = timeout, poll
+	t.Cleanup(func() { readyTimeout, readyPoll = previousTimeout, previousPoll })
 }
 
 func testPod(name, waitingReason string) *k8sunstructured.Unstructured {
