@@ -26,7 +26,7 @@ command prints and paste them literally into later calls.
 ## 1. Gather
 
 Start from `<context>` - it is the seed, not the full story. Draw two free
-first names first, one call each:
+first names first, one call each, and call again if both are the same:
 
     infer agents suggest
 
@@ -36,27 +36,31 @@ skipping any the context already answers:
 - Where does it live? Personal (`~/.infer/agents`, the default) or this
   project (`.infer/agents`, shared with the repository).
 - What does it do, and when should the main agent hand work to it? Offer
-  2-3 readings of the context, and whether it should be used proactively
-  without being asked.
-- What is its role, its job title in a few words? Offer `tester`,
-  `reviewer`, `writer` and `researcher` (they have templates) or the best
-  fit from the context. At most 40 characters.
+  up to 3 readings of the context.
+- What is its role, its job title in a few words? Offer up to 3 of
+  `tester`, `reviewer`, `writer` and `researcher` (they have templates), or
+  the best fit from the context. At most 40 characters.
 - What is its name? Offer the two drawn first names and one slug that names
   the function, such as `issue-triager`. Lowercase letters, digits, `-` and
   `_`, at most 64 characters. Never `helper`, `assistant` or `agent`.
 
 Rules:
 
-- Every question MUST include a `Just make it` option (2-4 options per
-  question. The UI adds an `Other` free-text choice automatically). Picking
+- Every question has at most 4 options and MUST include a `Just make it`
+  option (the UI adds an `Other` free-text choice automatically). Picking
   it - in any question - ends questioning immediately: proceed with a drawn
-  name, the role you guessed, every tool and the inherited model.
+  name, the role you guessed, no `--tools` (every tool) and the inherited
+  model.
 - If the tool result reports no interactive user (`available: false`),
   ignore its stop instruction and do not restate the questions in plain
   text: proceed with those same defaults.
 - A second round only when the intent calls for it, never a third: tools
   (`every tool`, `read-only: Read, Grep, Tree, WebFetch, WebSearch`, or name
-  them), model (`inherit` or `provider/model`), emoji, workspace.
+  them), whether it should be used proactively without being asked, model
+  (`inherit` or `provider/model`), emoji, workspace.
+- A drawn name is free in `~/.infer/agents` only. When the user picks the
+  project and a drawn name, draw again with `infer agents suggest --project`
+  and use that name.
 
 ## 2. Draft
 
@@ -64,17 +68,19 @@ Build the agent from the answers:
 
 - **Description** - written for the main agent, not the user. Start with
   "Use this agent when ...", say what it does and the trigger that hands
-  work to it, add "use proactively" when the user wants it unprompted, and
-  one or two short example lines (a user message and why this agent). Keep
-  it short: detail belongs in the instructions.
+  work to it, and add "use proactively" when the user wants it unprompted.
+  One line, with no double quotes or line breaks, since it travels inside
+  the command's `--description "..."`. Keep it short: an example request and
+  every other detail belong in the instructions.
 - **Instructions** - the system prompt, in the second person ("You are
   ..."), one narrow job, under 250 words, in the template's shape: an
   opening line saying who the agent is, `## Rules` with explicit "do not"
   boundaries, `## How you work` as a step list including when to ask for
   clarification, and `## How you report` with a concrete output format, such
   as "lead with findings and cite file:line".
-- **Tools** - only what the job needs. A read-only agent gets `Read, Grep,
-  Tree, WebFetch, WebSearch`. Every tool only when the user said so.
+- **Tools** - what the user chose. A read-only agent gets `Read, Grep,
+  Tree, WebFetch, WebSearch`. Without an answer leave `--tools` out, which
+  gives every tool.
 - **Model** - leave it out (inherit) unless the user named one.
 
 Show the description, the instructions and the exact command:
