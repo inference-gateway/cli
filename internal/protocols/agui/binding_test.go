@@ -356,8 +356,7 @@ func TestDialReportsARejectedHello(t *testing.T) {
 }
 
 func TestBindingDetachesAClientThatStopsAnsweringPings(t *testing.T) {
-	t.Cleanup(agui.SetPingInterval(20 * time.Millisecond))
-	binding, handler := testBinding(t)
+	binding, handler := startBinding(t, agui.BindingConfig{Token: "test-token", Handshake: testHandshake, PingInterval: 20 * time.Millisecond})
 
 	silent := dial(t, binding)
 	helloAs(t, silent, "test-token", "panel")
