@@ -1582,6 +1582,8 @@ func TestPauseAndResumeTodosKeepTheSessionsList(t *testing.T) {
 
 	_, changed = (&Agent{}).pauseTodos(time.Now())
 	assert.False(t, changed, "no store, nothing to pause")
+	_, changed = (*Agent)(nil).pauseTodos(time.Now())
+	assert.False(t, changed, "a run without a service, as the tests build it, has nothing to pause")
 }
 
 func TestRecordTodosWithoutAStoreStillStamps(t *testing.T) {

@@ -483,11 +483,11 @@ func (s *Agent) resumeTodos(now time.Time) ([]agentdomain.TodoItem, bool) {
 }
 
 func (s *Agent) changeTodos(change func([]agentdomain.TodoItem) ([]agentdomain.TodoItem, bool)) ([]agentdomain.TodoItem, bool) {
-	s.todosMu.Lock()
-	defer s.todosMu.Unlock()
-	if s.stateManager == nil {
+	if s == nil || s.stateManager == nil {
 		return nil, false
 	}
+	s.todosMu.Lock()
+	defer s.todosMu.Unlock()
 	changed, ok := change(s.stateManager.GetTodos())
 	if ok {
 		s.stateManager.SetTodos(changed)
