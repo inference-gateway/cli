@@ -195,14 +195,14 @@ func (c *Conn) serve(handler Handler) {
 // facts the ack declares for AckAttr. AllowOrigin judges requests with an
 // Origin header, which are refused without it. Routes adds HTTP handlers beside /ws.
 type BindingConfig struct {
-	Host        string
-	Port        int
-	Token       string
-	TLS         *tls.Config
-	AckAttrs    map[string]any
-	Handshake   Handshake
-	AllowOrigin func(origin string) bool
-	Routes      map[string]http.Handler
+	Host         string
+	Port         int
+	Token        string
+	TLS          *tls.Config
+	AckAttrs     map[string]any
+	Handshake    Handshake
+	AllowOrigin  func(origin string) bool
+	Routes       map[string]http.Handler
 	PingInterval time.Duration
 }
 
