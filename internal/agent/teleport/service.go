@@ -106,7 +106,24 @@ func New(cfg Config, deps Deps) *Service {
 	for _, entry := range cfg.Entries {
 		s.entries[entry.Name] = entry
 	}
+	s.noteLeaseStorage()
 	return s
+}
+
+// noteLeaseStorage says once, for a daemon with a remote workspace, that
+// per-machine lease storage leaves a window where a crash mid-teleport has
+// both daemons believe they own the session.
+func (s *Service) noteLeaseStorage() {
+	backend := s.cfg.LeaseBackend
+	if backend != config.StorageTypeJsonl && backend != config.StorageTypeMemory {
+		return
+	}
+	for _, workspace := range s.workspaces {
+		if workspace.Kind() != agentdomain.WorkspaceKindLocal {
+			logger.Warn("teleports run on per-machine lease storage - a crash mid-saga can leave both daemons believing they own the session, point storage.type at a shared backend to close the window", "backend", backend)
+			return
+		}
+	}
 }
 
 // AttachRegistry hands the service the thread registry its teleports quiesce,
