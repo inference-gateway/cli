@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.275.0](https://github.com/inference-gateway/cli/compare/v0.274.1...v0.275.0) (2026-12-10)
+
+### 🚀 Features
+
+* **workspaces:** pull a kubernetes workspace's image on every node with oci pull ([#2041](https://github.com/inference-gateway/cli/issues/2041)) ([cacfedb](https://github.com/inference-gateway/cli/commit/cacfedb20cc09f26f9c4411070fccc2dc685514a)), references [#2040](https://github.com/inference-gateway/cli/issues/2040) [inference-gateway/desktop#823](https://github.com/inference-gateway/desktop/issues/823)
+
 ## [0.274.1](https://github.com/inference-gateway/cli/compare/v0.274.0...v0.274.1) (2026-12-09)
 
 ### 🐛 Bug Fixes
