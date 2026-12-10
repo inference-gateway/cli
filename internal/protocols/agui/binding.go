@@ -203,8 +203,6 @@ type BindingConfig struct {
 	Handshake   Handshake
 	AllowOrigin func(origin string) bool
 	Routes      map[string]http.Handler
-	// PingInterval paces the pings that keep a connection alive and find a
-	// client that vanished. Zero means the default of 20 seconds.
 	PingInterval time.Duration
 }
 
