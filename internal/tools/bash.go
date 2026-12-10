@@ -245,7 +245,7 @@ func (t *BashTool) withSandboxHint(ctx context.Context, result *BashResult) {
 	if result.ExitCode == 0 || !t.confines(result.Command, mode) {
 		return
 	}
-	if hint := sandboxinfra.DeniedHint(result.Output); hint != "" {
+	if hint := sandboxinfra.DeniedHint(result.Output, mode); hint != "" {
 		result.Output = strings.TrimSpace(result.Output) + "\n" + hint
 	}
 }

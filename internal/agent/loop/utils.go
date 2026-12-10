@@ -325,6 +325,16 @@ func (s *Agent) buildGitHubGuidanceInfo() string {
 		"ALLOW-LIST below."
 }
 
+// planWritesNote reminds a plan-mode run that no approval widens its writes:
+// the kernel confines them to the scratchpad and the temp dir.
+func planWritesNote(mode agentdomain.AgentMode) string {
+	if mode != agentdomain.AgentModePlan {
+		return ""
+	}
+	return "In plan mode a write outside the scratchpad and the temp dir still fails: " +
+		"write there, or ask the user to leave plan mode. "
+}
+
 // buildBashAllowInfo lists the bash commands auto-approved in the active mode
 // so the model knows its sandbox. It rides the volatile tail, so a mode toggle
 // updates it without rewriting the system prompt. It is empty when Bash is off
@@ -355,8 +365,8 @@ func (s *Agent) buildBashAllowInfo() string {
 	header := "\n\nBASH ALLOW-LIST (" + mode.ModeKey() + " mode):\n"
 
 	if sandbox.IsUnrestricted(allow) {
-		return header + "This mode is unrestricted: any command runs via Bash without " +
-			"approval, including pipes, chains, redirects, and command substitution. " +
+		return header + "Every command runs via Bash without approval, including pipes, chains, " +
+			"redirects, and command substitution. " + planWritesNote(mode) +
 			"Prefer one command per call for clear output, and never echo or publish a secret.\n"
 	}
 
