@@ -94,6 +94,33 @@ func TestAThreadAtRestLaunchesNoWorkerUntilItSettles(t *testing.T) {
 	}
 }
 
+func TestAThreadAtRestRefusesFramesBeforeItsWorkerExits(t *testing.T) {
+	l := &launcher{}
+	r := NewRegistry(l.launch, time.Hour)
+	follower := &sessionsmocks.FakeClient{}
+	handle(r, follower, `{"type":"resume_conversation","project_dir":"/proj","id":"conv-1"}`)
+	worker, _ := l.worker(0)
+	worker.StopCalls(func() {})
+
+	ctx, cancel := context.WithCancel(t.Context())
+	quiesced := make(chan error, 1)
+	go func() { _, err := r.Quiesce(ctx, hooksKey); quiesced <- err }()
+	eventually(t, "Quiesce to stop the worker", func() bool { return worker.StopCallCount() == 1 })
+
+	sent := worker.SendCallCount()
+	poller := &sessionsmocks.FakeClient{}
+	handle(r, poller, `{"type":"read_frame","project_dir":"/proj","id":"conv-1"}`)
+	receives(t, poller, string(runError("", errAtRest.Error())))
+	if worker.SendCallCount() != sent {
+		t.Fatal("the poll reached the worker being stopped")
+	}
+
+	cancel()
+	if err := <-quiesced; !errors.Is(err, context.Canceled) {
+		t.Fatalf("Quiesce = %v, want the cancelled wait for the worker", err)
+	}
+}
+
 func TestAScreenPollRefusedAtRestLeavesTheNextFrameToItsRequester(t *testing.T) {
 	l := &launcher{}
 	r := NewRegistry(l.launch, time.Hour)

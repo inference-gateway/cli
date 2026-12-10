@@ -99,6 +99,24 @@ var errDraining = errors.New("the session's previous worker is still shutting do
 
 var errAtRest = errors.New("the session is moving to another workspace, try again once it arrived")
 
+// notOpenError refuses a frame that runs only on its session when that
+// session is not open in its project dir.
+type notOpenError struct {
+	id, dir string
+}
+
+func (e notOpenError) Error() string {
+	return fmt.Sprintf("session %s is not open in %s", e.id, e.dir)
+}
+
+// clientRefusal reports whether err refuses a frame for the state the client
+// found the session in, which the RUN_ERROR it gets explains, as opposed to a
+// fault of the registry or the worker.
+func clientRefusal(err error) bool {
+	var notOpen notOpenError
+	return errors.Is(err, errNoThread) || errors.Is(err, errDraining) || errors.Is(err, errAtRest) || errors.As(err, &notOpen)
+}
+
 type clientFrame struct {
 	Type       string `json:"type"`
 	ID         string `json:"id"`
@@ -299,17 +317,22 @@ func (r *Registry) Handle(c sessionsdomain.Client, frame []byte) {
 
 // logRoutingFailure logs a frame the registry could not route, with the
 // thread's tags when the frame reached one and the frame's own project dir
-// and conversation id otherwise, as far as the frame declared them.
+// and conversation id otherwise, as far as the frame declared them. A refusal
+// the client's own state explains is a debug line, the rest a warning.
 func logRoutingFailure(f clientFrame, t *thread, err error) {
+	log := logger.Warn
+	if clientRefusal(err) {
+		log = logger.Debug
+	}
 	if t != nil {
-		logger.Warn("sessions could not route a client frame to its thread", append(t.tags(), "frame", f.Type, "error", err)...)
+		log("sessions could not route a client frame to its thread", append(t.tags(), "frame", f.Type, "error", err)...)
 		return
 	}
 	args := []any{"frame", f.Type, "project_dir", f.ProjectDir, "error", err}
 	if f.Type == frameResumeConversation {
 		args = append(args, "conversation_id", f.ID)
 	}
-	logger.Warn("sessions has no thread for a client frame", args...)
+	log("sessions has no thread for a client frame", args...)
 }
 
 // Detach drops a disconnected client. Its thread keeps running an open turn
@@ -479,7 +502,7 @@ func (r *Registry) pickLocked(c sessionsdomain.Client, f clientFrame) (*thread, 
 	named := r.threads[sessionsdomain.ThreadKey{ProjectDir: dir, ConversationID: f.ID}]
 	if runsOnlyOnItsSession[f.Type] {
 		if named == nil {
-			return nil, fmt.Errorf("session %s is not open in %s", f.ID, dir)
+			return nil, notOpenError{id: f.ID, dir: dir}
 		}
 		return named, nil
 	}
@@ -504,6 +527,9 @@ func (r *Registry) pickLocked(c sessionsdomain.Client, f clientFrame) (*thread, 
 func (r *Registry) workerLocked(t *thread) (sessionsdomain.Worker, error) {
 	t.active = time.Now()
 	r.lastActive = t.active
+	if t.atRest {
+		return nil, errAtRest
+	}
 	if t.worker != nil {
 		return t.worker, nil
 	}
@@ -512,9 +538,6 @@ func (r *Registry) workerLocked(t *thread) (sessionsdomain.Worker, error) {
 	}
 	if t.launchErr != nil {
 		return nil, t.launchErr
-	}
-	if t.atRest {
-		return nil, errAtRest
 	}
 	if _, draining := r.draining[t.key]; draining {
 		return nil, errDraining

@@ -118,9 +118,6 @@ func (s *Service) teleport(ctx context.Context, to requester, req agentdomain.Te
 		fail(fmt.Errorf("workspace %q is not a remote workspace registered in daemon.yaml", req.Target))
 		return
 	}
-	if backend := s.cfg.LeaseBackend; backend == config.StorageTypeJsonl || backend == config.StorageTypeMemory {
-		logger.Warn("teleport runs on per-machine lease storage - a crash mid-saga can leave both daemons believing they own the session, point storage.type at a shared backend to close the window", "backend", backend, "target", req.Target, "conversation_id", req.Session.ConversationID)
-	}
 	done, err := s.precondition(ctx, req)
 	if err != nil {
 		fail(err)
