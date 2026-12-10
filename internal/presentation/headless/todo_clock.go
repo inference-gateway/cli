@@ -6,8 +6,6 @@ import (
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
 )
 
-const todoInProgress = "in_progress"
-
 // todoClock attributes a run's wall time to the todo that was in progress at
 // each moment, and to no todo for the rest, so the parts add up to the run.
 type todoClock struct {
@@ -34,7 +32,7 @@ func (c *todoClock) observe(now time.Time, todos []agentdomain.TodoItem) {
 			c.order = append(c.order, todo.ID)
 		}
 		c.content[todo.ID] = todo.Content
-		if todo.Status == todoInProgress {
+		if todo.Running() {
 			c.active = todo.ID
 		}
 	}

@@ -1565,6 +1565,25 @@ func TestRecordTodosStampsAgainstTheSessionsList(t *testing.T) {
 	assert.Equal(t, done, store.GetTodos())
 }
 
+func TestPauseAndResumeTodosKeepTheSessionsList(t *testing.T) {
+	store := statemanager.NewStore(false)
+	agentService := &Agent{stateManager: store}
+	agentService.recordTodos([]agentdomain.TodoItem{{ID: "1", Content: "stabilise", Status: "in_progress"}})
+
+	paused, changed := agentService.pauseTodos(time.Now())
+	require.True(t, changed)
+	assert.Nil(t, paused[0].StartedAt)
+	assert.Equal(t, paused, store.GetTodos())
+
+	resumed, changed := agentService.resumeTodos(time.Now())
+	require.True(t, changed)
+	require.NotNil(t, resumed[0].StartedAt)
+	assert.Equal(t, resumed, store.GetTodos())
+
+	_, changed = (&Agent{}).pauseTodos(time.Now())
+	assert.False(t, changed, "no store, nothing to pause")
+}
+
 func TestRecordTodosWithoutAStoreStillStamps(t *testing.T) {
 	stamped := (&Agent{}).recordTodos([]agentdomain.TodoItem{{ID: "1", Content: "grade", Status: "in_progress"}})
 	require.NotNil(t, stamped[0].StartedAt)

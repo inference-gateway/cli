@@ -43,6 +43,7 @@ belongs to a run. A frame with a lowercase `type` is an app frame, in either dir
 | Tool result | `TOOL_CALL_RESULT` whose `content` is the raw JSON execution result (no `"Result of tool call:"` prefix) |
 | LLM step completes | `STATE_DELTA` patching `usage` |
 | Todo-list change | `STATE_DELTA` patching `todos`, each item with `started_at`, `completed_at` and `elapsed_ms` once it has them |
+| Wait on the user starts or ends | `STATE_DELTA` patching `todos`: the item in progress drops `started_at` for the wait |
 | Background job submitted or finished | `STATE_DELTA` patching `backgroundTasks` (`running`, `jobs`) |
 | Background job finished | The landed note as a text message with its conversation role, first line `[<Kind> Completed\|Failed: <label>]` |
 | Screen recording starts or ends | `STATE_DELTA` patching `screenRecording` with `active`, and the frame while it runs |

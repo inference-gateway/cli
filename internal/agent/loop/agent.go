@@ -467,6 +467,34 @@ func NewAgent(
 	}
 }
 
+// pauseTodos stops the clock of the session's in-progress todo while the run
+// waits on the user, and resumeTodos starts it again. Both return the list
+// when an item changed, for the clients to see the new times.
+func (s *Agent) pauseTodos(now time.Time) ([]agentdomain.TodoItem, bool) {
+	return s.changeTodos(func(todos []agentdomain.TodoItem) ([]agentdomain.TodoItem, bool) {
+		return agentdomain.PauseTodos(todos, now)
+	})
+}
+
+func (s *Agent) resumeTodos(now time.Time) ([]agentdomain.TodoItem, bool) {
+	return s.changeTodos(func(todos []agentdomain.TodoItem) ([]agentdomain.TodoItem, bool) {
+		return agentdomain.ResumeTodos(todos, now)
+	})
+}
+
+func (s *Agent) changeTodos(change func([]agentdomain.TodoItem) ([]agentdomain.TodoItem, bool)) ([]agentdomain.TodoItem, bool) {
+	s.todosMu.Lock()
+	defer s.todosMu.Unlock()
+	if s.stateManager == nil {
+		return nil, false
+	}
+	changed, ok := change(s.stateManager.GetTodos())
+	if ok {
+		s.stateManager.SetTodos(changed)
+	}
+	return changed, ok
+}
+
 // recordTodos keeps the session's todo list as a TodoWrite call left it,
 // stamped with when each item started and completed. The lock makes two
 // TodoWrite calls of one turn stamp against each other's list in order.

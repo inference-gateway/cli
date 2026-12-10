@@ -43,6 +43,51 @@ func (t TodoItem) stampedAfter(before TodoItem, now time.Time) TodoItem {
 	return t
 }
 
+// PauseTodos closes the stretch the in-progress item is in, since an agent
+// waiting on the user is not working on it. The item stays in progress and
+// starts a new stretch at ResumeTodos or at the next TodoWrite. The second
+// value reports whether an item changed.
+func PauseTodos(todos []TodoItem, now time.Time) ([]TodoItem, bool) {
+	return eachRunning(todos, func(item TodoItem) TodoItem {
+		item.ElapsedMs = item.ElapsedAt(now).Milliseconds()
+		item.StartedAt = nil
+		return item
+	}, TodoItem.Running)
+}
+
+// ResumeTodos starts a new stretch for the in-progress item PauseTodos
+// stopped, once the user answered. The second value reports whether an item
+// changed.
+func ResumeTodos(todos []TodoItem, now time.Time) ([]TodoItem, bool) {
+	return eachRunning(todos, func(item TodoItem) TodoItem {
+		item.StartedAt = &now
+		return item
+	}, TodoItem.paused)
+}
+
+func eachRunning(todos []TodoItem, change func(TodoItem) TodoItem, matches func(TodoItem) bool) ([]TodoItem, bool) {
+	changed := false
+	out := make([]TodoItem, len(todos))
+	for i, item := range todos {
+		if matches(item) {
+			item = change(item)
+			changed = true
+		}
+		out[i] = item
+	}
+	return out, changed
+}
+
+// Running reports whether the item is in progress and its clock is running,
+// which a paused item is not.
+func (t TodoItem) Running() bool {
+	return t.Status == todoStatusInProgress && t.StartedAt != nil
+}
+
+func (t TodoItem) paused() bool {
+	return t.Status == todoStatusInProgress && t.StartedAt == nil
+}
+
 // ElapsedAt is the time the item has spent in progress by now, the stretch it
 // is in progress for included.
 func (t TodoItem) ElapsedAt(now time.Time) time.Duration {

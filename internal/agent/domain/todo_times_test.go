@@ -97,6 +97,47 @@ func TestStampTodos(t *testing.T) {
 	}
 }
 
+func TestPauseAndResumeTodosSkipTheWaitOnTheUser(t *testing.T) {
+	started := time.Date(2026, 11, 11, 10, 0, 0, 0, time.UTC)
+	todos := []TodoItem{
+		{ID: "1", Status: "completed", ElapsedMs: 5_000},
+		{ID: "2", Status: "in_progress", StartedAt: &started, ElapsedMs: 60_000},
+		{ID: "3", Status: "pending"},
+	}
+
+	paused, changed := PauseTodos(todos, started.Add(30*time.Second))
+	if !changed || paused[1].StartedAt != nil || paused[1].ElapsedMs != 90_000 || paused[1].Status != "in_progress" {
+		t.Fatalf("PauseTodos() = %+v, changed %v", describe(paused[1]), changed)
+	}
+	if paused[0].ElapsedMs != 5_000 || paused[2].Status != "pending" {
+		t.Fatalf("PauseTodos() touched other items: %+v %+v", describe(paused[0]), describe(paused[2]))
+	}
+	if _, again := PauseTodos(paused, started.Add(time.Minute)); again {
+		t.Fatal("pausing a paused list reports a change")
+	}
+
+	answered := started.Add(10 * time.Minute)
+	resumed, changed := ResumeTodos(paused, answered)
+	if !changed || !sameTime(resumed[1].StartedAt, &answered) || resumed[1].ElapsedMs != 90_000 {
+		t.Fatalf("ResumeTodos() = %+v, changed %v", describe(resumed[1]), changed)
+	}
+	if got, want := resumed[1].ElapsedAt(answered.Add(time.Second)), 91*time.Second; got != want {
+		t.Errorf("ElapsedAt() after the wait = %v, want %v", got, want)
+	}
+	if _, again := ResumeTodos(resumed, answered); again {
+		t.Fatal("resuming a running list reports a change")
+	}
+}
+
+func TestANextTodoWriteResumesAPausedItem(t *testing.T) {
+	now := time.Date(2026, 11, 11, 10, 0, 0, 0, time.UTC)
+	previous := []TodoItem{{ID: "1", Status: "in_progress", ElapsedMs: 90_000}}
+	got := StampTodos(previous, []TodoItem{{ID: "1", Status: "in_progress"}}, now)[0]
+	if !sameTime(got.StartedAt, &now) || got.ElapsedMs != 90_000 {
+		t.Errorf("StampTodos() = %+v, want a new stretch from now over 90s", describe(got))
+	}
+}
+
 func TestTodoItemElapsedAtCountsTheRunningStretch(t *testing.T) {
 	started := time.Date(2026, 11, 11, 10, 0, 0, 0, time.UTC)
 	item := TodoItem{Status: "in_progress", StartedAt: &started, ElapsedMs: 60_000}
