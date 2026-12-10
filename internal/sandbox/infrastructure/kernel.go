@@ -60,11 +60,17 @@ func KernelDenied(cfg *config.Config) []sandboxdomain.Denied {
 	return kernelDenied(sandbox.BlockingDenials(cfg))
 }
 
-// DeniedHint names the sandbox when a confined command failed on a write or
-// a read the kernel refused, so the model asks for the path instead of retrying.
-func DeniedHint(output string) string {
+// DeniedHint names what refused a confined command's write or read, so the
+// model asks for the right thing instead of retrying: in plan mode the mode
+// itself, which only the user can leave, otherwise the sandbox policy.
+func DeniedHint(output string, mode agentdomain.AgentMode) string {
 	if !strings.Contains(output, "Operation not permitted") && !strings.Contains(output, "Permission denied") {
 		return ""
+	}
+	if mode == agentdomain.AgentModePlan {
+		return "plan mode confines writes to the scratchpad " + config.ProjectScratchpadDir() +
+			" and the temp dir, whatever ~/.infer/" + config.SandboxFileName + " allows: write there while planning," +
+			" or stop and ask the user to leave plan mode before writing to the project"
 	}
 	return "the sandbox confines writes to the writable paths of ~/.infer/" + config.SandboxFileName +
 		" (filesystem.allowed) and refuses to read, rename or delete its denied files (filesystem.denied):" +

@@ -2,6 +2,7 @@ package sandboxinfra
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	config "github.com/inference-gateway/cli/config"
@@ -22,15 +23,22 @@ func TestCommand_UnconfinedWhenEnforceIsOff(t *testing.T) {
 func TestDeniedHint(t *testing.T) {
 	tests := []struct {
 		output string
-		hinted bool
+		mode   agentdomain.AgentMode
+		names  string
 	}{
-		{output: "touch: /Users/x/f: Operation not permitted", hinted: true},
-		{output: "mkdir: cannot create directory '/home/x/f': Permission denied", hinted: true},
-		{output: "exit status 1", hinted: false},
+		{output: "touch: /Users/x/f: Operation not permitted", mode: agentdomain.AgentModeAutoAccept, names: "sandbox.yaml"},
+		{output: "mkdir: cannot create directory '/home/x/f': Permission denied", mode: agentdomain.AgentModeStandard, names: "sandbox.yaml"},
+		{output: "mkdir: cannot create directory '/home/x/f': Permission denied", mode: agentdomain.AgentModePlan, names: "plan mode"},
+		{output: "exit status 1", mode: agentdomain.AgentModePlan},
 	}
 	for _, tt := range tests {
-		if got := DeniedHint(tt.output) != ""; got != tt.hinted {
-			t.Errorf("DeniedHint(%q) hinted = %v, want %v", tt.output, got, tt.hinted)
+		hint := DeniedHint(tt.output, tt.mode)
+		if (hint != "") != (tt.names != "") || !strings.Contains(hint, tt.names) {
+			t.Errorf("DeniedHint(%q, %s) = %q, want it to name %q", tt.output, tt.mode, hint, tt.names)
 		}
+	}
+	plan := DeniedHint("Permission denied", agentdomain.AgentModePlan)
+	if !strings.Contains(plan, "leave plan mode") || strings.Contains(plan, "add the path") {
+		t.Errorf("the plan-mode hint must ask for a mode switch, not a path: %q", plan)
 	}
 }
