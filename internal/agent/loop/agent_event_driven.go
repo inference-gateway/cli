@@ -240,6 +240,9 @@ func (a *eventDrivenAgent) enterInputRequired() {
 	if err := a.stateMachine.Transition(a.agentCtx, states.StateInputRequired); err != nil {
 		logger.Debug("prompt opened outside a tool state", "error", err)
 	}
+	if todos, changed := a.service.pauseTodos(time.Now()); changed {
+		a.eventPublisher.publishTodoUpdate(todos)
+	}
 }
 
 // leaveInputRequired resumes the suspended state. A run that was cancelled or
@@ -254,6 +257,10 @@ func (a *eventDrivenAgent) leaveInputRequired() {
 	}
 	if err := a.stateMachine.Transition(a.agentCtx, a.resumeState); err != nil {
 		logger.Error("failed to resume after the user answered", "error", err)
+		return
+	}
+	if todos, changed := a.service.resumeTodos(time.Now()); changed {
+		a.eventPublisher.publishTodoUpdate(todos)
 	}
 }
 

@@ -1238,7 +1238,9 @@ Create and manage structured task lists for LLM-assisted development workflows.
 The session keeps three times on every task, matched by its `id` from one call to the next. A task without an
 `id` gets a new one on every call, so its time starts over.
 
-- `started_at` - when the stretch the task is in progress for began. Absent while it is not in progress
+- `started_at` - when the stretch the task is in progress for began. Absent while it is not in progress, and
+  while the agent waits on the user - a question, an approval - since that is not time worked. The stretch
+  that ended goes into `elapsed_ms`, and a new one starts once the user answered
 - `completed_at` - when it was completed. Absent until then, and again when it is reopened
 - `elapsed_ms` - the time it spent in progress over every stretch that has ended. A task put back to pending
   and started again adds to it
