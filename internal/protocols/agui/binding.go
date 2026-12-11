@@ -2,6 +2,7 @@ package agui
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
@@ -31,9 +32,9 @@ const handshakeTimeout = 5 * time.Second
 // of stalling whoever feeds it.
 const connWriteTimeout = 10 * time.Second
 
-// pingInterval keeps an idle connection alive. A client that answers none of
-// missedPings pings in a row is gone, and its read loop ends.
-var pingInterval = 20 * time.Second
+// defaultPingInterval keeps an idle connection alive. A client that answers
+// none of missedPings pings in a row is gone, and its read loop ends.
+const defaultPingInterval = 20 * time.Second
 
 const missedPings = 3
 
@@ -76,6 +77,7 @@ type Handler interface {
 type Conn struct {
 	ws         *websocket.Conn
 	kind       string
+	ping       time.Duration
 	helloAttrs map[string]string
 	ackAttrs   map[string]string
 	out        chan []byte
@@ -193,14 +195,19 @@ func (c *Conn) serve(handler Handler) {
 // facts the ack declares for AckAttr. AllowOrigin judges requests with an
 // Origin header, which are refused without it. Routes adds HTTP handlers beside /ws.
 type BindingConfig struct {
-	Host        string
-	Port        int
-	Token       string
-	TLS         *tls.Config
-	AckAttrs    map[string]any
-	Handshake   Handshake
-	AllowOrigin func(origin string) bool
-	Routes      map[string]http.Handler
+	Host         string
+	Port         int
+	Token        string
+	TLS          *tls.Config
+	AckAttrs     map[string]any
+	Handshake    Handshake
+	AllowOrigin  func(origin string) bool
+	Routes       map[string]http.Handler
+	PingInterval time.Duration
+}
+
+func (cfg BindingConfig) pingInterval() time.Duration {
+	return cmp.Or(cfg.PingInterval, defaultPingInterval)
 }
 
 // requiresClientCert reports whether the TLS config authenticates every
@@ -389,6 +396,7 @@ func (b *Binding) adopt(c *Conn) {
 		return
 	}
 	b.conns[c] = struct{}{}
+	c.ping = b.cfg.pingInterval()
 	c.wg.Add(2)
 	b.mu.Unlock()
 
@@ -409,14 +417,14 @@ func (b *Binding) adopt(c *Conn) {
 // as one that vanished without closing its socket. It must run before serve.
 func (c *Conn) expectPongs() {
 	extend := func(string) error {
-		return c.ws.SetReadDeadline(time.Now().Add(missedPings * pingInterval))
+		return c.ws.SetReadDeadline(time.Now().Add(missedPings * c.ping))
 	}
 	_ = extend("")
 	c.ws.SetPongHandler(extend)
 }
 
 func (c *Conn) pingLoop() {
-	ticker := time.NewTicker(pingInterval)
+	ticker := time.NewTicker(c.ping)
 	defer ticker.Stop()
 	for {
 		select {
