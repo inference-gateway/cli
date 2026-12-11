@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -236,6 +237,13 @@ func (t *WebSearchTool) searchDuckDuckGo(ctx context.Context, query string, limi
 	return response, nil
 }
 
+// The search engine errors a run sees as they are: a search never answers
+// with made-up results.
+var (
+	errGoogleSearchNeedsCredentials = errors.New("google search needs GOOGLE_SEARCH_API_KEY and GOOGLE_SEARCH_ENGINE_ID")
+	errEmptyQuery                   = errors.New("query is empty")
+)
+
 // performGoogleSearch performs the actual Google search
 func (t *WebSearchTool) performGoogleSearch(ctx context.Context, query string, limit int) ([]agentdomain.WebSearchResult, error) {
 	apiKey := os.Getenv("GOOGLE_SEARCH_API_KEY")
@@ -265,7 +273,7 @@ func (t *WebSearchTool) performGoogleCustomSearch(ctx context.Context, query str
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return t.generateMockResults(query, limit, "google"), nil
+		return nil, fmt.Errorf("google search answered %s", resp.Status)
 	}
 
 	body, err := io.ReadAll(resp.Body)
@@ -275,15 +283,16 @@ func (t *WebSearchTool) performGoogleCustomSearch(ctx context.Context, query str
 
 	var response GoogleSearchResponse
 	if err := json.Unmarshal(body, &response); err != nil {
-		return t.generateMockResults(query, limit, "google"), nil
+		return nil, fmt.Errorf("decoding the google search response: %w", err)
 	}
 
 	return t.parseGoogleSearchResponse(response), nil
 }
 
-// performGoogleScraping performs Google search by scraping (fallback method) - simplified for now
-func (t *WebSearchTool) performGoogleScraping(_ /* ctx */ context.Context, query string, limit int) ([]agentdomain.WebSearchResult, error) {
-	return t.generateMockResults(query, limit, "google"), nil
+// performGoogleScraping is the engine without API credentials: Google has no
+// scrapable results page, so it fails instead of inventing results.
+func (t *WebSearchTool) performGoogleScraping(_ context.Context, _ string, _ int) ([]agentdomain.WebSearchResult, error) {
+	return nil, errGoogleSearchNeedsCredentials
 }
 
 // performDuckDuckGoSearch performs the actual DuckDuckGo search
@@ -300,7 +309,7 @@ func (t *WebSearchTool) performDuckDuckGoSearch(ctx context.Context, query strin
 // performDuckDuckGoScraping performs DuckDuckGo search by scraping (fallback method)
 func (t *WebSearchTool) performDuckDuckGoScraping(ctx context.Context, query string, limit int) ([]agentdomain.WebSearchResult, error) {
 	if query == "" {
-		return t.generateMockResults(query, limit, "duckduckgo"), nil
+		return nil, errEmptyQuery
 	}
 
 	searchURL := fmt.Sprintf("https://duckduckgo.com/html/?q=%s",
@@ -330,7 +339,7 @@ func (t *WebSearchTool) performDuckDuckGoScraping(ctx context.Context, query str
 
 	results, err := t.parseDuckDuckGoHTML(string(body), limit)
 	if err != nil {
-		return t.generateMockResults(query, limit, "duckduckgo"), nil
+		return nil, fmt.Errorf("parsing the duckduckgo results page: %w", err)
 	}
 
 	return results, nil
@@ -368,11 +377,7 @@ func (t *WebSearchTool) performDuckDuckGoAPI(ctx context.Context, query string, 
 
 	results := t.parseDuckDuckGoResponse(ddgResponse, limit)
 	if len(results) == 0 {
-		scrapedResults, err := t.performDuckDuckGoScraping(ctx, query, limit)
-		if err != nil {
-			return t.generateMockResults(query, limit, "duckduckgo"), nil
-		}
-		return scrapedResults, nil
+		return t.performDuckDuckGoScraping(ctx, query, limit)
 	}
 
 	return results, nil
@@ -548,21 +553,6 @@ func (t *WebSearchTool) decodeHTMLEntities(text string) string {
 	text = strings.ReplaceAll(text, "&#39;", "'")
 	text = strings.ReplaceAll(text, "&nbsp;", " ")
 	return text
-}
-
-// generateMockResults generates mock search results for demonstration
-func (t *WebSearchTool) generateMockResults(query string, limit int, engine string) []agentdomain.WebSearchResult {
-	results := make([]agentdomain.WebSearchResult, limit)
-
-	for i := 0; i < limit; i++ {
-		results[i] = agentdomain.WebSearchResult{
-			Title:   fmt.Sprintf("Search Result %d for '%s'", i+1, query),
-			URL:     fmt.Sprintf("https://example.com/%s-result-%d", engine, i+1),
-			Snippet: fmt.Sprintf("This is a mock search result snippet %d for the query '%s' from %s search engine. This demonstrates the web search functionality.", i+1, query, engine),
-		}
-	}
-
-	return results
 }
 
 // FormatResult formats tool execution results for different contexts

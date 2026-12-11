@@ -212,3 +212,30 @@ func TestWebSearchTool_Execute_Disabled(t *testing.T) {
 		t.Error("Expected nil result when tool is disabled")
 	}
 }
+
+func TestWebSearchTool_GoogleWithoutCredentialsFails(t *testing.T) {
+	t.Setenv("GOOGLE_SEARCH_API_KEY", "")
+	t.Setenv("GOOGLE_SEARCH_ENGINE_ID", "")
+	cfg := &config.Config{
+		Tools: config.ToolsConfig{
+			Enabled: true,
+			WebSearch: config.WebSearchToolConfig{
+				Enabled: true,
+				Engines: []string{"google"},
+			},
+		},
+		Prompts: *config.DefaultPromptsConfig(),
+	}
+	tool := NewWebSearchTool(cfg)
+
+	result, err := tool.Execute(context.Background(), map[string]any{"query": "drone reels", "engine": "google"})
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if result.Success {
+		t.Fatalf("Execute() succeeded with %v, want a failure instead of invented results", result.Data)
+	}
+	if result.Error != errGoogleSearchNeedsCredentials.Error() {
+		t.Fatalf("Execute() error = %q, want %q", result.Error, errGoogleSearchNeedsCredentials)
+	}
+}
