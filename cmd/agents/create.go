@@ -62,7 +62,7 @@ func (c *command) createAgent(cmd *cobra.Command, args []string) error {
 	spec.Tools, _ = cmd.Flags().GetStringSlice("tools")
 	force, _ := cmd.Flags().GetBool("force")
 	if suggest, _ := cmd.Flags().GetBool("suggest"); suggest {
-		suggested, err := c.describe(cmd, spec.Name, spec.Role, spec.Model)
+		suggested, err := c.describe(cmd, spec.Name, spec.Role, spec.Model, "")
 		if err != nil {
 			return err
 		}

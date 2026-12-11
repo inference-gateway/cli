@@ -123,7 +123,7 @@ func AgentTemplateBody(name, role string) (string, error) {
 }
 
 // WriteAgent writes spec's agent as dir/<name>.md and returns the path. An
-// existing file is kept unless overwrite is set.
+// existing file is kept unless overwrite is set, and then kept as a revision.
 func WriteAgent(dir string, spec AgentSpec, overwrite bool) (string, error) {
 	data, err := RenderAgent(spec)
 	if err != nil {
@@ -134,6 +134,9 @@ func WriteAgent(dir string, spec AgentSpec, overwrite bool) (string, error) {
 		return target, fmt.Errorf("%w: %s", ErrAgentExists, target)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	if _, err := KeepAgentRevision(dir, spec.Name); err != nil {
 		return "", err
 	}
 	return target, os.WriteFile(target, data, 0o644)

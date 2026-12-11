@@ -65,6 +65,17 @@ func TestSuggestDrawsAFreeNameAndAsksTheModelForTheRest(t *testing.T) {
 		require.Contains(t, req.Prompt, "You are mia, the team's tester.", "the template body is the shape to keep")
 	})
 
+	t.Run("current instructions are revised, not replaced", func(t *testing.T) {
+		fake := &llmmocks.FakeCompleter{}
+		fake.CompleteReturns(llm.Response{Content: fakeSuggestion}, nil)
+		_, err := runSuggest(t, fake, "--role", "tester", "--name", "mia", "--model", "mock/m", "--instructions", "- Never ship on a Friday.", "--format", "json")
+		require.NoError(t, err)
+		_, req := fake.CompleteArgsForCall(0)
+		require.Contains(t, req.Prompt, "Revise the Markdown agent named mia whose role is tester")
+		require.Contains(t, req.Prompt, "- Never ship on a Friday.")
+		require.NotContains(t, req.Prompt, "Propose a Markdown agent")
+	})
+
 	t.Run("a role without a model is refused", func(t *testing.T) {
 		_, err := runSuggest(t, &llmmocks.FakeCompleter{}, "--role", "tester")
 		require.ErrorContains(t, err, "no model specified")
