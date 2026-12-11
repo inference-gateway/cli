@@ -222,6 +222,7 @@ func Run(cfg *config.Config, opts Options, newServices func() Services) (err err
 		resumedEntries = conversationRepo.GetMessages()
 		history = convdomain.BuildAgentMessagesFromEntries(resumedEntries)
 	}
+	ctx = agentdomain.WithSessionID(ctx, sessionID)
 
 	if opts.Serve {
 		rendered = true
