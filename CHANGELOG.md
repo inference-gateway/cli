@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.275.1](https://github.com/inference-gateway/cli/compare/v0.275.0...v0.275.1) (2026-12-11)
+
+### 🐛 Bug Fixes
+
+* **sandbox:** name plan mode when it refused a confined write ([#2047](https://github.com/inference-gateway/cli/issues/2047)) ([c544e8a](https://github.com/inference-gateway/cli/commit/c544e8a52c53bfa7a58d465c68595c524b11da49))
+* **sessions:** refuse frames to a thread at rest before its worker exits ([#2048](https://github.com/inference-gateway/cli/issues/2048)) ([fbcc47c](https://github.com/inference-gateway/cli/commit/fbcc47c110e21c3e99b00083575c81de972aa222))
+* **agent:** stop the todo clock while the run waits on the user ([#2046](https://github.com/inference-gateway/cli/issues/2046)) ([b0a28bf](https://github.com/inference-gateway/cli/commit/b0a28bfc1cf7e63daa9bce64a8f143155ce802f9))
+* **agui:** the binding's ping interval is its own, not a package variable ([#2049](https://github.com/inference-gateway/cli/issues/2049)) ([6f93c19](https://github.com/inference-gateway/cli/commit/6f93c19ff1ae5b0104f25b1e0980a44d0d74aab3))
+
 ## [0.275.0](https://github.com/inference-gateway/cli/compare/v0.274.1...v0.275.0) (2026-12-10)
 
 ### 🚀 Features
