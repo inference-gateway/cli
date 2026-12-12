@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.276.1](https://github.com/inference-gateway/cli/compare/v0.276.0...v0.276.1) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* **daemon:** keep the input history in the daemon, wherever the thread's worker runs ([#2055](https://github.com/inference-gateway/cli/issues/2055)) ([9a42aa2](https://github.com/inference-gateway/cli/commit/9a42aa256405e7593e90512e26be92ed1d8a5514))
+
 ## [0.276.0](https://github.com/inference-gateway/cli/compare/v0.275.1...v0.276.0) (2026-12-12)
 
 ### 🚀 Features
