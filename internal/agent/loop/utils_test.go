@@ -11,6 +11,7 @@ import (
 	require "github.com/stretchr/testify/require"
 
 	agentdomainmocks "github.com/inference-gateway/cli/tests/mocks/agentdomain"
+	convmocks "github.com/inference-gateway/cli/tests/mocks/conversation"
 
 	sdk "github.com/inference-gateway/sdk"
 
@@ -948,6 +949,16 @@ func TestVolatileTailMessage(t *testing.T) {
 
 	t.Run("names the session's artifacts dir", func(t *testing.T) {
 		s := newSvc(false, true)
+		msg, ok := s.volatileTailMessage(agentdomain.WithSessionID(context.Background(), "s1"), nil, true)
+		require.True(t, ok)
+		require.Contains(t, tailContent(t, msg), "ARTIFACTS DIRECTORY: "+s.config.SessionArtifactsDir("s1")+" - ")
+	})
+
+	t.Run("keeps the session's artifacts dir after the plan's continued conversation", func(t *testing.T) {
+		s := newSvc(false, true)
+		repo := &convmocks.FakeConversationRepository{}
+		repo.GetCurrentConversationIDReturns("continued")
+		s.conversationRepo = repo
 		msg, ok := s.volatileTailMessage(agentdomain.WithSessionID(context.Background(), "s1"), nil, true)
 		require.True(t, ok)
 		require.Contains(t, tailContent(t, msg), "ARTIFACTS DIRECTORY: "+s.config.SessionArtifactsDir("s1")+" - ")
