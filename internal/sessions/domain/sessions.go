@@ -94,6 +94,13 @@ type Subagent struct {
 	Tools  []string `json:"tools,omitempty"`
 }
 
+// InputHistory keeps what people typed into a project's threads, wherever the
+// threads' workers run, so arrow-up recalls the same list from any client.
+type InputHistory interface {
+	AppendHistory(ctx context.Context, project, command string) error
+	LoadHistory(ctx context.Context, project string, limit int) ([]string, error)
+}
+
 // Worker is one running session worker. Send writes one frame line to its
 // stdin, and Lines yields its stdout lines until the worker exits.
 type Worker interface {
