@@ -10,7 +10,7 @@ import (
 	output "github.com/inference-gateway/cli/cmd/output"
 	runtime "github.com/inference-gateway/cli/cmd/runtime"
 	config "github.com/inference-gateway/cli/config"
-	tools "github.com/inference-gateway/cli/internal/tools"
+	agentfile "github.com/inference-gateway/cli/internal/agentfile"
 )
 
 func (c *command) newRevisionsCommand() *cobra.Command {
@@ -43,16 +43,16 @@ func (c *command) listRevisions(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if !tools.ValidAgentName(args[0]) {
+	if !agentfile.ValidName(args[0]) {
 		return fmt.Errorf("invalid agent name %q", args[0])
 	}
-	revisions, err := tools.ListAgentRevisions(dir, args[0])
+	revisions, err := agentfile.ListRevisions(dir, args[0])
 	if err != nil {
 		return err
 	}
 	if format, _ := cmd.Flags().GetString("format"); format == "json" {
 		if revisions == nil {
-			revisions = []tools.AgentRevision{}
+			revisions = []agentfile.Revision{}
 		}
 		return output.PrintJSON(cmd.OutOrStdout(), revisions)
 	}
@@ -71,15 +71,15 @@ func (c *command) revertAgent(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if !tools.ValidAgentName(args[0]) {
+	if !agentfile.ValidName(args[0]) {
 		return fmt.Errorf("invalid agent name %q", args[0])
 	}
 	revision := ""
 	if len(args) == 2 {
 		revision = args[1]
 	}
-	reverted, err := tools.RevertAgent(dir, args[0], revision)
-	if errors.Is(err, tools.ErrNoAgentRevision) {
+	reverted, err := agentfile.Revert(dir, args[0], revision)
+	if errors.Is(err, agentfile.ErrNoRevision) {
 		return fmt.Errorf("%w - infer agents revisions %s lists what there is", err, args[0])
 	}
 	if err != nil {

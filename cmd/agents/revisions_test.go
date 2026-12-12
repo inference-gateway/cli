@@ -11,7 +11,7 @@ import (
 
 	output "github.com/inference-gateway/cli/cmd/output"
 	runtime "github.com/inference-gateway/cli/cmd/runtime"
-	tools "github.com/inference-gateway/cli/internal/tools"
+	agentfile "github.com/inference-gateway/cli/internal/agentfile"
 )
 
 func TestRevisionsListAndRevertAnAgent(t *testing.T) {
@@ -30,7 +30,7 @@ func TestRevisionsListAndRevertAnAgent(t *testing.T) {
 	require.NoError(t, listCmd.ExecuteContext(t.Context()))
 	require.Equal(t, "[]\n", out.String(), "an untouched agent has no revision")
 
-	_, err := tools.WriteAgent(dir, tools.AgentSpec{Name: "mia", Role: "tester"}, true)
+	_, err := agentfile.Write(dir, agentfile.Spec{Name: "mia", Role: "tester"}, true)
 	require.NoError(t, err)
 
 	out.Reset()
@@ -38,7 +38,7 @@ func TestRevisionsListAndRevertAnAgent(t *testing.T) {
 	listCmd.SetOut(out)
 	listCmd.SetArgs([]string{"mia", "--format", "json"})
 	require.NoError(t, listCmd.ExecuteContext(t.Context()))
-	var listed []tools.AgentRevision
+	var listed []agentfile.Revision
 	require.NoError(t, json.Unmarshal(out.Bytes(), &listed))
 	require.Len(t, listed, 1)
 
@@ -53,5 +53,5 @@ func TestRevisionsListAndRevertAnAgent(t *testing.T) {
 	revertCmd = c.newRevertCommand()
 	revertCmd.SetOut(&bytes.Buffer{})
 	revertCmd.SetArgs([]string{"jeff"})
-	require.ErrorIs(t, revertCmd.ExecuteContext(t.Context()), tools.ErrNoAgentRevision)
+	require.ErrorIs(t, revertCmd.ExecuteContext(t.Context()), agentfile.ErrNoRevision)
 }

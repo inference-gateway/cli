@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -12,27 +11,11 @@ import (
 
 	config "github.com/inference-gateway/cli/config"
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	agentfile "github.com/inference-gateway/cli/internal/agentfile"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
 	skills "github.com/inference-gateway/cli/internal/skills"
 )
-
-// markdownAgentNameMax mirrors the 64-char cap used by Claude Code and skills.
-const markdownAgentNameMaxLen = 64
-
-// markdownAgentNameRegex enforces the lowercase letters/digits/hyphen/underscore
-// charset accepted for named agents.
-var markdownAgentNameRegex = regexp.MustCompile(`^[a-z0-9_-]+$`)
-
-// markdownAgentRoleMaxLen bounds a role to a job title, "code reviewer", so it
-// fits in brackets after the name wherever the agent is listed.
-const markdownAgentRoleMaxLen = 40
-
-// ValidAgentName reports whether name may name an agent: lowercase letters,
-// digits, hyphens and underscores, at most markdownAgentNameMaxLen of them.
-func ValidAgentName(name string) bool {
-	return name != "" && len(name) <= markdownAgentNameMaxLen && markdownAgentNameRegex.MatchString(name)
-}
 
 // markdownAgent is a subagent preset defined as a Markdown file with YAML
 // frontmatter: the body is the system prompt. disallowedTools is applied by the
@@ -154,11 +137,11 @@ func parseMarkdownAgent(data []byte, path string, knownTools map[string]bool) (*
 	if fm.Name == "" {
 		return nil, "`name` is required in frontmatter"
 	}
-	if len(fm.Name) > markdownAgentNameMaxLen {
-		return nil, fmt.Sprintf("`name` is %d chars (max %d)", len(fm.Name), markdownAgentNameMaxLen)
+	if len(fm.Name) > agentfile.NameMaxLen {
+		return nil, fmt.Sprintf("`name` is %d chars (max %d)", len(fm.Name), agentfile.NameMaxLen)
 	}
-	if !markdownAgentNameRegex.MatchString(fm.Name) {
-		return nil, fmt.Sprintf("`name` must match %s (lowercase letters, digits, hyphens, underscores)", markdownAgentNameRegex.String())
+	if !agentfile.NamePattern.MatchString(fm.Name) {
+		return nil, fmt.Sprintf("`name` must match %s (lowercase letters, digits, hyphens, underscores)", agentfile.NamePattern.String())
 	}
 	if strings.TrimSpace(fm.Description) == "" {
 		return nil, "`description` is required in frontmatter"
@@ -187,8 +170,8 @@ func parseMarkdownAgent(data []byte, path string, knownTools map[string]bool) (*
 // title, with a warning, so the file still loads.
 func resolveMarkdownAgentRole(role, path string) string {
 	role = strings.TrimSpace(role)
-	if len(role) > markdownAgentRoleMaxLen {
-		logger.Warn("markdown agent role dropped, too long", "file", path, "max", markdownAgentRoleMaxLen)
+	if len(role) > agentfile.RoleMaxLen {
+		logger.Warn("markdown agent role dropped, too long", "file", path, "max", agentfile.RoleMaxLen)
 		return ""
 	}
 	return role

@@ -15,9 +15,9 @@ import (
 	runtime "github.com/inference-gateway/cli/cmd/runtime"
 	config "github.com/inference-gateway/cli/config"
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	agentfile "github.com/inference-gateway/cli/internal/agentfile"
 	container "github.com/inference-gateway/cli/internal/container"
 	llm "github.com/inference-gateway/cli/internal/platform/llm"
-	tools "github.com/inference-gateway/cli/internal/tools"
 )
 
 // suggestedNames are the short, common first names a new Markdown agent is
@@ -104,7 +104,7 @@ func freeName(dir string) (string, error) {
 	}
 	var free []string
 	for _, name := range suggestedNames {
-		if !taken[name] && tools.ValidAgentName(name) {
+		if !taken[name] && agentfile.ValidName(name) {
 			free = append(free, name)
 		}
 	}
@@ -151,7 +151,7 @@ func (c *command) describe(cmd *cobra.Command, name, role, modelFlag, current st
 	if err != nil {
 		return suggestion{}, err
 	}
-	shape, err := tools.AgentTemplateBody(name, role)
+	shape, err := agentfile.TemplateBody(name, role)
 	if err != nil {
 		return suggestion{}, err
 	}

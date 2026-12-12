@@ -12,6 +12,7 @@ import (
 
 	runtime "github.com/inference-gateway/cli/cmd/runtime"
 	config "github.com/inference-gateway/cli/config"
+	agentfile "github.com/inference-gateway/cli/internal/agentfile"
 	tools "github.com/inference-gateway/cli/internal/tools"
 )
 
@@ -20,7 +21,7 @@ func (c *command) newCreateCommand() *cobra.Command {
 		Use:   "create [<name>] --role <role>",
 		Short: "Create a Markdown agent from a role template",
 		Long: `Create a Markdown agent, <name>.md in ~/.infer/agents (or .infer/agents with --project), from the template
-of its role: ` + strings.Join(tools.AgentTemplateRoles(), ", ") + ` have one of their own, every other role starts
+of its role: ` + strings.Join(agentfile.TemplateRoles(), ", ") + ` have one of their own, every other role starts
 from the default. The name is the agent's handle: @<name> reaches it in a room and the Agent tool runs it by it.
 Left out, a free short name is drawn. The role is its job title, shown after the name as "<name> (<role>)".
 --suggest asks the model for a description and instructions written for that name and role.`,
@@ -53,7 +54,7 @@ func (c *command) createAgent(cmd *cobra.Command, args []string) error {
 			return err
 		}
 	}
-	spec := tools.AgentSpec{Name: name}
+	spec := agentfile.Spec{Name: name}
 	spec.Role, _ = cmd.Flags().GetString("role")
 	spec.Description, _ = cmd.Flags().GetString("description")
 	spec.Emoji, _ = cmd.Flags().GetString("emoji")
@@ -69,8 +70,8 @@ func (c *command) createAgent(cmd *cobra.Command, args []string) error {
 		spec.Description = cmp.Or(spec.Description, suggested.Description)
 		spec.Instructions = suggested.Instructions
 	}
-	path, err := tools.WriteAgent(dir, spec, force)
-	if errors.Is(err, tools.ErrAgentExists) {
+	path, err := agentfile.Write(dir, spec, force)
+	if errors.Is(err, agentfile.ErrExists) {
 		return fmt.Errorf("%s exists - edit it, or pass --force to start it over from the template", path)
 	}
 	if err != nil {

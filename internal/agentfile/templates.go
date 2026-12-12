@@ -1,4 +1,4 @@
-package tools
+package agentfile
 
 import (
 	"bytes"
@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"text/template"
 
@@ -17,24 +18,42 @@ import (
 	skills "github.com/inference-gateway/cli/internal/skills"
 )
 
-// agentTemplates holds the role templates infer agents create writes an agent
+// templates holds the role templates infer agents create writes an agent
 // from, one per role, default.md for every other role.
 //
-//go:embed agent_templates
-var agentTemplates embed.FS
+//go:embed templates
+var templates embed.FS
 
 const (
-	agentTemplatesRoot   = "agent_templates"
-	defaultAgentTemplate = "default"
+	templatesRoot   = "templates"
+	defaultTemplate = "default"
 )
 
-// ErrAgentExists is returned when an agent file would overwrite one.
-var ErrAgentExists = errors.New("agent file exists")
+// NameMaxLen mirrors the 64-char cap used by Claude Code and skills, and
+// RoleMaxLen bounds a role to a job title, "code reviewer", so it fits in
+// brackets after the name wherever the agent is listed.
+const (
+	NameMaxLen = 64
+	RoleMaxLen = 40
+)
 
-// AgentSpec is an agent to write: its name and role, and the frontmatter the
+// NamePattern is the lowercase letters/digits/hyphen/underscore charset
+// accepted for named agents.
+var NamePattern = regexp.MustCompile(`^[a-z0-9_-]+$`)
+
+// ValidName reports whether name may name an agent: lowercase letters, digits,
+// hyphens and underscores, at most NameMaxLen of them.
+func ValidName(name string) bool {
+	return name != "" && len(name) <= NameMaxLen && NamePattern.MatchString(name)
+}
+
+// ErrExists is returned when an agent file would overwrite one.
+var ErrExists = errors.New("agent file exists")
+
+// Spec is an agent to write: its name and role, and the frontmatter the
 // user chose. An empty Description takes the role template's, and empty
 // Instructions take its body.
-type AgentSpec struct {
+type Spec struct {
 	Name         string
 	Role         string
 	Description  string
@@ -45,31 +64,31 @@ type AgentSpec struct {
 	Tools        []string
 }
 
-// AgentTemplateRoles names the roles that have a template of their own.
-func AgentTemplateRoles() []string {
-	entries, _ := agentTemplates.ReadDir(agentTemplatesRoot)
+// TemplateRoles names the roles that have a template of their own.
+func TemplateRoles() []string {
+	entries, _ := templates.ReadDir(templatesRoot)
 	roles := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		if role := strings.TrimSuffix(entry.Name(), ".md"); role != defaultAgentTemplate {
+		if role := strings.TrimSuffix(entry.Name(), ".md"); role != defaultTemplate {
 			roles = append(roles, role)
 		}
 	}
 	return roles
 }
 
-// RenderAgent renders spec's agent file from its role's template: the
+// Render renders spec's agent file from its role's template: the
 // frontmatter in a fixed order, then the body with the name and role filled in.
-func RenderAgent(spec AgentSpec) ([]byte, error) {
-	if !ValidAgentName(spec.Name) {
-		return nil, fmt.Errorf("agent name %q: lowercase letters, digits, hyphens and underscores, at most %d", spec.Name, markdownAgentNameMaxLen)
+func Render(spec Spec) ([]byte, error) {
+	if !ValidName(spec.Name) {
+		return nil, fmt.Errorf("agent name %q: lowercase letters, digits, hyphens and underscores, at most %d", spec.Name, NameMaxLen)
 	}
 	if strings.TrimSpace(spec.Role) == "" {
 		return nil, errors.New("an agent needs a role, such as tester")
 	}
-	if len(strings.TrimSpace(spec.Role)) > markdownAgentRoleMaxLen {
-		return nil, fmt.Errorf("agent role %q is longer than %d characters", spec.Role, markdownAgentRoleMaxLen)
+	if len(strings.TrimSpace(spec.Role)) > RoleMaxLen {
+		return nil, fmt.Errorf("agent role %q is longer than %d characters", spec.Role, RoleMaxLen)
 	}
-	description, body, err := renderAgentTemplate(spec)
+	description, body, err := renderTemplate(spec)
 	if err != nil {
 		return nil, err
 	}
@@ -115,37 +134,37 @@ func writeFrontmatterList(out *bytes.Buffer, key string, values []string) {
 	}
 }
 
-// AgentTemplateBody is the instructions the role's template would give the
+// TemplateBody is the instructions the role's template would give the
 // agent name, the shape a generated system prompt keeps.
-func AgentTemplateBody(name, role string) (string, error) {
-	_, body, err := renderAgentTemplate(AgentSpec{Name: name, Role: role})
+func TemplateBody(name, role string) (string, error) {
+	_, body, err := renderTemplate(Spec{Name: name, Role: role})
 	return strings.TrimSpace(body), err
 }
 
-// WriteAgent writes spec's agent as dir/<name>.md and returns the path. An
+// Write writes spec's agent as dir/<name>.md and returns the path. An
 // existing file is kept unless overwrite is set, and then kept as a revision.
-func WriteAgent(dir string, spec AgentSpec, overwrite bool) (string, error) {
-	data, err := RenderAgent(spec)
+func Write(dir string, spec Spec, overwrite bool) (string, error) {
+	data, err := Render(spec)
 	if err != nil {
 		return "", err
 	}
 	target := filepath.Join(dir, spec.Name+".md")
 	if _, err := os.Stat(target); err == nil && !overwrite {
-		return target, fmt.Errorf("%w: %s", ErrAgentExists, target)
+		return target, fmt.Errorf("%w: %s", ErrExists, target)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	if _, err := KeepAgentRevision(dir, spec.Name); err != nil {
+	if _, err := KeepRevision(dir, spec.Name); err != nil {
 		return "", err
 	}
 	return target, os.WriteFile(target, data, 0o644)
 }
 
-// renderAgentTemplate fills the role's template with spec and returns its
+// renderTemplate fills the role's template with spec and returns its
 // default description and body.
-func renderAgentTemplate(spec AgentSpec) (string, string, error) {
-	raw, err := agentTemplates.ReadFile(path.Join(agentTemplatesRoot, agentTemplateName(spec.Role)+".md"))
+func renderTemplate(spec Spec) (string, string, error) {
+	raw, err := templates.ReadFile(path.Join(templatesRoot, templateName(spec.Role)+".md"))
 	if err != nil {
 		return "", "", err
 	}
@@ -170,18 +189,18 @@ func renderAgentTemplate(spec AgentSpec) (string, string, error) {
 	return fm.Description, body, nil
 }
 
-// agentTemplateName picks the template for role: the role as a slug, "tester",
+// templateName picks the template for role: the role as a slug, "tester",
 // then its last word, so "code reviewer" takes reviewer.md, else default.
-func agentTemplateName(role string) string {
+func templateName(role string) string {
 	words := strings.Fields(strings.ToLower(role))
 	candidates := []string{strings.Join(words, "-")}
 	if len(words) > 1 {
 		candidates = append(candidates, words[len(words)-1])
 	}
 	for _, candidate := range candidates {
-		if _, err := agentTemplates.ReadFile(path.Join(agentTemplatesRoot, candidate+".md")); err == nil {
+		if _, err := templates.ReadFile(path.Join(templatesRoot, candidate+".md")); err == nil {
 			return candidate
 		}
 	}
-	return defaultAgentTemplate
+	return defaultTemplate
 }

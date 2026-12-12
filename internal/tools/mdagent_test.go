@@ -10,6 +10,7 @@ import (
 
 	config "github.com/inference-gateway/cli/config"
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	agentfile "github.com/inference-gateway/cli/internal/agentfile"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
 )
 
@@ -416,7 +417,7 @@ func TestMarkdownAgentRole(t *testing.T) {
 	dir := t.TempDir()
 	writeAgentFile(t, dir, "jeff.md", "---\nname: jeff\nrole: '  tester '\ndescription: Tests pages.\n---\nbody")
 	writeAgentFile(t, dir, "anna.md", "---\nname: anna\ndescription: Researches.\n---\nbody")
-	writeAgentFile(t, dir, "long.md", "---\nname: long\nrole: "+strings.Repeat("x", markdownAgentRoleMaxLen+1)+"\ndescription: d\n---\nbody")
+	writeAgentFile(t, dir, "long.md", "---\nname: long\nrole: "+strings.Repeat("x", agentfile.RoleMaxLen+1)+"\ndescription: d\n---\nbody")
 
 	roles := map[string]string{}
 	for _, agent := range loadMarkdownAgents([]string{dir}, testKnownTools()) {
@@ -429,14 +430,6 @@ func TestMarkdownAgentRole(t *testing.T) {
 	for _, info := range ProjectAgents(dir) {
 		if info.Name == "jeff" && info.Label() != "jeff (tester)" {
 			t.Fatalf("label = %q, want jeff (tester)", info.Label())
-		}
-	}
-}
-
-func TestValidAgentName(t *testing.T) {
-	for name, want := range map[string]bool{"jeff": true, "code-reviewer": true, "a_1": true, "": false, "Jeff": false, "two words": false, strings.Repeat("a", 65): false} {
-		if got := ValidAgentName(name); got != want {
-			t.Errorf("ValidAgentName(%q) = %v, want %v", name, got, want)
 		}
 	}
 }
