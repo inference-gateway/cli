@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.276.0](https://github.com/inference-gateway/cli/compare/v0.275.1...v0.276.0) (2026-12-12)
+
+### 🚀 Features
+
+* **agents:** keep agent revisions and revise instructions on suggest ([#2054](https://github.com/inference-gateway/cli/issues/2054)) ([3b083af](https://github.com/inference-gateway/cli/commit/3b083afa7cdb35ecae8eb9c21052d1d28a85792f)), references [inference-gateway/desktop#837](https://github.com/inference-gateway/desktop/issues/837)
+
+### 🐛 Bug Fixes
+
+* **headless:** keep the artifacts dir on the session after a plan is approved ([#2050](https://github.com/inference-gateway/cli/issues/2050)) ([2f1d961](https://github.com/inference-gateway/cli/commit/2f1d96185f4c107a8fc67f3e6ac944f4fb82ac60))
+* **computer:** ship libc++ for Gyroflow and reap orphaned children ([#2052](https://github.com/inference-gateway/cli/issues/2052)) ([6095f30](https://github.com/inference-gateway/cli/commit/6095f3014ac494bd63d5977a9ae595d4f2f0e7ea))
+* **tools:** web search fails instead of inventing results ([#2051](https://github.com/inference-gateway/cli/issues/2051)) ([d8c26bf](https://github.com/inference-gateway/cli/commit/d8c26bfd4eefc8c06cc24331f4c13d300d77e56e))
+
 ## [0.275.1](https://github.com/inference-gateway/cli/compare/v0.275.0...v0.275.1) (2026-12-11)
 
 ### 🐛 Bug Fixes
