@@ -892,7 +892,11 @@ func TestRegistryKeepsTheInputHistoryByProjectDir(t *testing.T) {
 
 	handle(r, requester, `{"type":"list_history","project_dir":"/proj","id":"q-1"}`)
 	handle(r, requester, `{"type":"list_history","project_dir":"/nowhere"}`)
-	receives(t, requester, `{"type":"history","id":"q-1","history":["first","second"]}`, `{"type":"history","history":[]}`)
+	handle(r, requester, `{"type":"list_history"}`)
+	receives(t, requester,
+		`{"type":"history","id":"q-1","history":["first","second"]}`,
+		`{"type":"history","history":[]}`,
+		`{"message":"open a thread with new_session or resume_conversation first","type":"RUN_ERROR"}`)
 	if l.count() != 1 {
 		t.Fatalf("list_history must launch no worker, launched %d", l.count())
 	}

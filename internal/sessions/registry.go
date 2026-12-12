@@ -76,7 +76,6 @@ var runsOnlyOnItsSession = map[string]bool{
 // with, which go back to the requester instead of the whole thread.
 var replyTypes = map[string][]string{
 	"list_conversations":    {"conversations"},
-	"list_history":          {"history"},
 	"list_skills":           {"skills"},
 	"list_shortcuts":        {"shortcuts"},
 	"list_issues":           {"issues"},
@@ -301,7 +300,7 @@ func (r *Registry) Handle(c sessionsdomain.Client, frame []byte) {
 		r.stopThread(f)
 		return
 	}
-	if f.Type == frameListHistory && r.history != nil {
+	if f.Type == frameListHistory {
 		c.Deliver(r.historyReply(c, f))
 		return
 	}
@@ -361,14 +360,18 @@ func typedByPerson(opts sessionsdomain.ThreadOptions) bool {
 
 // historyReply answers list_history for the frame's project dir, or the
 // requester's own thread's when it names none, without touching any worker.
+// A frame naming neither is refused like any other panel request.
 func (r *Registry) historyReply(c sessionsdomain.Client, f clientFrame) []byte {
+	dir, err := r.historyDir(c, f)
+	if err != nil {
+		return runError("", err.Error())
+	}
 	reply := struct {
 		Type    string   `json:"type"`
 		ID      string   `json:"id,omitempty"`
 		History []string `json:"history"`
 	}{Type: frameHistory, ID: f.ID, History: []string{}}
-	dir, err := r.historyDir(c, f)
-	if err == nil {
+	if r.history != nil {
 		loaded, loadErr := r.history.LoadHistory(context.Background(), dir, historyListLimit)
 		if loadErr != nil {
 			logger.Warn("sessions could not load the input history", "project_dir", dir, "error", loadErr)
@@ -724,9 +727,7 @@ func inputTexts(frame []byte) []string {
 	}
 	texts := make([]string, 0, len(f.Input.Messages))
 	for _, message := range f.Input.Messages {
-		if text := contentText(message.Content); strings.TrimSpace(text) != "" {
-			texts = append(texts, text)
-		}
+		texts = append(texts, contentText(message.Content))
 	}
 	return texts
 }
