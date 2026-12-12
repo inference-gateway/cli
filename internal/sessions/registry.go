@@ -20,6 +20,8 @@ import (
 	formatting "github.com/inference-gateway/cli/internal/platform/formatting"
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
 	agui "github.com/inference-gateway/cli/internal/protocols/agui"
+	roomsdomain "github.com/inference-gateway/cli/internal/rooms/domain"
+	scheddomain "github.com/inference-gateway/cli/internal/scheduler/domain"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
 )
 
@@ -42,9 +44,14 @@ const (
 	frameRewindConversation = "rewind_conversation"
 	frameWriteDownload      = "write_download"
 	frameDownloadWritten    = "download_written"
+	frameListHistory        = "list_history"
+	frameHistory            = "history"
 
 	outboundBrowserCommand = "browser_command"
 )
+
+// historyListLimit caps a history reply, the same as the worker panel's.
+const historyListLimit = 1000
 
 // forwarded are the frames that go to the client's own thread unchanged: the
 // run input that starts and continues its runs, the frame that stops one, the
@@ -186,6 +193,7 @@ type Registry struct {
 	idle        time.Duration
 	browser     sessionsdomain.BrowserRelay
 	agents      sessionsdomain.ResolveAgent
+	history     sessionsdomain.InputHistory
 	maxDownload int64
 	mu          sync.Mutex
 	closed      bool
@@ -255,6 +263,14 @@ func (r *Registry) LimitDownloads(maxBytes int64) {
 	r.maxDownload = maxBytes
 }
 
+// KeepHistory records what people type into every thread and answers
+// list_history from it, so a thread whose worker runs on another workspace
+// recalls the same history as a local one. Call it once before the first
+// frame, like RouteBrowser.
+func (r *Registry) KeepHistory(store sessionsdomain.InputHistory) {
+	r.history = store
+}
+
 // Attach registers a connected client so thread_activity frames reach it even
 // before it follows any thread, and answers with what streams right now - a
 // client that attaches mid-run learns nothing else until the next run state
@@ -285,6 +301,10 @@ func (r *Registry) Handle(c sessionsdomain.Client, frame []byte) {
 		r.stopThread(f)
 		return
 	}
+	if f.Type == frameListHistory && r.history != nil {
+		c.Deliver(r.historyReply(c, f))
+		return
+	}
 	if f.Type == frameWriteDownload && r.maxDownload > 0 {
 		if size := base64Size(f.Data); size > r.maxDownload {
 			c.Deliver(downloadRefusal(f, fmt.Sprintf("%s is %s, over the %s a download may be - raise daemon.max_download_mb to take it", f.Name, formatting.FormatBytes(size), formatting.FormatBytes(r.maxDownload))))
@@ -312,7 +332,64 @@ func (r *Registry) Handle(c sessionsdomain.Client, frame []byte) {
 		logger.Warn("sessions could not deliver a frame to the thread's worker", append(t.tags(), "frame", f.Type, "error", err)...)
 		r.unwait(t, c, f)
 		c.Deliver(runError(f.Input.RunID, fmt.Sprintf("the session worker did not take the frame: %v", err)))
+		return
 	}
+	if f.Type == frameRunAgentInput {
+		r.recordInput(t, frame)
+	}
+}
+
+// recordInput keeps the messages of a run_agent_input a person typed into the
+// thread's project history. What an agent or a room composed is left out, as
+// the worker's own panel leaves it out.
+func (r *Registry) recordInput(t *thread, frame []byte) {
+	if r.history == nil || !typedByPerson(t.opts) {
+		return
+	}
+	for _, text := range inputTexts(frame) {
+		if err := r.history.AppendHistory(context.Background(), t.key.ProjectDir, text); err != nil {
+			logger.Warn("sessions could not record the input history", append(t.tags(), "error", err)...)
+		}
+	}
+}
+
+func typedByPerson(opts sessionsdomain.ThreadOptions) bool {
+	invokedBy := opts.Origin.InvokedBy
+	return opts.Subagent == nil && opts.Origin.SentBy == "" &&
+		invokedBy != scheddomain.SubagentInvokedByAgent && invokedBy != roomsdomain.InvokedByRoom
+}
+
+// historyReply answers list_history for the frame's project dir, or the
+// requester's own thread's when it names none, without touching any worker.
+func (r *Registry) historyReply(c sessionsdomain.Client, f clientFrame) []byte {
+	reply := struct {
+		Type    string   `json:"type"`
+		ID      string   `json:"id,omitempty"`
+		History []string `json:"history"`
+	}{Type: frameHistory, ID: f.ID, History: []string{}}
+	dir, err := r.historyDir(c, f)
+	if err == nil {
+		loaded, loadErr := r.history.LoadHistory(context.Background(), dir, historyListLimit)
+		if loadErr != nil {
+			logger.Warn("sessions could not load the input history", "project_dir", dir, "error", loadErr)
+		}
+		reply.History = append(reply.History, loaded...)
+	}
+	encoded, _ := json.Marshal(reply)
+	return encoded
+}
+
+func (r *Registry) historyDir(c sessionsdomain.Client, f clientFrame) (string, error) {
+	if f.ProjectDir != "" {
+		return projectDir(f.ProjectDir)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	own := r.subs[c]
+	if own == nil {
+		return "", errNoThread
+	}
+	return own.key.ProjectDir, nil
 }
 
 // logRoutingFailure logs a frame the registry could not route, with the
@@ -630,6 +707,49 @@ func resumeIDs(frame []byte) []string {
 		}
 	}
 	return ids
+}
+
+// inputTexts reads the texts of one run_agent_input frame's messages: a string
+// content as it is, a parts content by its text parts.
+func inputTexts(frame []byte) []string {
+	var f struct {
+		Input struct {
+			Messages []struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"messages"`
+		} `json:"input"`
+	}
+	if json.Unmarshal(frame, &f) != nil {
+		return nil
+	}
+	texts := make([]string, 0, len(f.Input.Messages))
+	for _, message := range f.Input.Messages {
+		if text := contentText(message.Content); strings.TrimSpace(text) != "" {
+			texts = append(texts, text)
+		}
+	}
+	return texts
+}
+
+func contentText(content json.RawMessage) string {
+	var text string
+	if json.Unmarshal(content, &text) == nil {
+		return text
+	}
+	var parts []struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
+	}
+	if json.Unmarshal(content, &parts) != nil {
+		return ""
+	}
+	var texts []string
+	for _, part := range parts {
+		if part.Type == string(agui.InputContentTypeText) {
+			texts = append(texts, part.Text)
+		}
+	}
+	return strings.Join(texts, "\n")
 }
 
 // openInterrupts names the interrupts a suspended run waits on, nil when the

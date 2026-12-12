@@ -12,6 +12,7 @@ import (
 	"time"
 
 	sessionsmocks "github.com/inference-gateway/cli/tests/mocks/sessions"
+	storagemocks "github.com/inference-gateway/cli/tests/mocks/storage"
 
 	constants "github.com/inference-gateway/cli/internal/platform/constants"
 	sessionsdomain "github.com/inference-gateway/cli/internal/sessions/domain"
@@ -850,5 +851,73 @@ func TestRegistryPanelRequestsRelaunchTheNamedSessionsWorker(t *testing.T) {
 	}
 	if relaunched, _ := l.worker(2); relaunched.SendCallCount() != 1 {
 		t.Fatalf("the relaunched worker must take the frame, got %d sends", relaunched.SendCallCount())
+	}
+}
+
+// inputHistory is an input history store that keeps entries in memory, by
+// project dir.
+func inputHistory() (*storagemocks.FakeShellHistoryStorage, func(project string) []string) {
+	var mu sync.Mutex
+	kept := map[string][]string{}
+	store := &storagemocks.FakeShellHistoryStorage{}
+	store.AppendHistoryCalls(func(_ context.Context, project, command string) error {
+		mu.Lock()
+		defer mu.Unlock()
+		kept[project] = append(kept[project], command)
+		return nil
+	})
+	store.LoadHistoryCalls(func(_ context.Context, project string, _ int) ([]string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string{}, kept[project]...), nil
+	})
+	return store, func(project string) []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string{}, kept[project]...)
+	}
+}
+
+func TestRegistryKeepsTheInputHistoryByProjectDir(t *testing.T) {
+	l := &launcher{}
+	r := NewRegistry(l.launch, time.Hour)
+	store, kept := inputHistory()
+	r.KeepHistory(store)
+	person, requester := &sessionsmocks.FakeClient{}, &sessionsmocks.FakeClient{}
+	handle(r, person, `{"type":"new_session","project_dir":"/proj"}`)
+	handle(r, person, `{"type":"run_agent_input","input":{"threadId":"t","runId":"r1","messages":[{"role":"user","content":"first"},{"role":"user","content":[{"type":"text","text":"second"},{"type":"image","data":"aW1n"}]}]}}`)
+	if got := kept("/proj"); !reflect.DeepEqual(got, []string{"first", "second"}) {
+		t.Fatalf("recorded %q, want the two typed texts", got)
+	}
+
+	handle(r, requester, `{"type":"list_history","project_dir":"/proj","id":"q-1"}`)
+	handle(r, requester, `{"type":"list_history","project_dir":"/nowhere"}`)
+	receives(t, requester, `{"type":"history","id":"q-1","history":["first","second"]}`, `{"type":"history","history":[]}`)
+	if l.count() != 1 {
+		t.Fatalf("list_history must launch no worker, launched %d", l.count())
+	}
+	if person.DeliverCallCount() != 0 {
+		t.Fatalf("the thread's follower got the requester's reply: %q", delivered(person))
+	}
+}
+
+func TestRegistryRecordsNoHistoryForWhatAgentsAndRoomsCompose(t *testing.T) {
+	for name, open := range map[string]string{
+		"a parent agent's spawn": `{"type":"new_session","project_dir":"/proj","subagent":{"parent":"p","depth":1}}`,
+		"an agent's message":     `{"type":"new_session","project_dir":"/proj","origin":{"sent_by":"s-1"}}`,
+		"a room's turn":          `{"type":"new_session","project_dir":"/proj","origin":{"invoked_by":"room"}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			l := &launcher{}
+			r := NewRegistry(l.launch, time.Hour)
+			store, kept := inputHistory()
+			r.KeepHistory(store)
+			c := &sessionsmocks.FakeClient{}
+			handle(r, c, open)
+			handle(r, c, `{"type":"run_agent_input","input":{"threadId":"t","runId":"r1","messages":[{"role":"user","content":"composed"}]}}`)
+			if got := kept("/proj"); len(got) != 0 {
+				t.Fatalf("recorded %q, want nothing", got)
+			}
+		})
 	}
 }

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"os"
 	"sync"
 	"time"
 
@@ -18,10 +17,8 @@ import (
 	logger "github.com/inference-gateway/cli/internal/platform/logger"
 	storage "github.com/inference-gateway/cli/internal/platform/storage"
 	shortcuts "github.com/inference-gateway/cli/internal/presentation/shortcuts"
-	projects "github.com/inference-gateway/cli/internal/projects"
 	a2adomain "github.com/inference-gateway/cli/internal/protocols/a2a/domain"
 	agui "github.com/inference-gateway/cli/internal/protocols/agui"
-	roomsdomain "github.com/inference-gateway/cli/internal/rooms/domain"
 	scheddomain "github.com/inference-gateway/cli/internal/scheduler/domain"
 )
 
@@ -31,7 +28,6 @@ const (
 	inboundRunAgentInput      = "run_agent_input"
 	inboundNewSession         = "new_session"
 	inboundResumeConversation = "resume_conversation"
-	inboundListHistory        = "list_history"
 	inboundListConversations  = "list_conversations"
 	inboundListSkills         = "list_skills"
 	inboundListShortcuts      = "list_shortcuts"
@@ -50,7 +46,6 @@ const (
 	outboundShortcuts        = "shortcuts"
 	outboundIssues           = "issues"
 	outboundFiles            = "files"
-	outboundHistory          = "history"
 	outboundModels           = "models"
 	outboundMode             = "mode"
 	outboundToolResult       = "tool_result"
@@ -59,10 +54,6 @@ const (
 
 // conversationListLimit caps list_conversations, mirroring the TUI selector.
 const conversationListLimit = 50
-
-// historyListLimit caps list_history replies. The panel only needs recent
-// entries for arrow-up recall.
-const historyListLimit = 1000
 
 type panelFrame struct {
 	Type  string `json:"type"`
@@ -159,11 +150,6 @@ type filesFrame struct {
 	Files []string `json:"files"`
 }
 
-type historyFrame struct {
-	Type    string   `json:"type"`
-	History []string `json:"history"`
-}
-
 // frameWriter writes one panel frame as one line.
 type frameWriter func(frame any)
 
@@ -192,7 +178,6 @@ type PanelDeps struct {
 	Approval      agentdomain.ApprovalPolicy
 	Models        convdomain.ModelService
 	Modes         agentdomain.AgentModeState
-	History       storage.ShellHistoryStorage
 	Storage       storage.ConversationStorage
 	Completer     llm.Completer
 	DefaultModel  string
@@ -225,7 +210,6 @@ type Panel struct {
 	out *lineWriter
 
 	conversations *conversations
-	history       *history
 	skills        *skills
 	shortcuts     *shortcutList
 	issues        *issues
@@ -248,7 +232,6 @@ type Panel struct {
 func NewPanel(deps PanelDeps, out io.Writer) *Panel {
 	p := &Panel{out: &lineWriter{out: out}}
 	p.conversations = &conversations{write: p.write, out: p.out, repo: deps.Conversations, model: deps.currentModel}
-	p.history = newHistory(p.write, deps.History)
 	p.skills = &skills{write: p.write, service: deps.Skills}
 	p.shortcuts = &shortcutList{write: p.write, registry: deps.Shortcuts}
 	p.issues = &issues{write: p.write, service: deps.Issues}
@@ -268,9 +251,8 @@ func NewPanel(deps PanelDeps, out io.Writer) *Panel {
 }
 
 // Handle answers one stdin line and reports whether the panel consumed it. A
-// run input's messages are recorded in the shell history when a person typed
-// them, but left for the turn loop, and an approval_response is consumed only
-// when it answers a tool_request.
+// run input is left for the turn loop, and an approval_response is consumed
+// only when it answers a tool_request.
 func (p *Panel) Handle(line []byte) bool { //nolint:gocyclo,cyclop // one case per panel frame
 	var msg panelFrame
 	if json.Unmarshal(line, &msg) != nil {
@@ -278,10 +260,6 @@ func (p *Panel) Handle(line []byte) bool { //nolint:gocyclo,cyclop // one case p
 	}
 	switch msg.Type {
 	case inboundRunAgentInput:
-		for _, message := range msg.Input.Messages {
-			text, _ := messageParts(message)
-			p.history.append(text)
-		}
 		return false
 	case inboundApprovalResponse:
 		return p.tools.resolve(msg.ToolCallID, msg.Approved)
@@ -289,8 +267,6 @@ func (p *Panel) Handle(line []byte) bool { //nolint:gocyclo,cyclop // one case p
 		p.conversations.snapshot()
 	case inboundListConversations:
 		p.conversations.list()
-	case inboundListHistory:
-		p.history.list()
 	case inboundListSkills:
 		p.skills.list()
 	case inboundListShortcuts:
@@ -423,66 +399,6 @@ func (c *conversations) list() {
 		})
 	}
 	c.write(conversationsFrame{Type: outboundConversations, Conversations: out})
-}
-
-// history holds the shared shell input history: panel messages land in the same
-// store the TUI's arrow-up navigation walks, and the panel lists it back. Only
-// a session a person types into records, so a parent agent's task or a room's
-// turn never comes back on arrow-up.
-type history struct {
-	write   frameWriter
-	store   storage.ShellHistoryStorage
-	records bool
-}
-
-// newHistory falls back to an empty store when storage failed to initialize, so
-// the handlers never have to check for a missing store.
-func newHistory(write frameWriter, store storage.ShellHistoryStorage) *history {
-	if store == nil {
-		store = noHistory{}
-	}
-	return &history{write: write, store: store, records: typedByPerson()}
-}
-
-// typedByPerson reports whether the worker's input comes from a person rather
-// than from a parent agent or a room, which compose it themselves.
-func typedByPerson() bool {
-	invokedBy := os.Getenv(scheddomain.EnvSubagentInvokedBy)
-	return invokedBy != scheddomain.SubagentInvokedByAgent && invokedBy != roomsdomain.InvokedByRoom
-}
-
-// noHistory is the empty shell-history store.
-type noHistory struct{}
-
-func (noHistory) AppendHistory(context.Context, string, string) error { return nil }
-
-func (noHistory) LoadHistory(context.Context, string, int) ([]string, error) {
-	return []string{}, nil
-}
-
-// list answers list_history with the project's shell input history. An empty
-// store still replies with an empty list.
-func (h *history) list() {
-	loaded, err := h.store.LoadHistory(context.Background(), projects.Path(), historyListLimit)
-	if err != nil {
-		logger.Debug("panel failed to load history", "error", err)
-		loaded = nil
-	}
-	if loaded == nil {
-		loaded = []string{}
-	}
-	h.write(historyFrame{Type: outboundHistory, History: loaded})
-}
-
-// append records a panel-sent message in the project's input history. The
-// store drops a blank or repeated entry.
-func (h *history) append(content string) {
-	if !h.records {
-		return
-	}
-	if err := h.store.AppendHistory(context.Background(), projects.Path(), content); err != nil {
-		logger.Warn("panel failed to append history", "error", err)
-	}
 }
 
 // skills answers list_skills with the agent's discovered skills - the same set

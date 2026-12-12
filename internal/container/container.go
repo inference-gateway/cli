@@ -308,7 +308,6 @@ func (c *ServiceContainer) NewPanel(out io.Writer) *headless.Panel {
 		Approval:      c.approvalPolicy,
 		Models:        c.modelService,
 		Modes:         c.stateManager,
-		History:       c.GetShellHistoryStorage(),
 		Storage:       c.storage,
 		Completer:     llm.New(c.createRawSDKClient()),
 		DefaultModel:  c.config.Agent.Model,

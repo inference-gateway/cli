@@ -393,11 +393,12 @@ func startThreads(ctx context.Context, cfg *config.Config, cm *telegram.ChannelM
 		relay = browserinfra.NewExtensionRelay(cfg.BrowserUse.Extension, nil)
 	}
 
-	teleports, tlsProvider, err := buildTeleports(cfg)
+	teleports, tlsProvider, stores, err := buildTeleports(cfg)
 	if err != nil {
 		return threadHost{}, err
 	}
 	registry := sessions.NewRegistry(teleports.LaunchWorker, workerIdleTimeout)
+	registry.KeepHistory(stores.ShellHistory)
 	registry.ResolveAgents(tools.ResolveThreadAgent)
 	registry.LimitDownloads(cfg.Daemon.MaxDownloadBytes())
 	teleports.AttachRegistry(registry)
@@ -577,18 +578,19 @@ func watchExecutable(ctx context.Context, exe string) <-chan struct{} {
 
 // buildTeleports wires the teleport service: the lease store on the
 // configured storage, the daemon CA when a mode needs it, the TLS provider,
-// and one workspace per daemon.yaml entry plus this daemon itself.
-func buildTeleports(cfg *config.Config) (*agentteleport.Service, *agentinfra.TLSProvider, error) {
+// and one workspace per daemon.yaml entry plus this daemon itself. The stores
+// it opened come back for the registry's input history.
+func buildTeleports(cfg *config.Config) (*agentteleport.Service, *agentinfra.TLSProvider, *storage.Stores, error) {
 	identity := cfg.Daemon.Identity()
 	storageConfig := storage.NewStorageFromConfig(cfg)
 	stores, err := storage.NewStorage(storageConfig)
 	if err != nil {
-		return nil, nil, fmt.Errorf("opening storage for the session leases: %w", err)
+		return nil, nil, nil, fmt.Errorf("opening storage for the session leases: %w", err)
 	}
 	var pki *agentinfra.PKI
 	if needsPKI(cfg) {
 		if pki, err = agentinfra.LoadOrCreatePKI(filepath.Join(config.UserSpaceConfigDir(), "daemon", "pki")); err != nil {
-			return nil, nil, fmt.Errorf("opening the daemon CA: %w", err)
+			return nil, nil, nil, fmt.Errorf("opening the daemon CA: %w", err)
 		}
 	}
 	tlsProvider := agentinfra.NewTLSProvider(identity, pki)
@@ -599,7 +601,7 @@ func buildTeleports(cfg *config.Config) (*agentteleport.Service, *agentinfra.TLS
 	for _, entry := range cfg.Daemon.Workspaces {
 		workspace, err := buildWorkspace(entry, identity, tlsProvider, pki, dial)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if workspace != nil {
 			workspaces = append(workspaces, workspace)
@@ -624,7 +626,7 @@ func buildTeleports(cfg *config.Config) (*agentteleport.Service, *agentinfra.TLS
 		Keyring:    tlsProvider.Keyring(),
 		Launch:     sessionsinfra.LaunchWorker,
 	})
-	return service, tlsProvider, nil
+	return service, tlsProvider, stores, nil
 }
 
 func buildWorkspace(entry config.WorkspaceEntry, identity string, tlsProvider *agentinfra.TLSProvider, pki *agentinfra.PKI, dial agentinfra.PeerDialer) (agentdomain.Workspace, error) {

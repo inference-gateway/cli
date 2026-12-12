@@ -47,7 +47,10 @@ go to the worker's stdin, and worker stdout lines go to the thread's clients, on
   (`conversations`, `models`, `artifacts`, `artifact`, `download_written`, `tool_result`, `completion_result`, ...) goes back to the requester
   only. A `tool_result` and a `completion_result` reach the request with the same `id`, so concurrent ones never cross.
   A request no worker takes, refused at rest or failing to send, waits for no reply, so the next reply still reaches its own
-  requester.
+  requester. `list_history` is the exception: the registry answers it itself from the daemon's input history
+  (`KeepHistory`), which it records from every `run_agent_input` a person typed, keyed by the thread's project dir,
+  so a thread whose worker runs on another workspace recalls the same history as a local one and no worker is
+  launched to answer.
 - **Rewinding a conversation** - `rewind_conversation` runs only on the thread its `project_dir` and `id` name,
   because a conversation belongs to one session. A session that is not open is refused with `RUN_ERROR` and no
   other worker of the project takes the frame. The `conversation_rewound` reply goes back to the requester only.

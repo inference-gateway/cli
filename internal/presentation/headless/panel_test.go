@@ -4,9 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
-	"sync"
 	"testing"
 	"time"
 
@@ -16,7 +14,6 @@ import (
 	llmmocks "github.com/inference-gateway/cli/tests/mocks/llm"
 	schedmocks "github.com/inference-gateway/cli/tests/mocks/scheduler"
 	sdkmocks "github.com/inference-gateway/cli/tests/mocks/sdk"
-	storagemocks "github.com/inference-gateway/cli/tests/mocks/storage"
 
 	sdk "github.com/inference-gateway/sdk"
 
@@ -27,8 +24,6 @@ import (
 	storage "github.com/inference-gateway/cli/internal/platform/storage"
 	shortcuts "github.com/inference-gateway/cli/internal/presentation/shortcuts"
 	statemanager "github.com/inference-gateway/cli/internal/presentation/tui/statemanager"
-	projects "github.com/inference-gateway/cli/internal/projects"
-	roomsdomain "github.com/inference-gateway/cli/internal/rooms/domain"
 	scheddomain "github.com/inference-gateway/cli/internal/scheduler/domain"
 )
 
@@ -74,13 +69,6 @@ func panelDeps() PanelDeps {
 func startPanel(deps PanelDeps) (*Panel, lineSink) {
 	sink := make(lineSink, 16)
 	return NewPanel(deps, sink), sink
-}
-
-// runInput is the run_agent_input frame carrying one user message.
-func runInput(content string) map[string]any {
-	return map[string]any{"type": "run_agent_input", "input": map[string]any{
-		"messages": []map[string]any{{"id": "m1", "role": "user", "content": content}},
-	}}
 }
 
 func handle(t *testing.T, p *Panel, frame map[string]any) bool {
@@ -508,97 +496,6 @@ func TestPanelSetMode(t *testing.T) {
 	}
 	if deps.Modes.GetAgentMode() != agentdomain.AgentModePlan {
 		t.Fatalf("agent mode not switched: %v", deps.Modes.GetAgentMode())
-	}
-}
-
-// historyStore is a shell history store that keeps entries in memory.
-func historyStore(entries ...string) *storagemocks.FakeShellHistoryStorage {
-	var mu sync.Mutex
-	store := &storagemocks.FakeShellHistoryStorage{}
-	store.AppendHistoryCalls(func(_ context.Context, project, command string) error {
-		mu.Lock()
-		defer mu.Unlock()
-		if project != projects.Path() {
-			return fmt.Errorf("history recorded for %q, want the worker's project", project)
-		}
-		entries = append(entries, command)
-		return nil
-	})
-	store.LoadHistoryCalls(func(_ context.Context, project string, limit int) ([]string, error) {
-		mu.Lock()
-		defer mu.Unlock()
-		if project != projects.Path() {
-			return nil, fmt.Errorf("history listed for %q, want the worker's project", project)
-		}
-		out := entries
-		if limit > 0 && len(out) > limit {
-			out = out[len(out)-limit:]
-		}
-		return append([]string{}, out...), nil
-	})
-	return store
-}
-
-func TestPanelHistoryRoundTrip(t *testing.T) {
-	t.Setenv(scheddomain.EnvSubagentInvokedBy, "")
-	deps := panelDeps()
-	deps.History = historyStore("from the tui")
-	p, sink := startPanel(deps)
-
-	for _, msg := range []string{"first", "second"} {
-		if handle(t, p, runInput(msg)) {
-			t.Fatal("run_agent_input must be left for the turn loop")
-		}
-	}
-	handle(t, p, map[string]any{"type": "list_history"})
-	frame := readFrame(t, sink, "history")
-	raw, _ := frame["history"].([]any)
-	want := []any{"from the tui", "first", "second"}
-	if len(raw) != len(want) {
-		t.Fatalf("history = %v, want %v", raw, want)
-	}
-	for i := range want {
-		if raw[i] != want[i] {
-			t.Fatalf("history = %v, want %v", raw, want)
-		}
-	}
-}
-
-// TestPanelHistoryRecordsOnlyWhatAPersonTyped pins that a worker serving a
-// room member or a subagent leaves the shared input history alone: the room's
-// turn and the parent agent's task are no input to recall on arrow-up.
-func TestPanelHistoryRecordsOnlyWhatAPersonTyped(t *testing.T) {
-	tests := []struct {
-		name      string
-		invokedBy string
-		want      []any
-	}{
-		{"a person's session records its input", "", []any{"from the tui", "what changed?"}},
-		{"a room member's turn stays out", roomsdomain.InvokedByRoom, []any{"from the tui"}},
-		{"a subagent's task stays out", scheddomain.SubagentInvokedByAgent, []any{"from the tui"}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv(scheddomain.EnvSubagentInvokedBy, tt.invokedBy)
-			deps := panelDeps()
-			deps.History = historyStore("from the tui")
-			p, sink := startPanel(deps)
-
-			handle(t, p, runInput("what changed?"))
-			handle(t, p, map[string]any{"type": "list_history"})
-			raw, _ := readFrame(t, sink, "history")["history"].([]any)
-			if !slices.Equal(raw, tt.want) {
-				t.Fatalf("history = %v, want %v", raw, tt.want)
-			}
-		})
-	}
-}
-
-func TestPanelHistoryWithoutStoreSendsEmpty(t *testing.T) {
-	p, sink := startPanel(panelDeps())
-	handle(t, p, map[string]any{"type": "list_history"})
-	if raw, ok := readFrame(t, sink, "history")["history"].([]any); !ok || len(raw) != 0 {
-		t.Fatalf("expected an empty history list")
 	}
 }
 

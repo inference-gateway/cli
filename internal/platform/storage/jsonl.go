@@ -1300,8 +1300,14 @@ func (s *JsonlStorage) DeletePlan(_ context.Context, id string) error {
 // ShellHistoryStorage (JsonlStorage) - file-based, keeps historical path
 // ---------------------------------------------------------------------------
 
-// historyFilePath returns the path to the shell history file.
-func (s *JsonlStorage) historyFilePath() string {
+// historyFilePath is where project's input history lives: the project's own
+// runtime dir in the default layout, so the daemon, the TUI and any other
+// process writing for it share one file, else next to a configured
+// conversations path.
+func (s *JsonlStorage) historyFilePath(project string) string {
+	if s.projectsPath != "" && project != "" {
+		return filepath.Join(s.projectsPath, config.ProjectSlug(project), "history", "history")
+	}
 	return filepath.Join(filepath.Dir(s.basePath), "history", "history")
 }
 
@@ -1318,7 +1324,7 @@ func (s *JsonlStorage) AppendHistory(_ context.Context, project, command string)
 	if err != nil {
 		return fmt.Errorf("encode history entry: %w", err)
 	}
-	path := s.historyFilePath()
+	path := s.historyFilePath(project)
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return fmt.Errorf("failed to create history directory: %w", err)
 	}
@@ -1336,7 +1342,7 @@ func (s *JsonlStorage) AppendHistory(_ context.Context, project, command string)
 // LoadHistory returns the project's most recent commands up to limit. A line
 // that is not an entry is skipped, so one damaged line cannot empty the history.
 func (s *JsonlStorage) LoadHistory(_ context.Context, project string, limit int) ([]string, error) {
-	file, err := os.Open(s.historyFilePath())
+	file, err := os.Open(s.historyFilePath(project))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil
