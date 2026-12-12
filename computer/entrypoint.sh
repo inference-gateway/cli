@@ -124,4 +124,4 @@ pair_browser
 relax_browser_sandbox
 start_login_manager
 start_desktop
-exec infer "$@"
+exec tini -- infer "$@"

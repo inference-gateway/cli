@@ -99,7 +99,7 @@ RUN apt-get update && \
       nautilus ptyxis gnome-text-editor chromium chromium-sandbox \
       xdg-desktop-portal xdg-desktop-portal-gtk \
       pipewire wireplumber at-spi2-core libgl1-mesa-dri libegl1 libgles2 \
-      libvulkan1 mesa-vulkan-drivers vulkan-tools && \
+      libvulkan1 mesa-vulkan-drivers vulkan-tools libc++1 tini && \
     rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=bind,from=venus,source=/out,target=/venus \
