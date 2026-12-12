@@ -1306,7 +1306,7 @@ func (s *JsonlStorage) DeletePlan(_ context.Context, id string) error {
 // conversations path.
 func (s *JsonlStorage) historyFilePath(project string) string {
 	if s.projectsPath != "" && project != "" {
-		return filepath.Join(s.projectsPath, config.ProjectSlug(project), "history", "history")
+		return filepath.Join(s.projectsPath, filepath.Base(config.ProjectSlug(project)), "history", "history")
 	}
 	return filepath.Join(filepath.Dir(s.basePath), "history", "history")
 }
