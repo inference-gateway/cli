@@ -15,9 +15,9 @@ import (
 	runtime "github.com/inference-gateway/cli/cmd/runtime"
 	config "github.com/inference-gateway/cli/config"
 	agentdomain "github.com/inference-gateway/cli/internal/agent/domain"
+	agentfile "github.com/inference-gateway/cli/internal/agentfile"
 	container "github.com/inference-gateway/cli/internal/container"
 	llm "github.com/inference-gateway/cli/internal/platform/llm"
-	tools "github.com/inference-gateway/cli/internal/tools"
 )
 
 // suggestedNames are the short, common first names a new Markdown agent is
@@ -55,6 +55,7 @@ one-line description and markdown instructions written for that name and role, w
 		RunE: c.suggestAgent,
 	}
 	cmd.Flags().String("role", "", "The job title to write the description and instructions for")
+	cmd.Flags().String("instructions", "", "The agent's current instructions, which the suggestion revises instead of replacing")
 	cmd.Flags().String("name", "", "The agent's name (default: a free one drawn from the list)")
 	cmd.Flags().String("model", "", "The model that writes them (format: provider/model, default: agent.model)")
 	output.AddFormatFlag(cmd, "text", "json")
@@ -70,6 +71,7 @@ func (c *command) suggestAgent(cmd *cobra.Command, _ []string) error {
 	role, _ := cmd.Flags().GetString("role")
 	model, _ := cmd.Flags().GetString("model")
 	format, _ := cmd.Flags().GetString("format")
+	current, _ := cmd.Flags().GetString("instructions")
 	if name = strings.TrimSpace(name); name == "" {
 		if name, err = freeName(dir); err != nil {
 			return err
@@ -77,7 +79,7 @@ func (c *command) suggestAgent(cmd *cobra.Command, _ []string) error {
 	}
 	suggested := suggestion{Name: name}
 	if strings.TrimSpace(role) != "" {
-		if suggested, err = c.describe(cmd, suggested.Name, role, model); err != nil {
+		if suggested, err = c.describe(cmd, suggested.Name, role, model, current); err != nil {
 			return err
 		}
 	}
@@ -102,7 +104,7 @@ func freeName(dir string) (string, error) {
 	}
 	var free []string
 	for _, name := range suggestedNames {
-		if !taken[name] && tools.ValidAgentName(name) {
+		if !taken[name] && agentfile.ValidName(name) {
 			free = append(free, name)
 		}
 	}
@@ -125,9 +127,23 @@ under 250 words, keeping exactly the shape of this template - its opening line, 
 %s`, name, strings.TrimSpace(role), strings.TrimSpace(role), shape)
 }
 
+// revisePrompt asks for the same JSON object as suggestPrompt, written over the
+// agent's current instructions: every rule the user wrote stays, in their words.
+func revisePrompt(name, role, current string) string {
+	return fmt.Sprintf(`Revise the Markdown agent named %s whose role is %s. Answer with only a JSON object
+{"description": ..., "instructions": ...}: description is one line saying what the agent does and when
+another agent should hand work to it, instructions are its system prompt in markdown, in the second person,
+under 300 words. Start from the current instructions below and keep every rule and fact the user wrote in
+their own words - tighten wording, fix the structure (the opening line, then "## Rules", "## How you work"
+and "## How you report") and fill what is missing, but drop nothing the user asked for:
+
+%s`, name, strings.TrimSpace(role), strings.TrimSpace(current))
+}
+
 // describe asks the model for a description and instructions for the agent
-// name with the role, through the injected completer or the gateway.
-func (c *command) describe(cmd *cobra.Command, name, role, modelFlag string) (suggestion, error) {
+// name with the role, through the injected completer or the gateway. With
+// current instructions it asks for a revision of them instead.
+func (c *command) describe(cmd *cobra.Command, name, role, modelFlag, current string) (suggestion, error) {
 	if strings.TrimSpace(role) == "" {
 		return suggestion{}, fmt.Errorf("a role is needed to write a description and instructions, such as tester")
 	}
@@ -135,12 +151,16 @@ func (c *command) describe(cmd *cobra.Command, name, role, modelFlag string) (su
 	if err != nil {
 		return suggestion{}, err
 	}
-	shape, err := tools.AgentTemplateBody(name, role)
+	shape, err := agentfile.TemplateBody(name, role)
 	if err != nil {
 		return suggestion{}, err
 	}
+	prompt := suggestPrompt(name, role, shape)
+	if strings.TrimSpace(current) != "" {
+		prompt = revisePrompt(name, role, current)
+	}
 	fmt.Fprintf(cmd.ErrOrStderr(), "Asking %s to describe %s the %s...\n", model, name, strings.TrimSpace(role))
-	resp, err := completer.Complete(cmd.Context(), llm.Request{Model: model, Prompt: suggestPrompt(name, role, shape), MaxTokens: suggestMaxTokens})
+	resp, err := completer.Complete(cmd.Context(), llm.Request{Model: model, Prompt: prompt, MaxTokens: suggestMaxTokens})
 	if err != nil {
 		return suggestion{}, err
 	}

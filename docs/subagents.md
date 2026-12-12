@@ -93,7 +93,14 @@ markdown instructions written for that name and role, in the template's own shap
 rules, how it works, how it reports), and writes them in place of the template's, while an explicit
 `--description` still wins. `infer agents suggest [--role <role>] [--name <name>]` proposes the
 same values without writing a file - alone it only draws a name and asks no model - and `--format json`
-answers `{name, description, instructions}` for a script or the desktop's agent editor.
+answers `{name, description, instructions}` for a script or the desktop's agent editor. With
+`--instructions <text>` the model revises the agent's current instructions instead of writing new ones: every
+rule you wrote stays, in your words.
+
+Every write that replaces an agent's file - `create --force`, a revert, the desktop's editor - keeps the
+version it replaced under `<agents dir>/.revisions/<name>/`, the last 20. `infer agents revisions <name>`
+lists them, newest first, and `infer agents revert <name> [revision]` writes one back, keeping the file it
+replaces as a revision of its own.
 
 In the chat, `/agent-creator <context>` does the same as a conversation: the built-in
 [skill](skills.md#built-in-skills) asks where the agent lives, what it does and when to delegate to it, its

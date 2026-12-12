@@ -70,7 +70,7 @@ from a role template and suggest proposes a name, description and instructions f
 		RunE:  cmd.stopAgents,
 	}
 
-	agentsCmd.AddCommand(cmd.newCreateCommand(), cmd.newSuggestCommand(), agentsAddCmd, agentsUpdateCmd, agentsListCmd, agentsRemoveCmd, agentsShowCmd, agentsInitCmd, agentsStatusCmd, agentsStartCmd, agentsStopCmd)
+	agentsCmd.AddCommand(cmd.newCreateCommand(), cmd.newSuggestCommand(), cmd.newRevisionsCommand(), cmd.newRevertCommand(), agentsAddCmd, agentsUpdateCmd, agentsListCmd, agentsRemoveCmd, agentsShowCmd, agentsInitCmd, agentsStatusCmd, agentsStartCmd, agentsStopCmd)
 
 	agentsAddCmd.Flags().String("oci", "", "OCI image reference for local execution")
 	agentsAddCmd.Flags().String("tag", "", "Image tag for the agent's default image (browser-agent: chromium, firefox, webkit, lightpanda)")
