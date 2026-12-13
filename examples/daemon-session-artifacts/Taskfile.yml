@@ -26,17 +26,20 @@ tasks:
       - task -d {{.TASKFILE_DIR}}/../.. build
 
   home:
-    desc: Seed the two demo HOMEs, the workstation's self-signed certificate and a small git project to teleport
+    desc: Seed the two demo HOMEs, the workstation's self-signed certificate, the laptop's compute.yaml and a small git project to teleport
+    deps:
+      - build
     cmds:
       - mkdir -p {{.LAPTOP}}/.infer {{.WORKSTATION}}/.infer {{.ROOT}}/tls {{.LAPTOP}}/project
-      - sed 's|__ROOT__|{{.ROOT}}|g' laptop/daemon.yaml > {{.LAPTOP}}/.infer/daemon.yaml
-      - sed 's|__ROOT__|{{.ROOT}}|g' workstation/daemon.yaml > {{.WORKSTATION}}/.infer/daemon.yaml
       - |
         if [ ! -f {{.ROOT}}/tls/server.crt ]; then
           openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 365 \
             -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 \
             -keyout {{.ROOT}}/tls/server.key -out {{.ROOT}}/tls/server.crt 2>/dev/null
         fi
+      - task: compute
+      - sed 's|__ROOT__|{{.ROOT}}|g' laptop/daemon.yaml > {{.LAPTOP}}/.infer/daemon.yaml
+      - sed 's|__ROOT__|{{.ROOT}}|g' workstation/daemon.yaml > {{.WORKSTATION}}/.infer/daemon.yaml
       - |
         cd {{.LAPTOP}}/project
         if [ ! -d .git ]; then
@@ -49,10 +52,16 @@ tasks:
           git commit --quiet -m "init"
         fi
 
+  compute:
+    desc: Register the workstation in the laptop's compute.yaml, which laptop/daemon.yaml names with compute workstation
+    status:
+      - test -f {{.LAPTOP}}/.infer/compute.yaml
+    cmds:
+      - HOME={{.LAPTOP}} {{.INFER}} compute machines add workstation --address 127.0.0.1:52792 --token daemon-session-artifacts-demo --ca-file {{.ROOT}}/tls/server.crt
+
   daemon:workstation:
     desc: Run the workstation daemon (foreground, keep it in its own shell)
     deps:
-      - build
       - home
     cmds:
       - HOME={{.WORKSTATION}} {{.INFER}} daemon
@@ -60,7 +69,6 @@ tasks:
   daemon:laptop:
     desc: Run the laptop daemon (foreground, keep it in its own shell)
     deps:
-      - build
       - home
     cmds:
       - HOME={{.LAPTOP}} {{.INFER}} daemon
@@ -68,7 +76,6 @@ tasks:
   chat:
     desc: Chat in the demo project through the laptop daemon, /teleport workstation, ask for the lighthouse, then /artifacts
     deps:
-      - build
       - home
     interactive: true
     cmds:
@@ -81,11 +88,22 @@ tasks:
     cmds:
       - HOME={{.LAPTOP}} {{.INFER}} workspaces list
 
-  artifacts:
-    desc: Show the artifacts each daemon holds, per session
+  artifacts:list:
+    desc: List the artifacts and uploads of session ID on the computer it runs on (task artifacts:list ID=<session id>)
     cmds:
-      - 'echo "workstation:"; find {{.WORKSTATION}}/.infer/projects -path "*/artifacts/*" -type f 2>/dev/null || true'
-      - 'echo "laptop:"; find {{.LAPTOP}}/.infer/projects -path "*/artifacts/*" -type f 2>/dev/null || true'
+      - HOME={{.LAPTOP}} {{.INFER}} artifacts list {{.ID}} --project-dir {{.LAPTOP}}/project
+
+  artifacts:pull:
+    desc: Save artifact NAME of session ID under the laptop's ~/.infer/artifacts/downloads/ (task artifacts:pull ID=<session id> NAME=<file>)
+    cmds:
+      - HOME={{.LAPTOP}} {{.INFER}} artifacts pull {{.ID}} {{.NAME}} --project-dir {{.LAPTOP}}/project
+
+  artifacts:push:
+    desc: Send FILE (default the project's README.md) to the downloads folder of the computer session ID runs on
+    vars:
+      FILE: '{{default (print .LAPTOP "/project/README.md") .FILE}}'
+    cmds:
+      - HOME={{.LAPTOP}} {{.INFER}} artifacts push {{.ID}} {{.FILE}} --project-dir {{.LAPTOP}}/project
 
   clean:
     desc: Remove both demo HOMEs
