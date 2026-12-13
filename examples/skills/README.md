@@ -24,6 +24,7 @@ See [Skills](../../docs/skills.md) for the complete reference.
 skills/
 ├── Taskfile.yml                          # one task per scenario, with the mock model's environment
 ├── scenarios.yaml                        # what the mock model says, per prompt
+├── .home/                                # demo HOME, removed by task clean
 └── .agents/skills/
     └── commit-style/
         └── SKILL.md                      # frontmatter: name + description. The body follows it
@@ -37,10 +38,13 @@ skills/
 | `task load` | The mock model calls the `Skill` tool with `name: commit-style`, and the tool result carries the SKILL.md body |
 | `task disabled` | With `INFER_AGENT_SKILLS_ENABLED=false` the list still runs (with a note), but the `Skill` tool is refused |
 | `task chat` | Opens `infer chat` with the mock model. Type `/commit-style` to load the skill yourself |
+| `task clean` | Removes the demo HOME |
 
 The tasks use the `infer` on your `PATH`. To use a local build instead, run `task build` in the repository root and pass it in, for example
-`task load INFER=../../infer`. The list tasks pin progressive discovery off (`INFER_AGENT_SKILLS_DISCOVERY_ENABLED=false`), so `Discovered
-Skills` shows only the skills in this directory - catalog skills appear through the explicit `search` and `install` commands below.
+`task load INFER=../../infer`. Every task runs under a demo HOME (`examples/skills/.home`, removed by `task clean`), so the built-in skills
+`infer init` seeds into `~/.infer/skills/` stay out of the list. The list tasks also pin progressive discovery off
+(`INFER_AGENT_SKILLS_DISCOVERY_ENABLED=false`), so `Discovered Skills` shows only the skills in this directory - catalog skills appear through
+the explicit `search` and `install` commands below.
 
 ### What to expect
 
@@ -49,8 +53,9 @@ Skills` shows only the skills in this directory - catalog skills appear through 
 ```text
 Discovered Skills (1)
 
-  NAME           SCOPE    DESCRIPTION                                                     PATH
-  commit-style   agents   House rules for commit messages in this repository. Use w ...   .../examples/skills/.agents/skills/commit-style/SKILL.md
+│ Name         │ Scope  │ Description                                                     │ Path                                                     │
+├──────────────┼────────┼─────────────────────────────────────────────────────────────────┼──────────────────────────────────────────────────────────┤
+│ commit-style │ agents │ House rules for commit messages in this repository. Use ...     │ .../examples/skills/.agents/skills/commit-style/SKILL.md │
 ```
 
 `task load` - the tool result carries the skill body:
@@ -111,9 +116,10 @@ feature is disabled, while the mock model's `Skill` call comes back refused.
 
 ## Without Task
 
-The Taskfile only sets four environment variables. Set them yourself to run `infer` directly from this directory:
+The Taskfile only sets a demo `HOME` and a few environment variables. Set them yourself to run `infer` directly from this directory:
 
 ```bash
+export HOME="$PWD/.home"
 export INFER_GATEWAY_MOCK=true
 export INFER_GATEWAY_MOCK_SCENARIOS="$PWD/scenarios.yaml"
 export INFER_AGENT_MODEL=mock/openai/gpt-4o

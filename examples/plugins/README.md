@@ -108,7 +108,7 @@ export HOME="$PWD/.home"
 infer plugins install ./my-plugin --yes
 infer plugins list
 infer skills list
-infer debug agent system_prompt | grep -A3 PLUGIN INSTRUCTIONS
+infer debug agent system_prompt | grep -A3 'PLUGIN INSTRUCTIONS'
 infer plugins enable-hooks demo-hygiene
 infer plugins remove demo-hygiene
 ```
