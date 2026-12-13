@@ -1,0 +1,9 @@
+---
+services:
+  inference-gateway:
+    image: ghcr.io/inference-gateway/inference-gateway:latest
+    pull_policy: always
+    ports:
+      - "8080:8080"
+    environment:
+      TRANSCRIPTIONS_ENABLED: true

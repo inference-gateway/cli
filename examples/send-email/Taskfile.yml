@@ -1,0 +1,100 @@
+version: '3'
+
+vars:
+  HOME_DIR: /tmp/infer-send-email
+  PROJECT_DIR: '{{.HOME_DIR}}/.infer/report'
+  INFER: '{{default (print .TASKFILE_DIR "/../../infer") .INFER}}'
+  # Set inline on every command, not in an env block: an env block does not win
+  # when the calling shell already exports the same variable.
+  MOCK_ENV: 'HOME={{.HOME_DIR}} INFER_GATEWAY_MOCK=true INFER_GATEWAY_MOCK_SCENARIOS="{{.TASKFILE_DIR}}/scenarios.yaml" INFER_AGENT_MODEL=mock/openai/gpt-4o'
+  HTTP_ENV: 'INFER_TOOLS_SEND_EMAIL_PROVIDER=http INFER_TOOLS_SEND_EMAIL_HTTP_URL=http://localhost:8090/send INFER_TOOLS_SEND_EMAIL_HTTP_BEARER_TOKEN=demo-token'
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  build:
+    desc: Build the infer binary the tasks run from this checkout (a no-op while it is up to date)
+    cmds:
+      - task -d {{.TASKFILE_DIR}}/../.. build
+
+  up:
+    desc: Start the Mailpit SMTP sink and the HTTP sink
+    cmds:
+      - docker compose up -d
+
+  home:
+    desc: Seed the demo HOME with tools.yaml and create the demo project inside it
+    cmds:
+      - mkdir -p {{.PROJECT_DIR}}
+      - cp tools.yaml {{.HOME_DIR}}/.infer/tools.yaml
+
+  send:
+    desc: In auto mode the model writes report.md into the session artifacts dir and mails it to me@example.com through Mailpit
+    deps:
+      - build
+      - home
+    cmds:
+      - task: headless
+        vars:
+          MODE: auto
+          PROMPT: email me the weekly report
+
+  refused:
+    desc: The model mails stranger@example.org, outside allowed_recipients, and the call fails without sending
+    deps:
+      - build
+      - home
+    cmds:
+      - task: headless
+        vars:
+          MODE: auto
+          PROMPT: email the report to stranger@example.org
+
+  blocked:
+    desc: In standard mode require_approval holds the call and headless, with nobody to approve, blocks it
+    deps:
+      - build
+      - home
+    cmds:
+      - task: headless
+        vars:
+          MODE: standard
+          PROMPT: email me a status line
+
+  http:
+    desc: The send scenario through the http provider, set by environment alone, posting to the HTTP sink
+    deps:
+      - build
+      - home
+    cmds:
+      - task: headless
+        vars:
+          MODE: auto
+          PROMPT: email me the weekly report
+          EXTRA_ENV: '{{.HTTP_ENV}}'
+      - docker compose logs --no-log-prefix http-sink | tail -n 30
+
+  inbox:
+    desc: List the messages in the Mailpit inbox (open http://localhost:8025 for the web UI)
+    cmds:
+      - curl -s http://localhost:8025/api/v1/messages | jq -c '.messages[] | {Subject, To: [.To[].Address], Attachments}'
+
+  down:
+    desc: Stop the sinks
+    cmds:
+      - docker compose down
+
+  clean:
+    desc: Remove the demo HOME
+    cmds:
+      - rm -rf {{.HOME_DIR}}
+
+  headless:
+    internal: true
+    dir: '{{.PROJECT_DIR}}'
+    cmds:
+      - "{{.MOCK_ENV}} {{.EXTRA_ENV}} {{.INFER}} headless --no-save --session-id weekly --mode {{.MODE}} \"{{.PROMPT}}\" | grep '\"role\":\"tool\"'"

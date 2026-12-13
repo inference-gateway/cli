@@ -23,7 +23,8 @@ Most examples ship a Docker Compose file:
 | [sandbox](../examples/sandbox/) | The path policy, the per-mode bash allow-list and the kernel confinement of unattended Bash (Landlock on Linux, Seatbelt on macOS), run offline against a scripted mock model |
 | [session-artifacts](../examples/session-artifacts/) | Browsing and saving a session's artifacts from the chat TUI, offline against a scripted mock model |
 | [daemon-session-artifacts](../examples/daemon-session-artifacts/) | Two daemons: a session teleported to the second one generates an artifact there, and the chat pulls it home |
-| [media-audio](../examples/media-audio/) | Spoken WAV, a composed music loop and a sound effect from the mock gateway's Audio API, offline with no API key |
+| [media-audio](../examples/media-audio/) | Spoken WAV, a composed music loop and a sound effect from the mock gateway's Audio API, offline with no API key, plus `task transcribe`: a speech clip transcribed with timed segments and words by a local gateway's `local/whisper-tiny` |
+| [send-email](../examples/send-email/) | The SendEmail tool: the mock model mails a report from the session artifacts dir to a Mailpit inbox, an unlisted recipient refused, headless blocking the call in standard mode, and the `http` provider set by environment alone |
 | [media-video](../examples/media-video/) | Rendering, scoring and dubbing a video clip, plus an avatar from a photo lip-synced over a spoken line, from the mock gateway's Videos API |
 | [computer-use](../examples/computer-use/) | Computer Use on a sandboxed desktop container, driven from the web terminal its daemon serves |
 | [model-switching](../examples/model-switching/) | Switching models mid-session, with a small frontend |
