@@ -139,7 +139,7 @@ When adding schema changes:
 ```go
 // SQLite example
 {
-    Version:     "008",
+    Version:     "015",
     Description: "Add user preferences table",
     UpSQL: `
         CREATE TABLE user_preferences (
@@ -212,7 +212,7 @@ rm ~/.infer/conversations.db
 infer migrate
 
 # PostgreSQL
-psql -c "DROP DATABASE infer_gateway; CREATE DATABASE infer_gateway;"
+psql -c "DROP DATABASE infer_conversations; CREATE DATABASE infer_conversations;"
 infer migrate
 ```
 
@@ -225,7 +225,7 @@ If automatic migration fails, you can apply migrations manually:
 sqlite3 ~/.infer/conversations.db < migration.sql
 
 # PostgreSQL
-psql infer_gateway < migration.sql
+psql infer_conversations < migration.sql
 ```
 
 ## Schema Versioning
@@ -240,12 +240,12 @@ infer migrate --status
 sqlite3 ~/.infer/conversations.db "SELECT version, description, applied_at FROM schema_migrations ORDER BY version;"
 
 # Query directly (PostgreSQL)
-psql infer_gateway -c "SELECT version, description, applied_at FROM schema_migrations ORDER BY version;"
+psql infer_conversations -c "SELECT version, description, applied_at FROM schema_migrations ORDER BY version;"
 ```
 
 ## Migration History
 
-Both dialects carry the same nine migrations:
+Both dialects carry the same fourteen migrations:
 
 | Version | Description |
 | ------- | ----------- |
@@ -258,6 +258,11 @@ Both dialects carry the same nine migrations:
 | 007 | Conversation project column for per-project grouping |
 | 008 | Conversation active duration column for the session working time |
 | 009 | Message queue table for durable queue backends |
+| 010 | Session leases naming the executor that owns each conversation |
+| 011 | Session leases name the owning environment |
+| 012 | Session leases name the teleport that wrote them |
+| 013 | Session leases name the owning workspace and the dir there |
+| 014 | Shell history project column, one input history per project |
 
 ### Version 001 (Initial Schema)
 
