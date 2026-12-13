@@ -1,0 +1,23 @@
+fallback:
+  content: 'Try "@ada say hello to the room", "who can review the login change?" or "@ada start the relay".'
+scenarios:
+  - name: ada-relay
+    match: '(?s)^You are ada.*(handed this post over to you|The post for you:\nuser: [^\n]*relay)'
+    turns:
+      - content: '@noah the relay baton is yours.'
+  - name: noah-relay
+    match: '(?s)^You are noah.*handed this post over to you'
+    turns:
+      - content: '@ada back to you with the baton.'
+  - name: ada-hello
+    match: '(?s)^You are ada.*The post for you:\nuser: [^\n]*hello'
+    turns:
+      - content: 'Hi all, ada here - I write and run the tests.'
+  - name: ada-pass
+    match: '(?s)^You are ada.*The post for you:\nuser: [^\n]*review'
+    turns:
+      - content: PASS
+  - name: noah-review
+    match: '(?s)^You are noah.*The post for you:\nuser: [^\n]*review'
+    turns:
+      - content: 'On it - I will review the login change and post my findings here.'

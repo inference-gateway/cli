@@ -74,6 +74,14 @@ scenarios:
               content: 'Notes from the explore agent - this call should be refused while the chat runs as explore.'
       - content: 'The Write call was refused - the read-only agent answered your message and may call Read, Grep, Tree, WebFetch and WebSearch only.'
       - content: 'The Write call was refused - the read-only agent answered your message and may call Read, Grep, Tree, WebFetch and WebSearch only.'
+  - name: suggest-reviewer
+    match: '(?i)^Propose a Markdown agent named \S+ whose role is reviewer'
+    turns:
+      - content: '{"description": "Reviews a change for bugs and risky code - hand it a diff or a PR before merging.", "instructions": "You review changes before they merge.\n\n## Rules\n\n- Read the whole change and the code it touches.\n\n## How you work\n\n1. Find bugs first, style last.\n\n## How you report\n\nList each finding with its file and line, the worst first."}'
+  - name: suggest-writer
+    match: '(?i)^Propose a Markdown agent named \S+ whose role is writer'
+    turns:
+      - content: '{"description": "Writes and edits docs and READMEs - hand it a feature to document.", "instructions": "You write the docs for this project.\n\n## Rules\n\n- Every example runs as written.\n\n## How you work\n\n1. Read the code before you describe it.\n\n## How you report\n\nName the files you changed and what a reader learns from each."}'
   - name: lead-note
     match: '\[Message from beta\]'
     turns:
