@@ -1,0 +1,44 @@
+fallback:
+  content: 'Try "email me the weekly report", "email the report to stranger@example.org" or "email me a status line".'
+scenarios:
+  - name: weekly-report
+    match: '(?i)email me the weekly report'
+    turns:
+      - tool_calls:
+          - name: Write
+            args:
+              file_path: /tmp/infer-send-email/.infer/projects/report/artifacts/weekly/report.md
+              content: |
+                # Weekly report
+
+                - 12 issues closed
+                - 3 releases shipped
+      - tool_calls:
+          - name: SendEmail
+            args:
+              to: me@example.com
+              subject: Weekly report
+              body: This week in two lines - 12 issues closed, 3 releases shipped. The full report is attached.
+              attachments:
+                - /tmp/infer-send-email/.infer/projects/report/artifacts/weekly/report.md
+      - content: The weekly report is in your inbox.
+  - name: stranger
+    match: '(?i)email the report to stranger@example\.org'
+    turns:
+      - tool_calls:
+          - name: SendEmail
+            args:
+              to: stranger@example.org
+              subject: Weekly report
+              body: 12 issues closed, 3 releases shipped.
+      - content: That address is not on the allow-list, so nothing was sent.
+  - name: status-line
+    match: '(?i)email me a status line'
+    turns:
+      - tool_calls:
+          - name: SendEmail
+            args:
+              to: me@example.com
+              subject: Status
+              body: All green.
+      - content: The email needs your approval before it goes out.

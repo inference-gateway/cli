@@ -39,12 +39,29 @@ tasks:
         vars:
           PROMPT: generate a door knock sound effect, saved as knock.mp3
 
+  transcribe:
+    desc: Transcribe speech.mp3 with timed words through a local gateway's whisper-tiny, saved as transcript.json
+    env:
+      INFER_GATEWAY_MOCK: 'false'
+      INFER_GATEWAY_RUN: 'false'
+      INFER_GATEWAY_URL: http://localhost:8080
+      INFER_TRANSCRIBE_ENABLED: 'true'
+    cmds:
+      - docker compose up -d --wait
+      - "{{.INFER}} tools execute Transcribe '{\"audio\":\"speech.mp3\",\"words\":true,\"output_path\":\"transcript.json\"}'"
+      - jq '{language, duration, text, segments: .segments[:1], words: .words[:3]}' transcript.json
+
   all:
     desc: Run the speech, music and sfx scenarios
     cmds:
       - task: speech
       - task: music
       - task: sfx
+
+  down:
+    desc: Stop the gateway task transcribe started
+    cmds:
+      - docker compose down
 
   headless:
     internal: true

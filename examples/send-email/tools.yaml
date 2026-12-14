@@ -1,0 +1,11 @@
+tools:
+  send_email:
+    enabled: true
+    provider: smtp
+    from: agent@example.com
+    allowed_recipients:
+      - me@example.com
+    smtp:
+      host: localhost
+      port: 1025
+      tls: none
