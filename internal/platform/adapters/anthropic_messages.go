@@ -89,6 +89,10 @@ func (a *AnthropicMessages) ListProviderModels(ctx context.Context, provider sdk
 	return a.inner.ListProviderModels(ctx, provider, include...)
 }
 
+func (a *AnthropicMessages) ListModelsWithParams(ctx context.Context, params sdk.ListModelsParams) (*sdk.ListModelsResponse, error) {
+	return a.inner.ListModelsWithParams(ctx, params)
+}
+
 func (a *AnthropicMessages) MCPJSONRPC(ctx context.Context, request sdk.MCPJSONRPCRequest) (*sdk.MCPJSONRPCResponse, error) {
 	return a.inner.MCPJSONRPC(ctx, request)
 }
@@ -123,6 +127,10 @@ func (a *AnthropicMessages) CreateImageEdit(ctx context.Context, provider sdk.Pr
 
 func (a *AnthropicMessages) CreateSpeech(ctx context.Context, provider sdk.Provider, request sdk.CreateSpeechRequest) ([]byte, error) {
 	return a.inner.CreateSpeech(ctx, provider, request)
+}
+
+func (a *AnthropicMessages) CreateTranscription(ctx context.Context, provider sdk.Provider, request sdk.CreateTranscriptionRequest) (*sdk.CreateTranscriptionResponseVerboseJSON, error) {
+	return a.inner.CreateTranscription(ctx, provider, request)
 }
 
 func (a *AnthropicMessages) CreateSFX(ctx context.Context, provider sdk.Provider, request sdk.CreateSFXRequest) ([]byte, error) {

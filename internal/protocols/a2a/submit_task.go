@@ -160,7 +160,7 @@ func (t *SubmitTaskTool) Execute(ctx context.Context, args map[string]any) (*age
 		MessageID: fmt.Sprintf("user-message-%d", time.Now().UnixNano()),
 		Role:      adk.RoleUser,
 		Parts: []adk.Part{
-			adk.NewTextPart(taskDescription),
+			adk.CreateTextPart(taskDescription),
 		},
 	}
 
