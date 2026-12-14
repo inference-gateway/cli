@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	cvt "charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
-	vt "github.com/charmbracelet/x/vt"
 	pty "github.com/creack/pty"
 )
 
@@ -19,13 +19,13 @@ type ptyOutputMsg struct{ data []byte }
 // ptyExitMsg signals the editor child exited (or the PTY was closed).
 type ptyExitMsg struct{ err error }
 
-// vtTerm wraps the x/vt emulator. It isolates the (pre-release) dependency - to
-// swap emulators, change only this type. The emulator's Render() draws cells but
-// no visible cursor, so render() overlays a reverse-video block at the cursor
+// vtTerm wraps the cvt emulator. It isolates the dependency - to swap
+// emulators, change only this type. The emulator's Render() draws cells but no
+// visible cursor, so render() overlays a reverse-video block at the cursor
 // (vim relies on the terminal's hardware cursor, which we don't have in a pane).
-type vtTerm struct{ em *vt.Emulator }
+type vtTerm struct{ em *cvt.Emulator }
 
-func newVTTerm(cols, rows int) *vtTerm { return &vtTerm{em: vt.NewEmulator(cols, rows)} }
+func newVTTerm(cols, rows int) *vtTerm { return &vtTerm{em: cvt.NewEmulator(cols, rows)} }
 
 func (t *vtTerm) write(p []byte)        { _, _ = t.em.Write(p) }
 func (t *vtTerm) resize(cols, rows int) { t.em.Resize(cols, rows) }

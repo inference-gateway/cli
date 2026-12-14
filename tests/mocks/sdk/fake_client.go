@@ -97,6 +97,17 @@ type FakeClient struct {
 		result1 []byte
 		result2 error
 	}
+	CreateTranscriptionStub        func(context.Context, sdk.Provider, sdk.CreateTranscriptionRequest) (*sdk.CreateTranscriptionResponseVerboseJSON, error)
+	createTranscriptionMutex       sync.RWMutex
+	createTranscriptionArgsForCall []FakeClientCreateTranscriptionArgs
+	createTranscriptionReturns     struct {
+		result1 *sdk.CreateTranscriptionResponseVerboseJSON
+		result2 error
+	}
+	createTranscriptionReturnsOnCall map[int]struct {
+		result1 *sdk.CreateTranscriptionResponseVerboseJSON
+		result2 error
+	}
 	CreateVideoStub        func(context.Context, sdk.Provider, sdk.CreateVideoRequest) (*sdk.VideoJob, error)
 	createVideoMutex       sync.RWMutex
 	createVideoArgsForCall []FakeClientCreateVideoArgs
@@ -169,6 +180,17 @@ type FakeClient struct {
 		result2 error
 	}
 	listModelsReturnsOnCall map[int]struct {
+		result1 *sdk.ListModelsResponse
+		result2 error
+	}
+	ListModelsWithParamsStub        func(context.Context, sdk.ListModelsParams) (*sdk.ListModelsResponse, error)
+	listModelsWithParamsMutex       sync.RWMutex
+	listModelsWithParamsArgsForCall []FakeClientListModelsWithParamsArgs
+	listModelsWithParamsReturns     struct {
+		result1 *sdk.ListModelsResponse
+		result2 error
+	}
+	listModelsWithParamsReturnsOnCall map[int]struct {
 		result1 *sdk.ListModelsResponse
 		result2 error
 	}
@@ -320,6 +342,13 @@ type FakeClientCreateSpeechArgs struct {
 	Arg3 sdk.CreateSpeechRequest
 }
 
+// FakeClientCreateTranscriptionArgs holds the arguments of one call to CreateTranscription.
+type FakeClientCreateTranscriptionArgs struct {
+	Arg1 context.Context
+	Arg2 sdk.Provider
+	Arg3 sdk.CreateTranscriptionRequest
+}
+
 // FakeClientCreateVideoArgs holds the arguments of one call to CreateVideo.
 type FakeClientCreateVideoArgs struct {
 	Arg1 context.Context
@@ -364,6 +393,12 @@ type FakeClientHealthCheckArgs struct {
 type FakeClientListModelsArgs struct {
 	Arg1 context.Context
 	Arg2 []sdk.ListModelsParamsInclude
+}
+
+// FakeClientListModelsWithParamsArgs holds the arguments of one call to ListModelsWithParams.
+type FakeClientListModelsWithParamsArgs struct {
+	Arg1 context.Context
+	Arg2 sdk.ListModelsParams
 }
 
 // FakeClientListProviderModelsArgs holds the arguments of one call to ListProviderModels.
@@ -977,6 +1012,76 @@ func (fake *FakeClient) CreateSpeechReturnsOnCall(i int, result1 []byte, result2
 	}{result1, result2}
 }
 
+func (fake *FakeClient) CreateTranscription(arg1 context.Context, arg2 sdk.Provider, arg3 sdk.CreateTranscriptionRequest) (*sdk.CreateTranscriptionResponseVerboseJSON, error) {
+	fake.createTranscriptionMutex.Lock()
+	ret, specificReturn := fake.createTranscriptionReturnsOnCall[len(fake.createTranscriptionArgsForCall)]
+	fake.createTranscriptionArgsForCall = append(fake.createTranscriptionArgsForCall, FakeClientCreateTranscriptionArgs{arg1, arg2, arg3})
+	stub := fake.CreateTranscriptionStub
+	fakeReturns := fake.createTranscriptionReturns
+	fake.recordInvocation("CreateTranscription", []interface{}{arg1, arg2, arg3})
+	fake.createTranscriptionMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2, arg3)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeClient) CreateTranscriptionCallCount() int {
+	fake.createTranscriptionMutex.RLock()
+	defer fake.createTranscriptionMutex.RUnlock()
+	return len(fake.createTranscriptionArgsForCall)
+}
+
+func (fake *FakeClient) CreateTranscriptionCalls(stub func(context.Context, sdk.Provider, sdk.CreateTranscriptionRequest) (*sdk.CreateTranscriptionResponseVerboseJSON, error)) {
+	fake.createTranscriptionMutex.Lock()
+	defer fake.createTranscriptionMutex.Unlock()
+	fake.CreateTranscriptionStub = stub
+}
+
+func (fake *FakeClient) CreateTranscriptionArgsForCall(i int) (context.Context, sdk.Provider, sdk.CreateTranscriptionRequest) {
+	fake.createTranscriptionMutex.RLock()
+	defer fake.createTranscriptionMutex.RUnlock()
+	argsForCall := fake.createTranscriptionArgsForCall[i]
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeClient) CreateTranscriptionArgs() []FakeClientCreateTranscriptionArgs {
+	fake.createTranscriptionMutex.RLock()
+	defer fake.createTranscriptionMutex.RUnlock()
+	args := make([]FakeClientCreateTranscriptionArgs, len(fake.createTranscriptionArgsForCall))
+	copy(args, fake.createTranscriptionArgsForCall)
+	return args
+}
+
+func (fake *FakeClient) CreateTranscriptionReturns(result1 *sdk.CreateTranscriptionResponseVerboseJSON, result2 error) {
+	fake.createTranscriptionMutex.Lock()
+	defer fake.createTranscriptionMutex.Unlock()
+	fake.CreateTranscriptionStub = nil
+	fake.createTranscriptionReturns = struct {
+		result1 *sdk.CreateTranscriptionResponseVerboseJSON
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeClient) CreateTranscriptionReturnsOnCall(i int, result1 *sdk.CreateTranscriptionResponseVerboseJSON, result2 error) {
+	fake.createTranscriptionMutex.Lock()
+	defer fake.createTranscriptionMutex.Unlock()
+	fake.CreateTranscriptionStub = nil
+	if fake.createTranscriptionReturnsOnCall == nil {
+		fake.createTranscriptionReturnsOnCall = make(map[int]struct {
+			result1 *sdk.CreateTranscriptionResponseVerboseJSON
+			result2 error
+		})
+	}
+	fake.createTranscriptionReturnsOnCall[i] = struct {
+		result1 *sdk.CreateTranscriptionResponseVerboseJSON
+		result2 error
+	}{result1, result2}
+}
+
 func (fake *FakeClient) CreateVideo(arg1 context.Context, arg2 sdk.Provider, arg3 sdk.CreateVideoRequest) (*sdk.VideoJob, error) {
 	fake.createVideoMutex.Lock()
 	ret, specificReturn := fake.createVideoReturnsOnCall[len(fake.createVideoArgsForCall)]
@@ -1474,6 +1579,76 @@ func (fake *FakeClient) ListModelsReturnsOnCall(i int, result1 *sdk.ListModelsRe
 		})
 	}
 	fake.listModelsReturnsOnCall[i] = struct {
+		result1 *sdk.ListModelsResponse
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeClient) ListModelsWithParams(arg1 context.Context, arg2 sdk.ListModelsParams) (*sdk.ListModelsResponse, error) {
+	fake.listModelsWithParamsMutex.Lock()
+	ret, specificReturn := fake.listModelsWithParamsReturnsOnCall[len(fake.listModelsWithParamsArgsForCall)]
+	fake.listModelsWithParamsArgsForCall = append(fake.listModelsWithParamsArgsForCall, FakeClientListModelsWithParamsArgs{arg1, arg2})
+	stub := fake.ListModelsWithParamsStub
+	fakeReturns := fake.listModelsWithParamsReturns
+	fake.recordInvocation("ListModelsWithParams", []interface{}{arg1, arg2})
+	fake.listModelsWithParamsMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeClient) ListModelsWithParamsCallCount() int {
+	fake.listModelsWithParamsMutex.RLock()
+	defer fake.listModelsWithParamsMutex.RUnlock()
+	return len(fake.listModelsWithParamsArgsForCall)
+}
+
+func (fake *FakeClient) ListModelsWithParamsCalls(stub func(context.Context, sdk.ListModelsParams) (*sdk.ListModelsResponse, error)) {
+	fake.listModelsWithParamsMutex.Lock()
+	defer fake.listModelsWithParamsMutex.Unlock()
+	fake.ListModelsWithParamsStub = stub
+}
+
+func (fake *FakeClient) ListModelsWithParamsArgsForCall(i int) (context.Context, sdk.ListModelsParams) {
+	fake.listModelsWithParamsMutex.RLock()
+	defer fake.listModelsWithParamsMutex.RUnlock()
+	argsForCall := fake.listModelsWithParamsArgsForCall[i]
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) ListModelsWithParamsArgs() []FakeClientListModelsWithParamsArgs {
+	fake.listModelsWithParamsMutex.RLock()
+	defer fake.listModelsWithParamsMutex.RUnlock()
+	args := make([]FakeClientListModelsWithParamsArgs, len(fake.listModelsWithParamsArgsForCall))
+	copy(args, fake.listModelsWithParamsArgsForCall)
+	return args
+}
+
+func (fake *FakeClient) ListModelsWithParamsReturns(result1 *sdk.ListModelsResponse, result2 error) {
+	fake.listModelsWithParamsMutex.Lock()
+	defer fake.listModelsWithParamsMutex.Unlock()
+	fake.ListModelsWithParamsStub = nil
+	fake.listModelsWithParamsReturns = struct {
+		result1 *sdk.ListModelsResponse
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeClient) ListModelsWithParamsReturnsOnCall(i int, result1 *sdk.ListModelsResponse, result2 error) {
+	fake.listModelsWithParamsMutex.Lock()
+	defer fake.listModelsWithParamsMutex.Unlock()
+	fake.ListModelsWithParamsStub = nil
+	if fake.listModelsWithParamsReturnsOnCall == nil {
+		fake.listModelsWithParamsReturnsOnCall = make(map[int]struct {
+			result1 *sdk.ListModelsResponse
+			result2 error
+		})
+	}
+	fake.listModelsWithParamsReturnsOnCall[i] = struct {
 		result1 *sdk.ListModelsResponse
 		result2 error
 	}{result1, result2}
