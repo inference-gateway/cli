@@ -26,10 +26,12 @@ directory. This creates:
 
 - `.infer/` under `~/.infer/` with:
   - `config.yaml` - Main configuration file (the shared baseline)
-  - `prompts.yaml`, `keybindings.yaml`, `sandbox.yaml`, `tools.yaml`, `channels.yaml`, `heartbeat.yaml`,
-    `judge.yaml`, `hooks.yaml`, `reminders.yaml`, `memory.yaml`, `computer_use.yaml`,
-    `browser_use.yaml`, `agents.yaml`, `mcp.yaml`, `shortcuts/`, `skills/` - the split config
-    files and directories
+  - `prompts.yaml`, `keybindings.yaml`, `composer.yaml`, `sandbox.yaml`, `tools.yaml`, `channels.yaml`,
+    `rooms.yaml`, `heartbeat.yaml`, `judge.yaml`, `hooks.yaml`, `reminders.yaml`, `memory.yaml`,
+    `computer_use.yaml`, `browser_use.yaml`, `agents.yaml`, `mcp.yaml`, `shortcuts/`, `skills/` - the
+    split config files and directories
+  - `agents/` - the built-in Markdown agents `main.md`, `explore.md`, `plan.md` and
+    `general-purpose.md`
 - `.env.example` template for provider API keys is written by `infer env`,
   not by init.
 

@@ -35,7 +35,7 @@ The CLI keeps everything in two locations:
 Run `infer init` to seed the userspace baseline. Project values override
 userspace values: defaults < `~/.infer/<file>` < `./.infer/<file>` (project
 always wins), for `config.yaml` and the split files alike. `tools.yaml`,
-`sandbox.yaml` and `plugins.yaml` are read from `~/.infer/` only. Note that
+`sandbox.yaml`, `compute.yaml` and `plugins.yaml` are read from `~/.infer/` only. Note that
 list-valued keys (e.g. allowlists) in a project override *replace* the
 userspace value wholesale - viper deep-merges maps but substitutes slices. See
 [Configuration Layers](configuration-reference.md#configuration-layers)
@@ -53,15 +53,20 @@ for the full precedence rules.
 ├── auth.yaml             # provider API key fallback, mode 0600
 ├── prompts.yaml          # LLM system prompts (agent, git, conversation, tools, ...)
 ├── keybindings.yaml      # chat UI keyboard shortcuts
+├── composer.yaml         # composer triggers and status bar
 ├── sandbox.yaml          # sandbox policy: filesystem.allowed and filesystem.denied
 ├── tools.yaml            # tool approval policy and bash allow-list
 ├── channels.yaml         # remote messaging channels (Telegram, ...)
+├── rooms.yaml            # rooms and their router, see docs/rooms.md
 ├── computer_use.yaml     # computer-use / vision settings
 ├── browser_use.yaml      # browser automation (Playwright) settings
 ├── agents.yaml           # A2A agent registry
-├── agents/               # Markdown subagent definitions (<name>.md), see docs/subagents.md
+├── agents/               # Markdown subagent definitions (<name>.md), built-ins seeded by init, see docs/subagents.md
 ├── mcp.yaml              # MCP server registry
+├── daemon.yaml           # daemon settings, see docs/daemon.md
 ├── compute.yaml          # clusters and machines workspaces run on, see docs/daemon.md
+├── plugins.yaml          # plugin settings, see docs/plugins.md
+├── plugins/              # installed plugins, see docs/plugins.md
 ├── memory.yaml           # persistent memory settings, see docs/memory.md
 ├── heartbeat.yaml        # heartbeat prompt and interval, see docs/heartbeat.md
 ├── judge.yaml            # LLM judge settings, see docs/judge-mode.md
@@ -138,6 +143,8 @@ project wants to override a config file it commits its own sparse
   conversation, init, vision).
 - **`keybindings.yaml`** - keyboard shortcuts for the chat TUI. Edit via
   `infer keybindings set/disable/reset` or by hand.
+- **`composer.yaml`** - composer triggers and the status bar of the chat input.
+  Seeded from the built-in defaults on first init.
 - **`sandbox.yaml`** - the sandbox policy, one section per resource. Under
   `filesystem`, `allowed` paths the file tools may use (optionally `access: read`)
   and `denied` paths they never may (optionally `on_violation: approval`).
@@ -150,6 +157,8 @@ project wants to override a config file it commits its own sparse
 - **`channels.yaml`** - remote messaging transports (Telegram, ...) and
   per-channel allowlists. See [Channels](channels.md). Seeded from the
   built-in defaults on first init.
+- **`rooms.yaml`** - rooms and their router. See [Rooms](rooms.md). Seeded from
+  the built-in defaults on first init.
 - **`computer_use.yaml`** - computer-use / vision tool settings.
   Seeded from the built-in defaults on first init.
 - **`browser_use.yaml`** - browser automation tool settings (Playwright
@@ -178,9 +187,10 @@ project wants to override a config file it commits its own sparse
 - **`skills/`** - Agent Skills directory. Drop a `SKILL.md` folder here (or
   into the cross-tool `.agents/skills/` open standard) to extend the agent.
   See [Skills](skills.md).
-- **`agents/`** - Markdown subagent definitions you create yourself, one
-  `<name>.md` per agent (frontmatter plus a system-prompt body, Claude Code /
-  Gemini CLI compatible). Not seeded by init. `~/.agents/agents/` is read
+- **`agents/`** - Markdown subagent definitions, one `<name>.md` per agent
+  (frontmatter plus a system-prompt body, Claude Code / Gemini CLI compatible).
+  Init seeds the built-in `main.md`, `explore.md`, `plan.md` and
+  `general-purpose.md` here, and you add your own next to them. `~/.agents/agents/` is read
   after it, and a project `.infer/agents/` or `.agents/agents/` overrides a
   same-named file here. See [Markdown Subagents](subagents.md).
 
