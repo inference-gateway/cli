@@ -1,0 +1,121 @@
+version: '3'
+
+vars:
+  HOME_DIR: '{{.TASKFILE_DIR}}/.home'
+  INFER: '{{default (print .TASKFILE_DIR "/../../infer") .INFER}}'
+  MOCK_ENV: 'HOME={{.HOME_DIR}} INFER_GATEWAY_MOCK=true INFER_GATEWAY_MOCK_SCENARIOS="{{.TASKFILE_DIR}}/scenarios.yaml" INFER_AGENT_MODEL=mock/openai/gpt-4o'
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  build:
+    desc: Build the infer binary the tasks run from this checkout (a no-op while it is up to date)
+    cmds:
+      - task -d {{.TASKFILE_DIR}}/../.. build
+
+  clean:
+    desc: Remove the demo HOME
+    cmds:
+      - rm -rf {{.HOME_DIR}}
+
+  home:
+    desc: Seed the demo HOME with rooms.yaml, daemon.yaml and two members, ada the tester and noah the reviewer
+    cmds:
+      - mkdir -p {{.HOME_DIR}}/.infer
+      - cp rooms.yaml daemon.yaml {{.HOME_DIR}}/.infer/
+      - '{{.MOCK_ENV}} {{.INFER}} agents create ada --role tester --force'
+      - '{{.MOCK_ENV}} {{.INFER}} agents create noah --role reviewer --force'
+
+  daemon:
+    desc: Run the daemon with its binding on (foreground, keep it in its own shell)
+    deps:
+      - home
+    cmds:
+      - '{{.MOCK_ENV}} {{.INFER}} daemon'
+
+  list:
+    desc: List the rooms with their members as name (role)
+    cmds:
+      - '{{.MOCK_ENV}} {{.INFER}} rooms list'
+
+  show:
+    desc: Print the public room's members, router settings and log
+    cmds:
+      - '{{.MOCK_ENV}} {{.INFER}} rooms show public'
+
+  log:
+    desc: Print the raw room log, one JSON post per line
+    cmds:
+      - find {{.HOME_DIR}}/.infer/projects -name public.jsonl -exec cat {} \;
+
+  clear:
+    desc: Empty the public room's log
+    cmds:
+      - '{{.MOCK_ENV}} {{.INFER}} rooms clear public'
+
+  ping:
+    desc: Ping ada - the post reaches ada alone, no model asked
+    cmds:
+      - task: post
+        vars:
+          TEXT: '@ada say hello to the room'
+          UNTIL: I write and run the tests
+
+  route:
+    desc: Ping nobody - the decision model ranks both, ada answers PASS and noah takes the post
+    cmds:
+      - task: post
+        vars:
+          TEXT: who can review the login change?
+          UNTIL: review the login change and post
+
+  handover:
+    desc: Ada and noah hand the post to each other until router.max_hops stops the chain
+    cmds:
+      - task: post
+        vars:
+          TEXT: '@ada start the relay'
+          UNTIL: the post stops here
+
+  all:
+    desc: Seed the demo HOME, start the daemon, run every post, print the room and clear it, then stop the daemon
+    deps:
+      - home
+    cmds:
+      - '{{.MOCK_ENV}} {{.INFER}} daemon > {{.HOME_DIR}}/.infer/daemon.out 2>&1 &'
+      - defer: '{{.MOCK_ENV}} {{.INFER}} daemon stop'
+      - task: wait-daemon
+      - task: list
+      - task: ping
+      - task: route
+      - task: handover
+      - task: show
+      - task: clear
+      - task: show
+
+  wait-daemon:
+    internal: true
+    cmds:
+      - |
+        for i in $(seq 30); do
+          curl -s -o /dev/null http://127.0.0.1:52797/ && exit 0
+          sleep 1
+        done
+        echo "the daemon did not start, see {{.HOME_DIR}}/.infer/daemon.out" >&2
+        exit 1
+
+  post:
+    internal: true
+    cmds:
+      - '{{.MOCK_ENV}} {{.INFER}} rooms post public "{{.TEXT}}"'
+      - |
+        for i in $(seq 60); do
+          grep -rqs --include=public.jsonl '{{.UNTIL}}' {{.HOME_DIR}}/.infer/projects && exit 0
+          sleep 1
+        done
+        echo "no answer in the room log after 60s" >&2
+        exit 1

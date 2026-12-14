@@ -111,6 +111,39 @@ does - its tool result counts in `tools_succeeded`). The message reaches the lea
 the answer to the next prompt is the lead reading it. Replace `lead` with a teammate's label and the lead relays the
 message to that teammate instead.
 
+## Write an agent with `infer agents create`
+
+`infer agents create [<name>] --role <role>` writes `<name>.md` into `~/.infer/agents/` from its role's template.
+`tester`, `reviewer`, `writer` and `researcher` have one of their own, every other role starts from the default. These
+tasks write into the demo HOME, so the new agents also show in `task list`:
+
+| Task | What happens |
+| --- | --- |
+| `task create` | `infer agents create --role tester` - no name given, so a free short name is drawn |
+| `task suggest` | `infer agents suggest --role writer --format json` - the mock model proposes a description and instructions, nothing is written |
+| `task revisions` | Writes `mia` with `--suggest`, starts her over from the template with `--force`, lists the kept revision and reverts |
+
+`task create` prints the drawn name:
+
+```text
+Created .../.home/.infer/agents/max.md
+  @max reaches it in a room, and /agents lists it in the chat. Edit the file to make it yours.
+```
+
+`task revisions` shows the description flip from the template back to the suggestion:
+
+```text
+description: Reviews a change for correctness, risk and clarity, and says whether it can ship. Hand it a diff, a pull request or a file.
+20261213-211140.366  2026-12-13 21:11:40  356 bytes
+Reverted mia to its revision of 2026-12-13 21:11:40
+description: Reviews a change for bugs and risky code - hand it a diff or a PR before merging.
+```
+
+`--force` keeps the file it replaces under `~/.infer/agents/.revisions/mia/`, so `infer agents revert mia` brings the
+suggested version back, and a revert keeps a revision of its own. The suggestions come from the `suggest-reviewer` and
+`suggest-writer` scenarios, which match the prompt `--suggest` sends. In the chat, the built-in `/agent-creator` skill
+writes an agent the same way. The [rooms](../rooms/) example seats two agents written with `create` in a room.
+
 ## Switch the agent a chat runs as in `task chat`
 
 `task chat` opens the mock-model chat in the demo HOME. The first status indicator under the composer reads

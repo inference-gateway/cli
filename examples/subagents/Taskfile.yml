@@ -75,6 +75,32 @@ tasks:
     cmds:
       - HOME={{.HOME_DIR}} {{.MOCK_ENV}} {{.INFER}} headless --no-save --mode auto "run a team of two teammates, one of them messages you" | grep -E '"role":"tool"|\[Message from|"Note read'
 
+  create:
+    desc: Write a tester agent from its role template, with a drawn name
+    deps:
+      - home
+    cmds:
+      - HOME={{.HOME_DIR}} {{.MOCK_ENV}} {{.INFER}} agents create --role tester
+
+  suggest:
+    desc: Ask the mock model for a writer's description and instructions, without writing a file
+    deps:
+      - home
+    cmds:
+      - HOME={{.HOME_DIR}} {{.MOCK_ENV}} {{.INFER}} agents suggest --role writer --format json
+
+  revisions:
+    desc: Write mia the reviewer with --suggest, start her over from the template, then revert to the suggestion
+    deps:
+      - home
+    cmds:
+      - HOME={{.HOME_DIR}} {{.MOCK_ENV}} {{.INFER}} agents create mia --role reviewer --suggest --force
+      - HOME={{.HOME_DIR}} {{.MOCK_ENV}} {{.INFER}} agents create mia --role reviewer --force
+      - grep '^description:' {{.HOME_DIR}}/.infer/agents/mia.md
+      - HOME={{.HOME_DIR}} {{.MOCK_ENV}} {{.INFER}} agents revisions mia
+      - HOME={{.HOME_DIR}} {{.MOCK_ENV}} {{.INFER}} agents revert mia
+      - grep '^description:' {{.HOME_DIR}}/.infer/agents/mia.md
+
   all:
     desc: Run every scripted scenario
     cmds:

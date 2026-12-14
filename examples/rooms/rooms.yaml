@@ -1,0 +1,13 @@
+router:
+  model: mock/ollama_cloud/clef:27b
+  min_confidence: 0.5
+  max_members: 2
+  max_hops: 2
+  fallback: top
+context_posts: 20
+rooms:
+  - name: public
+    mode: auto
+    pickup: offer
+    agents:
+      - "*"
