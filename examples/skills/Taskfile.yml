@@ -1,6 +1,7 @@
 version: '3'
 
 vars:
+  HOME_DIR: '{{.TASKFILE_DIR}}/.home'
   INFER: infer
 
 env:
@@ -19,21 +20,26 @@ tasks:
   list:
     desc: Show the skills discovered in this directory, with their scope
     cmds:
-      - "INFER_AGENT_SKILLS_DISCOVERY_ENABLED=false {{.INFER}} skills list"
+      - "HOME={{.HOME_DIR}} INFER_AGENT_SKILLS_DISCOVERY_ENABLED=false {{.INFER}} skills list"
 
   disabled:
     desc: With skills turned off via INFER_AGENT_SKILLS_ENABLED, the list still runs but the Skill tool is refused
     cmds:
-      - "INFER_AGENT_SKILLS_DISCOVERY_ENABLED=false INFER_AGENT_SKILLS_ENABLED=false {{.INFER}} skills list | head -5"
-      - "INFER_AGENT_SKILLS_ENABLED=false {{.INFER}} headless --no-save 'load the commit-style skill' | grep '\"role\":\"tool\"'"
+      - "HOME={{.HOME_DIR}} INFER_AGENT_SKILLS_DISCOVERY_ENABLED=false INFER_AGENT_SKILLS_ENABLED=false {{.INFER}} skills list | head -5"
+      - "HOME={{.HOME_DIR}} INFER_AGENT_SKILLS_ENABLED=false {{.INFER}} headless --no-save 'load the commit-style skill' | grep '\"role\":\"tool\"'"
 
   load:
     desc: The mock model calls the Skill tool with the skill name, and the tool result carries the SKILL.md body
     cmds:
-      - "{{.INFER}} headless --no-save 'load the commit-style skill' | grep '\"role\":\"tool\"'"
+      - "HOME={{.HOME_DIR}} {{.INFER}} headless --no-save 'load the commit-style skill' | grep '\"role\":\"tool\"'"
 
   chat:
     desc: Chat with the mock model, and load the skill yourself with /commit-style
     interactive: true
     cmds:
-      - '{{.INFER}} chat'
+      - 'HOME={{.HOME_DIR}} {{.INFER}} chat'
+
+  clean:
+    desc: Remove the demo HOME
+    cmds:
+      - rm -rf {{.HOME_DIR}}
