@@ -38,9 +38,31 @@ for the wire frames.
 | `k8s/rustfs.yaml` | RustFS, the S3-compatible store the desktop's artifacts are uploaded to, with a 2Gi volume |
 | `k8s/namespace.yaml` | The `infer-workspaces` namespace. The pods need no ServiceAccount, the operator parks them |
 | `Taskfile.yml` | Every step below |
-| `.home/` | Created by the tasks: a throwaway `HOME` with the daemon config and the demo project |
+| `.home/` | Created by the tasks: a throwaway `HOME` with `compute.yaml`, the daemon config and the demo project |
 
 The tasks run the daemon under `.home/` as `HOME`, so your own `~/.infer` stays untouched.
+
+## The cluster, written down once
+
+The workspaces in `daemon.yaml` repeat neither the kube context nor the namespace. `task compute`, which
+`task home` runs before it copies `daemon.yaml`, registers the cluster in `.home/.infer/compute.yaml` and checks it:
+
+```bash
+infer compute clusters add k3d --context k3d-infer-workspaces --namespace infer-workspaces
+infer compute clusters add k3d-cloud --context k3d-infer-workspaces --namespace infer-workspaces \
+  --mode standard --gateway-env OLLAMA_CLOUD_API_KEY
+infer compute clusters status
+```
+
+```text
+NAME       NAMESPACE         REACHABLE  KUBERNETES     SESSIONS  DETAILS
+k3d        infer-workspaces  true       v1.37.1+k3s1   0
+k3d-cloud  infer-workspaces  true       v1.37.1+k3s1   0
+```
+
+Each workspace then names one with `compute: k3d`, and only `k8s-cloud` names `k3d-cloud`, because the gateway
+mode and its `gateway_env` belong to the compute entry, not to the workspace. Run `task compute` again after
+`task cluster:create` to see the cluster reachable.
 
 ## Quick start: the daemon CA workspace
 
@@ -51,12 +73,31 @@ task cluster:create
 # 2. The infer image built from this checkout, imported into the cluster
 task image:import
 
-# 3. In its own shell: the laptop daemon (binding on 127.0.0.1:52790, clear of a daemon of your own on 52789)
+# 3. The image on every node, before any session asks for it
+task oci:pull
+
+# 4. In its own shell: the laptop daemon (binding on 127.0.0.1:52790, clear of a daemon of your own on 52789)
 task daemon:start
 
-# 4. In another shell: create a conversation, teleport it, continue it on the pod
+# 5. In another shell: create a conversation, teleport it, continue it on the pod
 task demo
 ```
+
+`task oci:pull` runs `infer workspaces oci pull k8s-dev`. It applies a DaemonSet that runs `k8s-dev`'s image
+asleep on every node and prints each node's state as it changes, until every node pulled the image or failed:
+
+```text
+k3d-infer-workspaces-server-0    scheduling
+k3d-infer-workspaces-agent-0     scheduling
+k3d-infer-workspaces-server-0    pulling
+k3d-infer-workspaces-agent-0     pulling
+k3d-infer-workspaces-server-0    pulled
+k3d-infer-workspaces-agent-0     pulled
+```
+
+The imported `:local` image is already on the nodes, so here the pull settles at once. Against a registry image it
+is what spares the first teleport the wait. The DaemonSet stays, so the next tag is pulled before a session asks
+for it.
 
 The workspaces run `ghcr.io/inference-gateway/cli:local`, the image `task image:import` builds from this
 checkout. Teleport shipped in v0.239.0, so the local build exists to put your own changes on the pod. Run
@@ -266,7 +307,7 @@ sealed with the session and never land in the Orchestrator spec.
 ## A real model behind a gateway of its own: the cloud workspace
 
 The `k8s-cloud` workspace runs `ollama_cloud/glm-5.3-flash` and keeps the provider key away from the agent.
-It runs in the default `standard` mode and lists `OLLAMA_CLOUD_API_KEY` under `gateway_env`. Each teleport
+It runs on the `k3d-cloud` compute entry, which sets the `standard` mode and lists `OLLAMA_CLOUD_API_KEY` under `gateway_env`. Each teleport
 to it deploys an operator `Gateway` beside the workspace. The laptop daemon writes the key into the
 gateway's Secret, taking it from its own environment, or else from `.home/.infer/auth.yaml`. The pod only
 learns the gateway's URL, so nothing the agent runs can read the key into its context.
@@ -303,7 +344,7 @@ the same listener instead:
 
 ```yaml
   - name: k8s-dev
-    kind: kubernetes
+    compute: k3d
     protocol: a2a
     # the entry's other keys as above
 ```

@@ -3,9 +3,7 @@ workspaces:
   - name: laptop
     kind: local
   - name: k8s-dev
-    kind: kubernetes
-    context: k3d-infer-workspaces
-    namespace: infer-workspaces
+    compute: k3d
     image: ghcr.io/inference-gateway/cli:local
     storage: 1Gi
     idle_ttl: 30m
@@ -15,23 +13,16 @@ workspaces:
       INFER_GATEWAY_MOCK: "true"
       INFER_AGENT_MODEL: mock/openai/gpt-4o
   - name: k8s-cloud
-    kind: kubernetes
-    context: k3d-infer-workspaces
-    namespace: infer-workspaces
+    compute: k3d-cloud
     image: ghcr.io/inference-gateway/cli:local
     storage: 1Gi
     idle_ttl: 30m
     away_ttl: 1m
     retention: 24h
-    mode: standard
-    gateway_env:
-      - OLLAMA_CLOUD_API_KEY
     env:
       INFER_AGENT_MODEL: ollama_cloud/glm-5.3-flash
   - name: k8s-desktop
-    kind: kubernetes
-    context: k3d-infer-workspaces
-    namespace: infer-workspaces
+    compute: k3d
     image: infer-desktop:local
     storage: 1Gi
     idle_ttl: 30m
@@ -51,9 +42,7 @@ workspaces:
       AWS_ACCESS_KEY_ID: rustfsadmin
       AWS_SECRET_ACCESS_KEY: rustfsadmin
   - name: k8s-mcp
-    kind: kubernetes
-    context: k3d-infer-workspaces
-    namespace: infer-workspaces
+    compute: k3d
     image: ghcr.io/inference-gateway/cli:local
     storage: 1Gi
     idle_ttl: 30m
