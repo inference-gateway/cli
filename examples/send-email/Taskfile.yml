@@ -4,8 +4,6 @@ vars:
   HOME_DIR: /tmp/infer-send-email
   PROJECT_DIR: '{{.HOME_DIR}}/.infer/report'
   INFER: '{{default (print .TASKFILE_DIR "/../../infer") .INFER}}'
-  # Set inline on every command, not in an env block: an env block does not win
-  # when the calling shell already exports the same variable.
   MOCK_ENV: 'HOME={{.HOME_DIR}} INFER_GATEWAY_MOCK=true INFER_GATEWAY_MOCK_SCENARIOS="{{.TASKFILE_DIR}}/scenarios.yaml" INFER_AGENT_MODEL=mock/openai/gpt-4o'
   HTTP_ENV: 'INFER_TOOLS_SEND_EMAIL_PROVIDER=http INFER_TOOLS_SEND_EMAIL_HTTP_URL=http://localhost:8090/send INFER_TOOLS_SEND_EMAIL_HTTP_BEARER_TOKEN=demo-token'
 
