@@ -56,8 +56,8 @@ Every file, `config.yaml` and the split files alike (`channels.yaml`, `mcp.yaml`
 4. **Userspace Config** (`~/.infer/<file>`)
 5. **Built-in Defaults** - **Lowest Priority**
 
-`tools.yaml`, `sandbox.yaml` and `plugins.yaml` have no project layer: they decide what
-needs approval, so a checked-out repository can never widen them.
+`tools.yaml`, `sandbox.yaml`, `plugins.yaml` and `compute.yaml` have no project layer: they decide what
+needs approval or where work runs, so a checked-out repository can never widen them.
 
 **Example**: If your userspace config sets `agent.model: "anthropic/claude-4"` and your project config
 sets `agent.model: "deepseek/deepseek-v4-pro"`, the project config wins. However, if you also set
@@ -149,27 +149,7 @@ chat:
       enabled: true # Add a digest of the session's recent warnings and errors to the suggestion's context
       max_lines: 5 # Most distinct problems the digest lists
       max_chars: 600 # Most characters the digest takes
-  status_bar:
-    enabled: true
-    indicators:
-      model: true
-      effort: true
-      theme: true
-      max_output: false
-      a2a_agents: true
-      tools: true
-      queue: true
-      mcp: true
-      context_usage: true
-      session_tokens: true
-      cost: true
-      duration: true
-      git_branch: true
-      git_pr: true
-      subagents: true
-      workspace: true
-      artifacts: true
-      room: true
+  # The status bar is configured in composer.yaml, not here - see Composer Settings
 compact:
   enabled: true # Enable automatic conversation compaction
   auto_at: 80 # Compact when context reaches this percentage (1-80)
@@ -341,7 +321,7 @@ tools:
           - gh auth status( .*)?
           - gh search (issues|code|prs|repos|commits)( .*)?
           - gh project (list|view|item-list|field-list)( .*)?
-          - 'gh api repos/[^ ]+/contents/[^ ]+( -H [''"]?Accept: application/vnd\.github\.raw[''"]?)?'
+          - 'gh api [''"]?repos/[^ ''"]+/contents/[^ ''"]+[''"]?( -H [''"]?Accept: application/vnd\.github\.raw[''"]?)?'
           - gh api '?user/repos[^ ]*'?( --paginate)?( --jq [^ ]+)?
           - infer binaries status( .*)?
       plan: # plan mode adds nothing - its commands run pinned to the scratchpad
@@ -1019,24 +999,29 @@ chat:
       enabled: true     # Digest of the session's recent warnings and errors
       max_lines: 5
       max_chars: 600
-  status_bar:
-    enabled: true
-    indicators:
-      model: true
-      effort: true
-      theme: false           # Hide theme indicator
-      max_output: false
-      a2a_agents: true
-      tools: true
-      queue: true            # Show queued-message indicator while the agent is busy
-      mcp: true
-      context_usage: true
-      session_tokens: true
-      cost: true
-      duration: true         # Show the time the agent has worked this session
-      git_branch: true       # Show current Git branch
-      git_pr: true           # Show the branch's pull request when there is one
-      subagents: true        # Show the stacked background-job rows
+```
+
+The status bar indicators go in `~/.infer/composer.yaml` under a top-level `status_bar:` key:
+
+```yaml
+status_bar:
+  enabled: true
+  indicators:
+    model: true
+    effort: true
+    theme: false           # Hide theme indicator
+    max_output: false
+    a2a_agents: true
+    tools: true
+    queue: true            # Show queued-message indicator while the agent is busy
+    mcp: true
+    context_usage: true
+    session_tokens: true
+    cost: true
+    duration: true         # Show the time the agent has worked this session
+    git_branch: true       # Show current Git branch
+    git_pr: true           # Show the branch's pull request when there is one
+    subagents: true        # Show the stacked background-job rows
 ```
 
 ### Keybinding Configuration
@@ -1270,15 +1255,17 @@ duplicate the guide that owns it, so the keys are listed once and the guide carr
   (`provider`, `gpu_type`, `cloud_type`, `model`, `image`, `disk_gb`, `max_hourly`) for `infer compute gpus`.
   See [Compute](daemon.md#compute).
 - **`daemon.yaml`** - `workspace` (this daemon's name in session leases, default the hostname), `projects_root`,
-  `idle_exit`, `max_artifact_mb` (the largest session artifact a client reads, default `1024`),
+  `idle_exit`, `away_exit` (stops the daemon sooner once every session that teleported here left again,
+  default `1m`), `max_artifact_mb` (the largest session artifact a client reads, default `1024`),
   `max_download_mb` (the largest file a client writes into a session computer's `~/.infer/artifacts/downloads/`, default `10`),
   `binding.enabled`, `binding.host` (loopback unless TLS is on), `binding.port` (falling back to
   `browser_use.extension.port`), `binding.token` (falling back to `browser_use.extension.token`, optional
   with client certificates), `binding.tls` (`mode` off|files|ca, `cert_file`, `key_file`, `ca_file`,
   `client_auth`) and `workspaces`, a list of `name` entries that name their `compute` from `compute.yaml` or
-  carry a `kind` (local|daemon|kubernetes) with
+  carry a `kind` (local|daemon|kubernetes), with `protocol` (agui|a2a, default agui) on either kind and
   `address`, `token`, `tls.ca_file` (the system roots without it), `tls.cert_file`, `tls.key_file` for a daemon
-  and `kubeconfig`, `context`, `namespace`, `image`, `storage`, `idle_ttl`, `retention`, `lease_ttl`, `env`,
+  and `kubeconfig`, `context`, `namespace`, `image`, `storage`, `idle_ttl`,
+  `away_ttl` (how long the pod daemon idles once its sessions all teleported away, default `1m`), `retention`, `lease_ttl`, `env`,
   `forward_env`, `forward_voice_samples`, `secrets`, `mcp_servers`, `user_data` (a cloud-init `#!` script run as root at boot),
   `volumes` (existing claims to mount, each a `name`,
   `claim`, `mount_path` and optional `read_only`), `resources` (`requests` and `limits`, each a map of a resource
@@ -1286,7 +1273,7 @@ duplicate the guide that owns it, so the keys are listed once and the guide carr
   `gateway_env` and `binding_service` (`annotations`, `labels`, with `{{.Orchestrator}}` expanded per session, as in `address`)
   for a Kubernetes workspace. See
   [infer daemon](daemon.md#workspaces-and-teleports).
-- **`prompts.yaml`** - `agent`, `git`, `conversation`, `init`, `vision`. Prompts are edited directly
+- **`prompts.yaml`** - `agent`, `git`, `conversation`, `init`, `vision`, `chat` (`chat.suggestions.system_prompt`). Prompts are edited directly
   rather than through `config set`. See the [Commands Reference](commands-reference.md).
 
 ## Environment Variables
