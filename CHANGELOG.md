@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.276.3](https://github.com/inference-gateway/cli/compare/v0.276.2...v0.276.3) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **config:** move the binding's default port out of the ephemeral range ([#2073](https://github.com/inference-gateway/cli/issues/2073)) ([54e8995](https://github.com/inference-gateway/cli/commit/54e8995e9ce70948cb077316cff987b2e31f6db7)), references [inference-gateway/desktop#848](https://github.com/inference-gateway/desktop/issues/848) [inference-gateway/opentask#319](https://github.com/inference-gateway/opentask/issues/319) [inference-gateway/docs#1427](https://github.com/inference-gateway/docs/issues/1427)
+
+### 📚 Documentation
+
+* **examples:** add rooms example and agent authoring tasks ([#2068](https://github.com/inference-gateway/cli/issues/2068)) ([4c631cb](https://github.com/inference-gateway/cli/commit/4c631cba4acc5acde6cf295857ae0afe06331a35)), closes [#2061](https://github.com/inference-gateway/cli/issues/2061)
+* add runnable SendEmail and Transcribe examples ([#2069](https://github.com/inference-gateway/cli/issues/2069)) ([1451a13](https://github.com/inference-gateway/cli/commit/1451a13e36b2cdcaa740db572756d1b53da8cff7)), closes [#2062](https://github.com/inference-gateway/cli/issues/2062)
+* **examples:** cover infer artifacts, workspaces oci pull and compute ([#2070](https://github.com/inference-gateway/cli/issues/2070)) ([dadaf94](https://github.com/inference-gateway/cli/commit/dadaf94578105e227286261b1fc595ee921c410d)), closes [#2063](https://github.com/inference-gateway/cli/issues/2063)
+* **examples:** isolate skills demo HOME and quote plugins grep ([#2067](https://github.com/inference-gateway/cli/issues/2067)) ([7dfcebb](https://github.com/inference-gateway/cli/commit/7dfcebb986b1fb9f345f5d9d67c3b319c233e368)), closes [#2060](https://github.com/inference-gateway/cli/issues/2060)
+* list all 14 migrations and fix postgres database name ([#2064](https://github.com/inference-gateway/cli/issues/2064)) ([b88e14d](https://github.com/inference-gateway/cli/commit/b88e14dfd2ea6ca968c5f5c9c6726570efde1546)), closes [#2058](https://github.com/inference-gateway/cli/issues/2058)
+* list composer, rooms and seeded built-in agents in init docs ([#2065](https://github.com/inference-gateway/cli/issues/2065)) ([8aa5dfe](https://github.com/inference-gateway/cli/commit/8aa5dfe0dcdc0abdc8c5c7c1553619b52fb0d8ab)), closes [#2059](https://github.com/inference-gateway/cli/issues/2059)
+* move status_bar to composer.yaml and sync sidecar key lists ([#2066](https://github.com/inference-gateway/cli/issues/2066)) ([b765eac](https://github.com/inference-gateway/cli/commit/b765eace522e222b5fd39fa98b2fb480b17b2d8c)), closes [#2057](https://github.com/inference-gateway/cli/issues/2057)
+
+### 🔧 Build System
+
+* **deps:** bump alpine from 3.24.4 to 3.25.0 in the docker group ([#2072](https://github.com/inference-gateway/cli/issues/2072)) ([c4e882f](https://github.com/inference-gateway/cli/commit/c4e882f3432d14ca2cf2c359ae7bc23fe01e4617))
+* **deps:** bump the gomod group with 16 updates ([#2071](https://github.com/inference-gateway/cli/issues/2071)) ([4e02e84](https://github.com/inference-gateway/cli/commit/4e02e842c63f92f6b6d1f67c7d6ec6018ea17887))
+
 ## [0.276.2](https://github.com/inference-gateway/cli/compare/v0.276.1...v0.276.2) (2026-12-12)
 
 ### 🐛 Bug Fixes
