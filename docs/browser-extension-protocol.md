@@ -13,7 +13,7 @@ contract the clients implement. The events themselves are defined in
 
 ## Transport
 
-- `infer daemon` listens on `ws://127.0.0.1:<port>/ws` (default port `52789`)
+- `infer daemon` listens on `ws://127.0.0.1:<port>/ws` (default port `27789`)
   when `daemon.yaml` sets `binding.enabled`, or when `browser_use` is enabled
   with `backend: extension`. The port and the token come from
   `daemon.yaml` → `binding.port` / `binding.token`, falling back to
@@ -54,7 +54,7 @@ Enable with either file:
 # ~/.infer/daemon.yaml, the binding on its own
 binding:
   enabled: true
-  port: 52789
+  port: 27789
   token: <shared secret>
 ```
 
@@ -63,7 +63,7 @@ binding:
 enabled: true
 backend: extension
 extension:
-  port: 52789
+  port: 27789
   token: <shared secret - infer init seeds one, and init --overwrite keeps it>
 ```
 
