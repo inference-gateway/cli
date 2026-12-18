@@ -36,14 +36,9 @@ func (b BrowserUseConfig) extensionBackend() bool {
 // OS can hold it while the daemon is down.
 const DefaultExtensionPort = 27789
 
-// legacyDefaultExtensionPort is the former default, which `infer init` wrote
-// into every browser_use.yaml. It lies in the ephemeral range, so a file still
-// naming it follows the default instead.
-const legacyDefaultExtensionPort = 52789
-
 // EffectivePort returns the configured port, falling back to the default.
 func (e ExtensionConfig) EffectivePort() int {
-	if e.Port > 0 && e.Port != legacyDefaultExtensionPort {
+	if e.Port > 0 {
 		return e.Port
 	}
 	return DefaultExtensionPort
