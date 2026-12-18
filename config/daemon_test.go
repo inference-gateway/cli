@@ -39,6 +39,13 @@ func TestBindingResolution(t *testing.T) {
 			want: Binding{Enabled: true, Port: DefaultExtensionPort, Token: "ext"},
 		},
 		{
+			name: "the former default extension port follows the default",
+			set: func(c *Config) {
+				c.BrowserUse.Extension.Port = 52789
+			},
+			want: Binding{Port: DefaultExtensionPort},
+		},
+		{
 			name: "enabled without a token is not dialable",
 			set: func(c *Config) {
 				c.Daemon.Binding.Enabled = true
