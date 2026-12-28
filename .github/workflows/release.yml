@@ -23,7 +23,7 @@ jobs:
       new_release_version: ${{ steps.semantic.outputs.version }}
     steps:
       - name: Create GitHub App Token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         id: app_token
         with:
           client-id: ${{ secrets.RELEASER_APP_CLIENT_ID }}
@@ -195,7 +195,7 @@ jobs:
       id-token: write
     steps:
       - name: Create GitHub App Token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         id: app_token
         with:
           client-id: ${{ secrets.RELEASER_APP_CLIENT_ID }}
