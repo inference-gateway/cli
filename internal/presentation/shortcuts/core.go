@@ -584,6 +584,8 @@ func (c *EffortShortcut) Execute(ctx context.Context, args []string) (ShortcutRe
 // GetSubcommands feeds the Anthropic effort levels into shortcut autocomplete.
 func (c *EffortShortcut) GetSubcommands() []Subcommand {
 	return []Subcommand{
+		{Name: "none", Description: "Reasoning off, where the model allows it"},
+		{Name: "minimal", Description: "Minimal reasoning"},
 		{Name: "low", Description: "Light reasoning, fastest responses"},
 		{Name: "medium", Description: "Balanced reasoning"},
 		{Name: "high", Description: "Thorough reasoning"},
