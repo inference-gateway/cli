@@ -531,9 +531,8 @@ func NewAgentsShortcut() *PanelShortcut {
 }
 
 // EffortShortcut shows or sets the reasoning effort level applied to
-// subsequent requests. Anthropic models only - other providers reject the
-// switch. Runtime-only, like /model - agent.reasoning_effort in config
-// remains the startup seed.
+// subsequent requests, on any provider. Runtime-only, like /model -
+// agent.reasoning_effort in config remains the startup seed.
 type EffortShortcut struct {
 	agent  agentdomain.AgentService
 	models convdomain.ModelService
@@ -554,20 +553,12 @@ func (c *EffortShortcut) Execute(ctx context.Context, args []string) (ShortcutRe
 	if len(args) == 0 {
 		current := c.agent.GetReasoningEffort()
 		if current == "" {
-			current = config.DefaultAnthropicEffort + " (default)"
+			current = c.unsetEffortLabel()
 		}
 		return ShortcutResult{
 			Output: fmt.Sprintf("Reasoning effort: %s\nAvailable levels: %s",
 				current, strings.Join(config.ReasoningEffortLevels, ", ")),
 			Success: true,
-		}, nil
-	}
-
-	current := c.models.GetCurrentModel()
-	if !strings.HasPrefix(current, string(sdk.Anthropic)+"/") {
-		return ShortcutResult{
-			Output:  fmt.Sprintf("not supported: /effort requires an Anthropic model (current: %s)", cmp.Or(current, "none")),
-			Success: false,
 		}, nil
 	}
 
@@ -581,7 +572,16 @@ func (c *EffortShortcut) Execute(ctx context.Context, args []string) (ShortcutRe
 	}, nil
 }
 
-// GetSubcommands feeds the Anthropic effort levels into shortcut autocomplete.
+// unsetEffortLabel names what goes on the wire when no effort is set: the CLI's
+// own default on Anthropic models, nothing at all on every other provider.
+func (c *EffortShortcut) unsetEffortLabel() string {
+	if strings.HasPrefix(c.models.GetCurrentModel(), string(sdk.Anthropic)+"/") {
+		return config.DefaultAnthropicEffort + " (default)"
+	}
+	return "provider default"
+}
+
+// GetSubcommands feeds the effort levels into shortcut autocomplete.
 func (c *EffortShortcut) GetSubcommands() []Subcommand {
 	return []Subcommand{
 		{Name: "low", Description: "Light reasoning, fastest responses"},

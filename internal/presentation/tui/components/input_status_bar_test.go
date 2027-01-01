@@ -229,12 +229,16 @@ func TestInputStatusBar_BuildEffortIndicator(t *testing.T) {
 	openaiModels := &convmocks.FakeModelService{}
 	openaiModels.GetCurrentModelReturns("openai/gpt-5")
 	statusBar.modelService = openaiModels
+	if got := statusBar.buildEffortIndicator(); got != "Effort: xhigh" {
+		t.Errorf("Expected 'Effort: xhigh' on non-Anthropic model, got '%s'", got)
+	}
+
+	agent.GetReasoningEffortReturns("")
 	if got := statusBar.buildEffortIndicator(); got != "" {
-		t.Errorf("Expected empty indicator on non-Anthropic model, got '%s'", got)
+		t.Errorf("Expected empty indicator on non-Anthropic model with no effort set, got '%s'", got)
 	}
 
 	statusBar.modelService = anthropicModels
-	agent.GetReasoningEffortReturns("")
 	if got := statusBar.buildEffortIndicator(); got != "Effort: low" {
 		t.Errorf("Expected the hardcoded low default when no effort is set, got '%s'", got)
 	}
