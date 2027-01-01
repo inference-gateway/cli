@@ -651,8 +651,9 @@ See [Telemetry](telemetry.md) for the baggage keys and mixed CLI/ADK deployment 
   (default: `true`). Env: `INFER_AGENT_CONTEXT_*`.
 - **agent.skills**: Skill catalog settings - `enabled` (default: `true`), `disabled_skills`, `max_chars`
   (default: `4000`) and `repository` (default: `inference-gateway/skills`). Env: `INFER_AGENT_SKILLS_*`.
-- **agent.reasoning_effort**: Reasoning effort for models that expose one (`minimal`, `low`, `medium`, `high`,
-  `xhigh`, `max`). Unset leaves the provider default in place. Env: `INFER_AGENT_REASONING_EFFORT`.
+- **agent.reasoning_effort**: Reasoning effort for models that expose one (`none`, `minimal`, `low`, `medium`,
+  `high`, `xhigh`, `max`). `none` switches reasoning off where the model allows it - Anthropic models run at `low`
+  instead. Unset leaves the provider default in place. Env: `INFER_AGENT_REASONING_EFFORT`.
 - **agent.agents_md** (config.yaml): Injects the working directory's `AGENTS.md` into the system prompt as a
   `PROJECT INSTRUCTIONS (AGENTS.md)` section. Sub-keys: `enabled` (default true), `max_lines` (default 399)
   and `max_chars` (default 8000) cap that file. Env: `INFER_AGENT_AGENTS_MD_ENABLED`,

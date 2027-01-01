@@ -535,8 +535,8 @@ func (s *Agent) GetReasoningEffort() string {
 // reasoningEffortOptionFor maps the current effort level onto the optional
 // chat-completions request field. Anthropic models get the raw value - the
 // AnthropicMessages adapter translates it to output_config.effort (including
-// minimal -> low). Every other provider clamps the Anthropic-only xhigh/max
-// levels to high, the chat-completions ceiling.
+// none and minimal -> low). Every other provider clamps the Anthropic-only
+// xhigh/max levels to high, the chat-completions ceiling.
 func (s *Agent) reasoningEffortOptionFor(model string) *sdk.CreateChatCompletionRequestReasoningEffort {
 	effort := s.GetReasoningEffort()
 	if effort == "" {

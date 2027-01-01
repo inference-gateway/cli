@@ -245,6 +245,23 @@ func TestStreamTextOnlyCompletesInOneRequest(t *testing.T) {
 	require.Len(t, e.gateway.Requests(), 1, "a text-only streaming turn must not loop")
 }
 
+// TestStreamSendsReasoningEffortNone verifies the configured none level
+// reaches the wire as reasoning_effort on /v1/chat/completions.
+func TestStreamSendsReasoningEffortNone(t *testing.T) {
+	const effortNone = "none"
+	e := newEnv(t, func(cfg *config.Config) {
+		cfg.Agent.ReasoningEffort = effortNone
+	})
+
+	res := e.runStream(context.Background(), t, "say hello")
+
+	require.Empty(t, res.errs)
+	bodies := e.completionBodies()
+	require.Len(t, bodies, 1)
+	require.NotNil(t, bodies[0].ReasoningEffort, "reasoning_effort must be sent")
+	require.Equal(t, effortNone, string(*bodies[0].ReasoningEffort))
+}
+
 func TestStreamToolCallArgumentsAreReassembled(t *testing.T) {
 	e := newEnv(t)
 	e.writeFixtures(t, "haystack.txt")
