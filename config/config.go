@@ -882,8 +882,7 @@ type AgentConfig struct {
 // ReasoningEffortLevels enumerates the accepted agent.reasoning_effort values,
 // lowest to highest. none switches reasoning off. none and minimal exist only
 // on the OpenAI-compatible path (the Anthropic adapter maps both to low). Xhigh
-// and max exist only on the Anthropic /v1/messages path (other providers clamp
-// them to high).
+// and max reach Anthropic and Ollama models, other providers get high instead.
 var ReasoningEffortLevels = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 
 // DefaultAnthropicEffort is the effort level applied to Anthropic models when
