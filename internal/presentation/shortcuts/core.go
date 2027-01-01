@@ -584,6 +584,8 @@ func (c *EffortShortcut) unsetEffortLabel() string {
 // GetSubcommands feeds the effort levels into shortcut autocomplete.
 func (c *EffortShortcut) GetSubcommands() []Subcommand {
 	return []Subcommand{
+		{Name: "none", Description: "Reasoning off, where the model allows it"},
+		{Name: "minimal", Description: "Minimal reasoning"},
 		{Name: "low", Description: "Light reasoning, fastest responses"},
 		{Name: "medium", Description: "Balanced reasoning"},
 		{Name: "high", Description: "Thorough reasoning"},
