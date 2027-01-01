@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.277.0](https://github.com/inference-gateway/cli/compare/v0.276.3...v0.277.0) (2027-01-01)
+
+### 🚀 Features
+
+* **config:** accept none as agent.reasoning_effort ([#2080](https://github.com/inference-gateway/cli/issues/2080)) ([45f75ab](https://github.com/inference-gateway/cli/commit/45f75ab536540ccc2b554416d1d2bc7ba48322f1)), closes [#2079](https://github.com/inference-gateway/cli/issues/2079), references [inference-gateway/schemas#402](https://github.com/inference-gateway/schemas/issues/402) [inference-gateway/docs#1445](https://github.com/inference-gateway/docs/issues/1445)
+
+### 🔧 Build System
+
+* **deps:** bump alpine from 3.25.0 to 3.25.1 in the docker group ([#2075](https://github.com/inference-gateway/cli/issues/2075)) ([caa324c](https://github.com/inference-gateway/cli/commit/caa324ca0c41b47e2d44f2a1991fda7e6b7f6000))
+* **deps:** bump the github-actions group with 2 updates ([#2078](https://github.com/inference-gateway/cli/issues/2078)) ([244a326](https://github.com/inference-gateway/cli/commit/244a3266169c59d288fc7e5b94a02121549b2a9e))
+* **deps:** bump the gomod group with 4 updates ([#2077](https://github.com/inference-gateway/cli/issues/2077)) ([18e0121](https://github.com/inference-gateway/cli/commit/18e01219a1d6c5d35308abd1e1e134fce1fdecc8))
+* **deps:** bump the gomod group with 7 updates ([#2074](https://github.com/inference-gateway/cli/issues/2074)) ([c7a019c](https://github.com/inference-gateway/cli/commit/c7a019cc610390dcfdcba477e46f7e5431cf735a))
+
+### 👷 CI/CD
+
+* set up orchestrators from repos.yaml ([#2076](https://github.com/inference-gateway/cli/issues/2076)) ([adc6169](https://github.com/inference-gateway/cli/commit/adc616998c7f9e9a226d985aca9a87433204eab1))
+
 ## [0.276.3](https://github.com/inference-gateway/cli/compare/v0.276.2...v0.276.3) (2026-12-18)
 
 ### 🐛 Bug Fixes
