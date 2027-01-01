@@ -156,6 +156,7 @@ func TestBuildMessagesRequestEffort(t *testing.T) {
 		effort string
 		want   string
 	}{
+		{"none maps to low", "none", "low"},
 		{"minimal maps to low", "minimal", "low"},
 		{"low passes through", "low", "low"},
 		{"high passes through", "high", "high"},

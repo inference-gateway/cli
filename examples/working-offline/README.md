@@ -127,9 +127,9 @@ prompt-prefix cache makes a turn cost a full re-read of that prompt.
   first turn with an 8B model - workable for occasional offline use, not for
   daily driving.
 - Thinking models (like qwen3) spend a long time generating reasoning tokens
-  before answering. Set `INFER_AGENT_REASONING_EFFORT=low` (or `minimal`) on
-  the `cli` service if your backend honors `reasoning_effort`, or pick a
-  non-thinking model.
+  before answering. Set `INFER_AGENT_REASONING_EFFORT=none` on the `cli`
+  service to switch reasoning off if your backend honors `reasoning_effort`
+  (current Ollama and llama.cpp do), or pick a non-thinking model.
 
 ## What's disabled and why
 

@@ -257,7 +257,7 @@ func (a *AnthropicMessages) maxTokens() int {
 }
 
 // effortOption maps the reasoning_effort captured via WithOptions onto the
-// Messages API output_config.effort. minimal is an OpenAI-only level -
+// Messages API output_config.effort. none and minimal are OpenAI-only levels -
 // Anthropic's scale starts at low. Unset and unknown values fall back to the
 // CLI's hardcoded Anthropic default.
 func (a *AnthropicMessages) effortOption() *sdk.MessagesOutputConfigEffort {
