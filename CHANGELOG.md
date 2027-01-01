@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.278.0](https://github.com/inference-gateway/cli/compare/v0.277.0...v0.278.0) (2027-01-01)
+
+### 🚀 Features
+
+* **shortcuts:** allow /effort on any provider ([#2081](https://github.com/inference-gateway/cli/issues/2081)) ([d4926bd](https://github.com/inference-gateway/cli/commit/d4926bdea892180b9652a3d6e3f1e2513664072c))
+* **shortcuts:** offer none and minimal in /effort autocomplete ([1ee5bda](https://github.com/inference-gateway/cli/commit/1ee5bdabb024f9210aebecc86fb4dbff92f3cae8))
+
 ## [0.277.0](https://github.com/inference-gateway/cli/compare/v0.276.3...v0.277.0) (2027-01-01)
 
 ### 🚀 Features
