@@ -842,20 +842,19 @@ func (isb *InputStatusBar) shouldShowIndicator(indicator string) bool {
 	}
 }
 
-// buildEffortIndicator shows the reasoning effort level in effect. Anthropic
-// models only - other providers don't support the effort switch. When nothing
-// is set, the CLI's hardcoded Anthropic default is what goes on the wire, so
-// that's what shows.
+// buildEffortIndicator shows the reasoning effort level in effect. When
+// nothing is set, Anthropic models get the CLI's hardcoded default on the
+// wire, so that shows. Other providers get no effort at all, so nothing shows.
 func (isb *InputStatusBar) buildEffortIndicator() string {
 	if isb.effortSource == nil || isb.modelService == nil {
 		return ""
 	}
-	if !strings.HasPrefix(isb.modelService.GetCurrentModel(), string(sdk.Anthropic)+"/") {
-		return ""
-	}
 	effort := isb.effortSource.GetReasoningEffort()
-	if effort == "" {
+	if effort == "" && strings.HasPrefix(isb.modelService.GetCurrentModel(), string(sdk.Anthropic)+"/") {
 		effort = config.DefaultAnthropicEffort
+	}
+	if effort == "" {
+		return ""
 	}
 	return fmt.Sprintf("Effort: %s", effort)
 }

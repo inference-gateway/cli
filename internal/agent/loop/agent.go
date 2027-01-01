@@ -532,17 +532,21 @@ func (s *Agent) GetReasoningEffort() string {
 	return s.reasoningEffort
 }
 
+// providersWithEffortAboveHigh accept xhigh and max on the wire. Anthropic has
+// both, and Ollama serves models whose top level is max and maps xhigh onto it.
+var providersWithEffortAboveHigh = []sdk.Provider{sdk.Anthropic, sdk.Ollama, sdk.OllamaCloud}
+
 // reasoningEffortOptionFor maps the current effort level onto the optional
 // chat-completions request field. Anthropic models get the raw value - the
 // AnthropicMessages adapter translates it to output_config.effort (including
-// none and minimal -> low). Every other provider clamps the Anthropic-only
-// xhigh/max levels to high, the chat-completions ceiling.
+// none and minimal -> low). Providers without a level above high get xhigh
+// and max clamped to high.
 func (s *Agent) reasoningEffortOptionFor(model string) *sdk.CreateChatCompletionRequestReasoningEffort {
 	effort := s.GetReasoningEffort()
 	if effort == "" {
 		return nil
 	}
-	if provider, _, err := s.parseProvider(model); err != nil || sdk.Provider(provider) != sdk.Anthropic {
+	if provider, _, err := s.parseProvider(model); err != nil || !slices.Contains(providersWithEffortAboveHigh, sdk.Provider(provider)) {
 		switch effort {
 		case "xhigh", "max":
 			effort = "high"
